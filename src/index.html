@@ -1627,7 +1627,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.154.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.155.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2701,7 +2701,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.154.0-20261128';
+const ZHIMING_BUILD = 'v2.155.0-20261129';
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -7755,6 +7755,7 @@ function calcBazi(){
     });
     h += `</div><div style="font-size:10px;color:var(--text-hint);margin-top:6px;">※ 流年十神=流年天干相对日干的关系；吉凶=流年干支五行喜忌合判（同大运判定规则）。命理看倾向，不是判决。</div>`;
     h += `</div>`;
+    h += '<details style="margin-top:8px;"><summary style="font-size:11.5px;color:var(--text-hint);cursor:pointer;">🎪 2027 换年大卡——提前看新一年关键词与开窗（点开）</summary><div style="margin-top:6px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;">'+(window._nyCard2027?window._nyCard2027():'')+'</div></details>';
     h += (window._liuyueWaveHTML?window._liuyueWaveHTML():'');
     h += (window._wenCardHTML?window._wenCardHTML():'');
     return h;
@@ -9501,6 +9502,7 @@ function renderToday(){
     <div id="fortuneBigBlock">
       ${(typeof window.renderWidget_fortuneGrid==='function'?window.renderWidget_fortuneGrid(r):'<div style="color:var(--text-hint);padding:20px;text-align:center;font-size:12px;">运势组件加载中…</div>')}
     </div>
+    ${(new Date().getMonth()===11?'<div class="card" style="padding:10px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="window._nyJump()"><span style="font-size:20px;">🎪</span><div style="flex:1;font-size:12.5px;line-height:1.6;"><b>2027 换年大卡已备好</b>——新一年关键词、神煞开窗月历、大运衔接，一张卡讲完<br><span style="font-size:10.5px;color:var(--text-hint);">点开直达（中式页·八字排盘后可见）</span></div><span style="color:var(--text-hint);">›</span></div>':'')}
     <div id="nowdoSlot" style="margin-top:12px;">${(typeof window._nowDoCardHTML==='function')?window._nowDoCardHTML():''}</div>
     
     <div class="today-widget-grid">
@@ -32067,6 +32069,86 @@ window._mengHist=function(){
   }catch(_e5){}
 };
 /* ═══ 应期推演（v2.149.0）：问题→用神十神→流月逐月旺衰→机会窗/风险窗 ═══ */
+/* ═══ 2027 换年大卡（v2.155.0）：流年关键词+神煞开窗月历+大运衔接——年末时效 ═══ */
+window._nyCard2027=function(){
+  try{
+    var ctx=window._lynCtx;
+    var r=ctx&&ctx.r;
+    if(!r||!r.dayGan) return '<div style="color:var(--text-hint);font-size:12px;">先在上方排盘，换年卡因你而变。</div>';
+    var liunian=(r.liunian||[]).find(function(x){return x.year===2027;});
+    var lnGz=liunian?liunian.gz:'丁未';
+    var lnG=lnGz.charAt(0), lnZ=lnGz.charAt(1);
+    /* 年主题 */
+    var _m2={"正官":["把事情做正","靠规则与信誉上位"],"七杀":["扛硬仗","在压力里立住自己"],"正财":["稳步求财","把收入结构做扎实"],"偏财":["抓机会","灵活变现但别赌"],"正印":["深耕与背书","考证学习攒专业"],"偏印":["偏门深耕","走专业冷门路线"],"食神":["输出与享受","把手艺做成产品"],"伤官":["表达与突破","用作品说话"],"比肩":["并肩作战","找对人一起干"],"劫财":["守财防分利","合作先谈清楚"]};
+    var gs=liunian&&liunian.ganShi?liunian.ganShi:'—';
+    var th=_m2[gs]||[gs,'顺势而为'];
+    /* 喜忌判定 */
+    var WG={'甲':'木','乙':'木','丙':'火','丁':'火','戊':'土','己':'土','庚':'金','辛':'金','壬':'水','癸':'水'};
+    var lnWX=WG[lnG];
+    var isXi=r.xiYong&&r.xiYong.indexOf(lnWX)>=0;
+    var jx=liunian&&liunian.jiXiong?liunian.jiXiong.label:'—';
+    /* 2027 月历: liuyue里 month>=1 的(2027-01..11)+12月补癸丑 */
+    var months=[];
+    /* liuyue里 month 1-10=2027年1-10月(11/12两项是2026年的,排除)——11月辛亥/12月癸丑按丁年五虎遁补 */
+    (r.liuyue||[]).forEach(function(pt){ if(pt.month>=1&&pt.month<=10) months.push({m:pt.month,gz:pt.gz,jx:pt.jiXiong?pt.jiXiong.label:'—',ss:(window._lynSS?window._lynSS(r.dayGan,r.dayZhi,pt.gz.charAt(0),pt.gz.charAt(1)):[])}); });
+    months.sort(function(a,b){return a.m-b.m;});
+    months.push({m:11,gz:'辛亥',jx:'—',ss:(window._lynSS?window._lynSS(r.dayGan,r.dayZhi,'辛','亥'):[])});
+    months.push({m:12,gz:'癸丑',jx:'—',ss:(window._lynSS?window._lynSS(r.dayGan,r.dayZhi,'癸','丑'):[])});
+    /* 神煞窗高亮句 */
+    var winTxts=[];
+    months.forEach(function(x){
+      x.ss.forEach(function(y){
+        if(winTxts.length<4&&['桃花','文昌','禄神','驿马','天乙贵人'].indexOf(y.n)>=0&&!winTxts.some(function(w){return w.indexOf(y.n)>=0;}))
+          winTxts.push(x.m+'月'+y.e+' '+y.n+'——'+y.d.split('——')[0]);
+      });
+    });
+    /* 大运衔接 */
+    var dyTxt='—';
+    try{
+      var dys=(r.dayun&&r.dayun.list)||r.dayun||[];
+      if(Array.isArray(dys)&&dys.length){
+        var cur=null,nxt=null;
+        for(var di=0;di<dys.length;di++){
+          if(dys[di].startYear<=2027&&(!dys[di+1]||dys[di+1].startYear>2027)){cur=dys[di];nxt=dys[di+1];break;}
+        }
+        if(cur&&nxt&&nxt.startYear===2027) dyTxt='2027 是换运之年——'+cur.gz+'运交'+nxt.gz+'运（'+(nxt.ganShi||'')+'），换挡年宜收尾蓄力，别开新的大摊子。';
+        else if(cur) dyTxt='2027 在'+cur.gz+'运内'+(nxt?('（还剩 '+(nxt.startYear-2027)+' 年换'+nxt.gz+'运）'):'')+'——大运主基调不变，看流年节奏。';
+      }
+    }catch(_dy){}
+    /* 三句忠告 */
+    var tips=isXi?
+      ['喜神年，大势顺你——想动的事往上半年，窗口期比平时宽','神煞开窗月是加速点，挑着用（见下方月历）','保持节奏，别因为顺就把全年力气一月花完']
+      :['流年干支不落喜用——稳为主，大动作先小步试水','低谷月（吉凶标滞的月份）蓄力，别硬冲','今年攒的是底子，明年连着看大运节奏'];
+    var h='<div>';
+    h+='<div style="font-size:15px;font-weight:800;color:var(--pri);">2027 · '+lnGz+'年 · 你的换年大卡</div>';
+    h+='<div style="font-size:12.5px;line-height:1.8;margin-top:6px;">流年'+lnG+'为你的<b>'+gs+'</b>（'+(isXi?'落喜用，✦ 喜神到位':'不落喜用，稳中蓄力')+'，吉凶判「'+jx+'」）。<br>年主题：<b>'+th[0]+'</b>——'+th[1]+'。</div>';
+    if(winTxts.length){
+      h+='<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--pri-light);color:var(--pri-dark);font-size:12px;line-height:1.9;"><b>✨ 2027 神煞开窗</b><br>'+winTxts.join('<br>')+'</div>';
+    }
+    h+='<div style="margin-top:10px;"><b style="font-size:12.5px;">📅 逐月干支与开窗</b></div>';
+    h+='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px;">';
+    months.forEach(function(x){
+      var ssE=x.ss.slice(0,1).map(function(y){return y.e;}).join('');
+      h+='<div style="border:1px solid var(--line);border-radius:6px;padding:4px 2px;text-align:center;font-size:11px;">'+x.m+'月<br><b>'+x.gz+'</b><br><span style="color:var(--text-hint);font-size:10px;">'+x.jx+'</span>'+(ssE?'<div style="font-size:10px;">'+ssE+'</div>':'')+'</div>';
+    });
+    h+='</div>';
+    h+='<div style="font-size:10.5px;color:var(--text-hint);margin-top:5px;">月支口径与流月表一致（节气月近似）；12月喜忌按干支推示意。</div>';
+    h+='<div style="margin-top:10px;font-size:12.5px;line-height:1.8;"><b>⏳ 大运衔接：</b>'+dyTxt+'</div>';
+    h+='<div style="margin-top:8px;"><b style="font-size:12.5px;">📌 三句忠告</b><ol style="margin:5px 0 0 18px;padding:0;font-size:12px;line-height:1.9;color:var(--text-sub);"><li>'+tips[0]+'</li><li>'+tips[1]+'</li><li>'+tips[2]+'</li></ol></div>';
+    h+='<div style="font-size:10.5px;color:var(--text-hint);margin-top:8px;">换年卡是趋势提示，不是判决——真正的节奏看流月曲线与问命卡。</div>';
+    return h+'</div>';
+  }catch(_e){ return '<div style="color:var(--text-hint);font-size:12px;">换年卡生成失败（'+String(_e).slice(0,40)+'）。</div>'; }
+};
+window._nyJump=function(){
+  try{
+    window.switchTab('cn');
+    setTimeout(function(){ try{window.switchSec('cn','cn1');}catch(_e){} },300);
+    setTimeout(function(){
+      var ts=document.querySelectorAll('#bz-result .card-title');
+      for(var i=0;i<ts.length;i++){ if(ts[i].textContent.indexOf('流年 (未来12年')===0){ ts[i].scrollIntoView({block:'start'}); break; } }
+    },900);
+  }catch(_e){}
+};
 /* ═══ 流年神煞（v2.153.0）：日支/日干起神煞判流年——桃花/驿马/文昌/华盖/将星/禄神/天乙 ═══ */
 window._lynSS=function(dayG,dayZhi,yearGan,yearZhi){
   try{
