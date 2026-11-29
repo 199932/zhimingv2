@@ -1627,7 +1627,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.157.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.157.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2701,7 +2701,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.157.0-20261129';
+const ZHIMING_BUILD = 'v2.157.1-20261129';
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -23469,8 +23469,16 @@ window._ftRefresh=function(){
   var tmp=document.createElement('div');
   tmp.innerHTML=window._ftSecHTML();
   var card=tmp.firstElementChild;
-  if(card&&pan.firstElementChild){ pan.replaceChild(card, pan.firstElementChild); }
-  else if(card){ pan.insertBefore(card, pan.firstChild); }
+  if(!card) return;
+  /* v2.157.1 修复：不能 replaceChild(firstElementChild)——封印坛卡挂在 hTools 第三位，
+     旧写法会把第一张吉日启动器卡顶掉+旧坛卡残留翻倍（坑42变体）。改为按标题精确定位。 */
+  var old=null, cards=pan.querySelectorAll('.card');
+  for(var i=0;i<cards.length;i++){
+    var t=cards[i].querySelector('.card-title');
+    if(t&&t.textContent.indexOf('年度封印坛')>=0){ old=cards[i]; break; }
+  }
+  if(old){ pan.replaceChild(card, old); }
+  else { pan.insertBefore(card, pan.firstChild); }
 };
 /* ============================================================
  *  Phase G · 成长中心 (renderGrow)
