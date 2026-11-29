@@ -1627,7 +1627,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.155.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.156.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2701,7 +2701,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.155.0-20261129';
+const ZHIMING_BUILD = 'v2.156.0-20261129';
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -7756,6 +7756,7 @@ function calcBazi(){
     h += `</div><div style="font-size:10px;color:var(--text-hint);margin-top:6px;">※ 流年十神=流年天干相对日干的关系；吉凶=流年干支五行喜忌合判（同大运判定规则）。命理看倾向，不是判决。</div>`;
     h += `</div>`;
     h += '<details style="margin-top:8px;"><summary style="font-size:11.5px;color:var(--text-hint);cursor:pointer;">🎪 2027 换年大卡——提前看新一年关键词与开窗（点开）</summary><div style="margin-top:6px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;">'+(window._nyCard2027?window._nyCard2027():'')+'</div></details>';
+    h += '<details style="margin-top:8px;"><summary style="font-size:11.5px;color:var(--text-hint);cursor:pointer;" onclick="setTimeout(function(){try{window._lsInit();}catch(_e){}},60)">🎮 命局人生模拟器——按你的命局重走一生（点开）</summary><div id="lsBox" style="margin-top:6px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;"><div style="color:var(--text-hint);font-size:12px;">展开即开局——剧本完全按你的命局实数生成。</div></div></details>';
     h += (window._liuyueWaveHTML?window._liuyueWaveHTML():'');
     h += (window._wenCardHTML?window._wenCardHTML():'');
     return h;
@@ -32069,6 +32070,146 @@ window._mengHist=function(){
   }catch(_e5){}
 };
 /* ═══ 应期推演（v2.149.0）：问题→用神十神→流月逐月旺衰→机会窗/风险窗 ═══ */
+/* ═══ 命局人生模拟器（v2.156.0）：命局实数生成剧本，喜忌即规则——玩着学命 ═══ */
+window._LS_EV=[
+ {k:'比肩',t:'这年比肩当值，身边同类多——有人拉你合伙做事。',c:[{s:'搭伙干',fx:{cai:1,yuan:2},jp:'比肩喜则合伙得力——找对人比单打独斗快'},{s:'自己单干',fx:{ming:1,yuan:-1},jp:'比肩年独走容易孤——合作是这年的题眼'}]},
+ {k:'比肩|忌',t:'比肩夺财之年，身边人惦记你的资源——合伙邀请又来了。',c:[{s:'还是信一回',fx:{cai:-2,yuan:1},jp:'比肩为忌，合伙先谈清楚——这年钱袋子要守'},{s:'婉拒守袋',fx:{cai:2,yuan:-1},jp:'比肩忌年守财为先——不是不信任，是时机不对'}]},
+ {k:'劫财',t:'劫财当值——竞争者出现，一笔眼看要成的利被盯上。',c:[{s:'正面抢',fx:{cai:1,shen:-1},jp:'劫财年正面抢胜算低——抢赢了也伤'},{s:'换赛道',fx:{cai:2},jp:'劫财忌正面冲，避开锋芒换条道——高手的选择'}]},
+ {k:'食神',t:'食神当值，福气与表达之年——你的手艺被人看见了。',c:[{s:'做成产品',fx:{cai:2,ming:1},jp:'食神喜年输出最值钱——手艺变现正当时'},{s:'慢慢享受',fx:{shen:2,yuan:1},jp:'食神也是福星——善待自己不算浪费'}]},
+ {k:'伤官',t:'伤官当值，锋芒与叛逆——你在一个场合说出了所有人都想说但不敢说的话。',c:[{s:'继续说透',fx:{ming:2,yuan:-1,shen:-1},jp:'伤官喜则一鸣惊人——但记着伤官见官是大忌，看场合'},{s:'点到为止',fx:{ming:1,shen:1},jp:'伤官忌尽——锋芒收三分，路宽三分'}]},
+ {k:'偏财',t:'偏财当值——一个计划外的机会砸到你头上。',c:[{s:'接住',fx:{cai:2},jp:'偏财喜年机遇窗——抓大放小是关键'},{s:'评估再说',fx:{cai:1,shen:1},jp:'偏财忌年机会多坑也多——先验再接'}]},
+ {k:'正财',t:'正财当值——踏实做事的回报这年到账了。',c:[{s:'加码投入',fx:{cai:2},jp:'正财喜年复利最好——把正业做深'},{s:'分一些给团队',fx:{yuan:2,cai:-1},jp:'财散人聚——正财年的另一种赚法'}]},
+ {k:'七杀',t:'七杀当值——高压与硬仗一起来，一场硬仗摆在面前。',c:[{s:'顶上去',fx:{ming:2,shen:-1},jp:'七杀喜走强——压力就是台阶，硬仗里立得住'},{s:'避锋养状态',fx:{shen:2,ming:-1},jp:'七杀忌硬扛最伤——养住状态等下一轮'}]},
+ {k:'正官',t:'正官当值——名分与规则之年，一个晋升/名分的机会来了。',c:[{s:'争这个名分',fx:{ming:2},jp:'正官喜年名分正当——规则内的进阶最稳'},{s:'让给同伴',fx:{yuan:2,ming:-1},jp:'正官忌年强争易折——让出去的是人情'}]},
+ {k:'偏印',t:'偏印当值——玄学、冷门、另类学问这一年突然开了窍。',c:[{s:'深钻进去',fx:{shen:2,ming:1},jp:'偏印喜走冷门深耕——专业壁垒就是这么攒的'},{s:'浅尝即止',fx:{shen:1},jp:'偏印忌偏执——保持好奇但别钻牛角尖'}]},
+ {k:'正印',t:'正印当值——长辈或贵人主动来庇护你。',c:[{s:'接受荫护',fx:{shen:2,ming:1},jp:'正印喜年贵人扶——接受帮助也是一种能力'},{s:'证明自己不靠人',fx:{shen:-1,ming:1},jp:'正印忌年逆势硬撑最耗——该借力就借力'}]},
+ {k:'桃花',t:'桃花入命——人缘异性缘的窗口年，有人对你示好。',c:[{s:'敞开去认识',fx:{yuan:2},jp:'桃花年窗口开着——未婚者主动些，已婚者经营边界'},{s:'守好现状',fx:{yuan:1,shen:1},jp:'桃花也是扰动——稳住核心关系是智慧'}]},
+ {k:'驿马',t:'驿马入命——动迁与远行的信号年，一个去外地/远行的机会出现。',c:[{s:'动',fx:{cai:1,ming:1},jp:'驿马喜动不喜静——换环境换机遇'},{s:'守',fx:{shen:1,yuan:1},jp:'驿马忌年强行动荡——守住根基，明年再动'}]},
+ {k:'文昌',t:'文昌入命——考试、考证、写作的窗口年，脑子转得飞快。',c:[{s:'拿下那个证/写那本书',fx:{ming:2},jp:'文昌年学习效率翻倍——窗口期别浪费'},{s:'专注实战',fx:{cai:1},jp:'文昌偏文——实战派年这年攒经验也一样'}]},
+ {k:'禄神',t:'禄神入命——正财顺位年，工资与专业变现有利。',c:[{s:'深耕主业',fx:{cai:2},jp:'禄神年求稳不求横——专业变现正当年'},{s:'搞点外快',fx:{cai:-1,shen:-1},jp:'禄神忌偏门——这年横财多陷阱'}]},
+ {k:'华盖',t:'华盖入命——孤独星年，灵感与孤独一起来。',c:[{s:'独处深耕',fx:{shen:2,ming:1},jp:'华盖年艺术玄学研究有灵感——把自己关一阵是充电'},{s:'多约人走动',fx:{yuan:2,shen:-1},jp:'华盖忌闭太久——出来走走，别把自己关成茧'}]},
+ {k:'换挡',t:'大运换挡之年——旧运的惯性还在，新运的引力已经来了。',c:[{s:'轻装上阵',fx:{cai:1,ming:1,shen:1},jp:'换运年收尾旧摊子——新运开局最忌带病上阵'},{s:'抓紧旧机会',fx:{cai:-1},jp:'换挡年旧路的地基在松动——恋战容易摔在过渡带上'}]}
+];
+window._LS_PRNG=function(seed){ var t=seed>>>0; return function(){ t+=0x6D2B79F5; var r=Math.imul(t^t>>>15,1|t); r^=r+Math.imul(r^r>>>7,61|r); return ((r^r>>>14)>>>0)/4294967296; }; };
+window._lsInit=function(){
+  try{
+    var ctx=window._lynCtx, r=ctx&&ctx.r;
+    var box=document.getElementById('lsBox');
+    if(!box) return;
+    if(!r||!r.dayGan){ box.innerHTML='<div style="color:var(--text-hint);font-size:12px;">先在上方排盘——模拟器完全按你的命局实数生成剧本。</div>'; return; }
+    var saved=null;
+    try{ saved=JSON.parse(localStorage.getItem('zhiming_life_sim_v1')||'null'); }catch(_e){}
+    /* 起始四维:命局实数 */
+    var cnt=r.shiShenCount||{};
+    function cv(){ return Math.max(20,Math.min(80,50+(cnt['财']||0)*6)); }
+    function nv(){ return Math.max(20,Math.min(80,50+(cnt['官杀']||0)*6)); }
+    function yv(){ return Math.max(20,Math.min(80,50+(cnt['比劫']||0)*5)); }
+    function sv(){ return Math.max(20,Math.min(80,50+(cnt['印']||0)*5+(cnt['食伤']||0)*2)); }
+    var st=saved&&saved.st?saved.st:{cai:cv(),ming:nv(),yuan:yv(),shen:sv()};
+    var BY=1990;
+    try{ BY=parseInt(String(r.trueSolar||'').slice(0,4))||1990; }catch(_e){}
+    var seed=0; try{ seed=(r.dayGan+r.dayZhi+BY).split('').reduce(function(a,c){return a*31+c.charCodeAt(0)|0;},7)>>>0; }catch(_e){}
+    var rnd=window._LS_PRNG(seed);
+    var dys=(r.dayun&&r.dayun.list)||r.dayun||[];
+    function dyAt(y){ for(var i=0;i<dys.length;i++){ if(dys[i].startYear<=y&&(!dys[i+1]||dys[i+1].startYear>y)) return {cur:dys[i],nxt:dys[i+1]}; } return null; }
+    var GANS='甲乙丙丁戊己庚辛壬癸', ZHIS='子丑寅卯辰巳午未申酉戌亥';
+    var WG={'甲':'木','乙':'木','丙':'火','丁':'火','戊':'土','己':'土','庚':'金','辛':'金','壬':'水','癸':'水'};
+    var SY={'金':'水','水':'木','木':'火','火':'土','土':'金'},KE={'金':'木','木':'土','土':'水','水':'火','火':'金'};
+    var YY={'甲':1,'乙':0,'丙':1,'丁':0,'戊':1,'己':0,'庚':1,'辛':0,'壬':1,'癸':0};
+    var dG=r.dayGan, dW=WG[dG], dY=YY[dG];
+    function shenShen(og){ var ow=WG[og],oy=YY[og],sy=(dY===oy); if(dG===og) return '比肩'; if(dW===ow) return sy?'比肩':'劫财'; if(SY[dW]===ow) return sy?'食神':'伤官'; if(KE[dW]===ow) return sy?'偏财':'正财'; if(KE[ow]===dW) return sy?'七杀':'正官'; if(SY[ow]===dW) return sy?'偏印':'正印'; return '?'; }
+    function gzAt(y){ return GANS.charAt((y-4)%10)+ZHIS.charAt((y-4)%12); }
+    var xiYong=r.xiYong||[];
+    /* 事件序列: 起运8岁起,每2-4岁一个决策点至80岁 */
+    var evs=[];
+    var age=8;
+    while(age<=78){
+      var y=BY+age;
+      var g=gzAt(y), og=g.charAt(0), oz=g.charAt(1);
+      var ss=shenShen(og);
+      var dyc=dyAt(y);
+      var isSwitch=dyc&&dyc.nxt&&dyc.nxt.startYear===y;
+      var ssA=(window._lynSS?window._lynSS(dG,r.dayZhi,og,oz):[]);
+      var ev=null;
+      if(isSwitch){ ev={key:'换挡',y:y,age:age,ss:[]}; }
+      else if(ssA.length&&rnd()<0.8){ ev={key:ssA[0].n,y:y,age:age,ss:ssA}; }
+      else { ev={key:ss,y:y,age:age,ss:[]}; }
+      evs.push(ev);
+      age+=2+Math.floor(rnd()*3);
+    }
+    /* 渲染 */
+    var h='';
+    if(evs.length===0){ box.innerHTML='剧本生成失败'; return; }
+    var CUR=0, FPS=saved&&saved.st?saved.fx||[]:[];
+    /* 回放已选 */
+    function applyFx(f){ f.forEach(function(k){ var m=k.charAt(0)==='-'?k.slice(1):k; }); }
+    if(FPS.length){ FPS.forEach(function(ci,i){ var ev=evs[i]; if(ev){ var tpl=window._lsPick(ev,dG,xiYong,WG); if(tpl&&tpl.c[ci]) window._lsApply(st,tpl.c[ci].fx); CUR=i+1; } }); }
+    function bars(){ return '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0;">'+[['财',st.cai],['名',st.ming],['缘',st.yuan],['身',st.shen]].map(function(x){ return '<div style="text-align:center;font-size:11px;"><div style="height:6px;border-radius:3px;background:var(--track-bg);overflow:hidden;"><div style="height:100%;width:'+x[1]+'%;background:'+(x[1]>=60?'#5B8C3E':x[1]>=40?'#B8860B':'#C0392B')+';"></div></div><div style="margin-top:2px;color:var(--text-hint);">'+x[0]+' '+x[1]+'</div></div>'; }).join('')+'</div>'; }
+    function tplFor(ev){ return window._lsPick(ev,dG,xiYong,WG); }
+    var done=CUR>=evs.length;
+    h+='<div style="font-size:12px;color:var(--text-hint);line-height:1.7;">剧本由你的命局实数生成（'+r.dayGan+'日主·'+(dys&&dys[0]?dys[0].gz+'起运':'')+'）——同命同剧本，选择不同结局不同。<b>命是定量，运是变量。</b></div>';
+    h+=bars();
+    if(done){
+      var top=[['财',st.cai],['名',st.ming],['缘',st.yuan],['身',st.shen]].sort(function(a,b){return b[1]-a[1];})[0];
+      var themes={'cai':'这一生你把「进账与踏实」活成了主线——物质安全感是你给家人的底气','ming':'这一生你把「名分与作为」活成了主线——你留下的作品与位置比你自己走得远','yuan':'这一生你把「人情与陪伴」活成了主线——枕边人、老友、饭桌上的笑声是你的传家宝','shen':'这一生你把「身体与心境」活成了主线——你活得久、活得稳，看尽人间烟火'};
+      var low=[['财',st.cai],['名',st.ming],['缘',st.yuan],['身',st.shen]].sort(function(a,b){return a[1]-b[1];})[0];
+      var lows={'cai':'晚年回看，钱的事总差口气——现实里你的喜神年（吉凶标旺的年份）更适合主动求财','ming':'晚年回看，名声的账没攒够——官杀旺的大运段是你的机会带','yuan':'晚年回看，人情有些薄——比劫年多走动，缘是攒出来的','shen':'晚年回看，身体透支了——印比年养身，忌神年别硬扛'};
+      h+='<div style="padding:12px;border-radius:10px;background:var(--pri-light);color:var(--pri-dark);font-size:12.5px;line-height:1.9;"><b>🏁 80 岁收官判词</b><br>'+themes[top[0]]+'。<br>'+lows[low[0]]+'。</div>';
+      h+='<div style="font-size:11px;color:var(--text-hint);margin-top:8px;line-height:1.8;">游戏规则就是命理规则：喜神年主动有加成、忌神年硬冲会扣分、换挡年宜收尾——游戏里这样，现实中你的流年曲线同理。</div>';
+      h+='<div style="margin-top:10px;"><button class="btn-secondary" style="width:auto;padding:8px 16px;" onclick="window._lsReset()">重走一遍</button> <span style="font-size:11px;color:var(--text-hint);">换不同选择，看结局怎么变</span></div>';
+    } else {
+      var ev=evs[CUR];
+      var tpl=tplFor(ev);
+      h+='<div style="border:1px solid var(--line);border-radius:10px;padding:12px;">';
+      h+='<div style="font-size:11px;color:var(--text-hint);">第 '+(CUR+1)+' / '+evs.length+' 个关口 · '+(BY+ev.age)+'年（'+(ev.age)+'岁）'+(ev.ss.length?' · '+ev.ss.map(function(x){return x.e+x.n;}).join(' '):'')+'</div>';
+      h+='<div style="font-size:13px;font-weight:700;margin-top:5px;">'+tpl.t+'</div>';
+      h+='<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">';
+      tpl.c.forEach(function(ch,ci){
+        h+='<button class="btn-secondary" style="width:auto;text-align:left;padding:10px 12px;font-size:12.5px;" onclick="window._lsChoose('+CUR+','+ci+')">'+ch.s+'</button>';
+      });
+      h+='</div>';
+      h+='<div style="font-size:10.5px;color:var(--text-hint);margin-top:8px;">每个选择都有命理点评——按喜忌出牌的人，四维走得稳。</div>';
+      h+='</div>';
+      if(CUR>0&&evs[CUR-1]){
+        var pt=tplFor(evs[CUR-1]);
+        var pc=FPS[CUR-1];
+        if(pt&&pt.c[pc]){ h+='<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--track-bg);font-size:11.5px;color:var(--text-sub);line-height:1.7;">上一关你选了「'+pt.c[pc].s+'」——'+pt.c[pc].jp+'</div>'; }
+      }
+    }
+    box.innerHTML=h;
+    window._lsState={evs:evs,st:st,CUR:CUR,FPS:FPS,BY:BY};
+  }catch(_e){ var bx=document.getElementById('lsBox'); if(bx) bx.innerHTML='<div style="color:var(--text-hint);font-size:12px;">模拟器生成失败（'+String(_e).slice(0,40)+'）。</div>'; }
+};
+window._lsPick=function(ev,dG,xiYong,WG){
+  var tpl=null;
+  if(ev.key==='换挡'){ tpl=window._LS_EV.filter(function(x){return x.k==='换挡';})[0]; }
+  else {
+    tpl=window._LS_EV.filter(function(x){return x.k===ev.key;})[0];
+    if(!tpl){
+      var g=ev.key, ss='';
+      var SY={'金':'水','水':'木','木':'火','火':'土','土':'金'},KE={'金':'木','木':'土','土':'水','水':'火','火':'金'};
+      var WG2=WG||{'甲':'木','乙':'木','丙':'火','丁':'火','戊':'土','己':'土','庚':'金','辛':'金','壬':'水','癸':'水'};
+      var dW=WG2[dG], ow=WG2[g.charAt(0)];
+      if(dW===ow) ss='比肩'; else if(SY[dW]===ow) ss='食神'; else if(KE[dW]===ow) ss='正财'; else if(KE[ow]===dW) ss='正官'; else if(SY[ow]===dW) ss='正印'; else ss='比肩';
+      tpl=window._LS_EV.filter(function(x){return x.k===ss;})[0];
+    }
+  }
+  return tpl||window._LS_EV[0];
+};
+window._lsApply=function(st,fx){ Object.keys(fx||{}).forEach(function(k){ st[k]=Math.max(10,Math.min(95,(st[k]||50)+fx[k])); }); };
+window._lsChoose=function(cur,ci){
+  try{
+    var S=window._lsState; if(!S) return;
+    var ev=S.evs[cur], tpl=window._lsPick(ev,window._lynCtx.r.dayGan,window._lynCtx.r.xiYong,WG_);
+    var ch=tpl.c[ci];
+    window._lsApply(S.st,ch.fx);
+    S.FPS[cur]=ci;
+    try{ localStorage.setItem('zhiming_life_sim_v1', JSON.stringify({st:S.st,fx:S.FPS})); }catch(_e){}
+    window._lsInit();
+  }catch(_e){}
+};
+var WG_={'甲':'木','乙':'木','丙':'火','丁':'火','戊':'土','己':'土','庚':'金','辛':'金','壬':'水','癸':'水'};
+window._lsReset=function(){ try{ localStorage.removeItem('zhiming_life_sim_v1'); }catch(_e){} window._lsInit(); };
 /* ═══ 2027 换年大卡（v2.155.0）：流年关键词+神煞开窗月历+大运衔接——年末时效 ═══ */
 window._nyCard2027=function(){
   try{
