@@ -14,3 +14,5 @@
 - **坑60** 挂载链 patch 会挤丢既有调用——挂载后 rg 逐调用计数核验（musicRender 丢失险）。
 - **坑61** 行级 patch 模式：多行 fallback 形态不一时 python 行定位 + 对调 > 字符串 replace。
 - **坑62** 多行 try 结构的 patch 锚必须含 catch 闭合整段——esc 锚拆走原行 catch = try 无 catch，node --check 才炸。先读真实字节再 patch。
+
+**坑154·replaceChild(pan.firstElementChild) 的挂载点假设**（v2.157.1 封印坛）：刷新卡用「替换面板第一张卡」写法——但新卡挂载在第三位（Jiri/People 之后），实际替换对象=吉日启动器卡：既有功能被顶掉+旧卡残留翻倍，**不报错**。首轮 E2E 全假绿的根因=双卡内容一致、断言只读「第一张匹配卡」。修法=按标题 indexOf 精确定位 replaceChild；断言必须含「卡片总数恒定+既有卡健在」两条，只验目标卡内容=假绿。
