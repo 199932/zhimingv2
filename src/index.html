@@ -1627,7 +1627,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.156.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.156.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2701,7 +2701,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.156.0-20261129';
+const ZHIMING_BUILD = 'v2.156.1-20261129';
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -4488,7 +4488,7 @@ window._lyExplain=function(pt, r){
     h+='<div style="background:var(--card);border:1px solid var(--card-border);border-radius:12px;padding:10px 12px;margin-bottom:8px;">';
     h+='<div style="font-size:11px;color:var(--pri);font-weight:700;margin-bottom:3px;">🎯 凶/顺在哪个方面</div>';
     h+='<div style="font-size:12.5px;line-height:1.7;">'+lingyu+'</div></div>';
-    h+='<div style="background:var(--pri-light);border-radius:12px;padding:10px 12px;margin-bottom:8px;">';
+    h+='<div style="background:var(--pri-light);border-radius:12px;padding:10px 12px;margin-bottom:8px;color:var(--pri-dark);">';
     h+='<div style="font-size:11px;color:var(--pri-dark);font-weight:700;margin-bottom:3px;">✅ 这个月怎么办</div>';
     h+='<div style="font-size:12.5px;line-height:1.7;">'+act+'</div></div>';
     h+='<div style="font-size:10.5px;color:var(--text-hint);text-align:center;line-height:1.6;">命理看的是能量倾向，不是判决。<br>阻月是提醒省着劲，不是让你躺平认命。</div>';
