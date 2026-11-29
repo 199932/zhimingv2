@@ -1627,7 +1627,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.156.2</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.157.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2701,7 +2701,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.156.2-20261129';
+const ZHIMING_BUILD = 'v2.157.0-20261129';
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -23344,6 +23344,134 @@ function _lenormandAIEnhance(cards, spreadType){
  *  P2 Features END
  * ============================================================ */
 
+/* ═══ 年度封印坛（v2.157.0）：年初封心愿锁死跨年开坛对账——对账线的仪式感变体 ═══ */
+window._ftData=function(){ try{ return JSON.parse(localStorage.getItem('zhiming_fengtan_v1')||'null'); }catch(_e){ return null; } };
+window._ftSave=function(d){ try{ localStorage.setItem('zhiming_fengtan_v1', JSON.stringify(d)); }catch(_e){} };
+window._ftDraft=function(){ try{ return JSON.parse(localStorage.getItem('zhiming_ft_draft_v1')||'null')||['']; }catch(_e){ return ['']; } };
+window._ftSaveDraft=function(a){ try{ localStorage.setItem('zhiming_ft_draft_v1', JSON.stringify(a)); }catch(_e){} };
+window._ftYear=function(){ var n=new Date().getFullYear(); return n+(new Date().getMonth()>=11?1:0); };
+window._ftOpenDate=function(y){ return new Date(y,11,31,20,0,0); };
+window._ftDays=function(y){ return Math.ceil((window._ftOpenDate(y)-new Date())/86400000); };
+window._ftVerdict=function(res){
+  var full=0,half=0,none=0;
+  Object.keys(res||{}).forEach(function(k){ if(res[k]==='full') full++; else if(res[k]==='half') half++; else none++; });
+  var n=full+half+none;
+  if(!n) return '';
+  if(full>=Math.ceil(n/2)) return '成了过半——今年的你是兑现者。没成的那些不是失败，是给明年坛的种子。';
+  if(full+half>=Math.ceil(n/2)) return '半数落地——方向对了，节奏还差口气。明年坛少写两条，写狠一点。';
+  if(full===0&&half===0) return '一坛皆空——要么坛里写的不是真心想要的，要么这一年有别的功课。开新坛前先想清楚。';
+  return '落了一些，也空了一些——愿坛面无虚言，明年坛上见真章。';
+};
+window._ftSecHTML=function(){
+  try{
+    var d=window._ftData();
+    var y=window._ftYear();
+    var h='<div class="card"><div class="card-title">🏮 年度封印坛</div>';
+    if(!d||!d.items){
+      var draft=window._ftDraft();
+      h+='<div style="font-size:12px;color:var(--text-hint);line-height:1.8;">把 '+y+' 年想成的事写下来，盖上坛口，'+y+' 年 12 月 31 日才能开——中途看不见，年底逐条对账。封坛的仪式感，就是给未来的自己一个交代。</div>';
+      var rows='';
+      draft.forEach(function(t,i){
+        rows+='<textarea data-fti="'+i+'" rows="2" placeholder="心愿 '+(i+1)+'：想成的一件事" style="width:100%;margin-top:8px;padding:10px;border:1px solid var(--card-border);border-radius:10px;background:var(--card);color:var(--text-sub);font-size:13px;resize:vertical;box-sizing:border-box;">'+(t||'')+'</textarea>';
+      });
+      h+=rows;
+      if(draft.length<5) h+='<button class="btn-secondary" style="width:auto;padding:7px 14px;margin-top:8px;font-size:12px;" onclick="window._ftAdd()">＋ 加一条</button>';
+      if(draft.length>1) h+=' <button class="btn-secondary" style="width:auto;padding:7px 14px;margin-top:8px;font-size:12px;" onclick="window._ftDel()">－ 删最后一条</button>';
+      h+='<button class="btn-primary" style="margin-top:12px;" onclick="window._ftSeal()">盖上坛口</button>';
+      h+='<div style="font-size:10.5px;color:var(--text-hint);margin-top:8px;">盖上后到 '+y+'-12-31 前无法查看内容——坛口一封，一年为期。</div>';
+    } else {
+      var days=window._ftDays(d.year);
+      var canOpen=days<=0;
+      if(!d.openedAt){
+        h+='<div style="text-align:center;padding:14px 0;">';
+        h+='<div style="font-size:52px;line-height:1;filter:grayscale(0.2);">🏮</div>';
+        h+='<div style="font-size:12.5px;color:var(--text-sub);margin-top:8px;">'+d.year+' 坛已封 · <b>'+d.items.length+'</b> 条心愿</div>';
+        h+='<div style="font-size:11px;color:var(--text-hint);margin-top:4px;">'+(canOpen?'开坛时辰已到':'距开坛还有 <b style="color:var(--pri);">'+days+'</b> 天（'+d.year+'-12-31 20:00）')+'</div>';
+        h+='<div style="font-size:11px;color:var(--text-hint);margin-top:6px;opacity:.85;">坛口已封，中途不可拆——'+(canOpen?'点下方开坛':'别惦记，到点自动来')+'</div>';
+        h+='</div>';
+        if(canOpen) h+='<button class="btn-primary" onclick="window._ftOpen()">开坛对账</button>';
+      } else {
+        var allDone=d.items.every(function(_,i){ return d.results&&d.results[i]; });
+        h+='<div style="font-size:12px;color:var(--text-hint);margin-top:2px;">'+d.year+' 坛 · '+(d.openedAt||'').slice(0,10)+' 开坛</div>';
+        d.items.forEach(function(it,i){
+          var cur=(d.results&&d.results[i])||'';
+          var btn=function(v,lab){ return '<button onclick="window._ftMark('+i+',\''+v+'\')" style="flex:1;padding:7px 0;border-radius:8px;border:1.5px solid '+(cur===v?'var(--pri)':'var(--card-border)')+';background:'+(cur===v?'var(--pri-light)':'var(--card)')+';color:var(--text-sub);font-size:12px;cursor:pointer;">'+lab+'</button>'; };
+          h+='<div style="margin-top:10px;padding:10px 12px;border:1px solid var(--card-border);border-radius:10px;">';
+          h+='<div style="font-size:12.5px;line-height:1.7;color:var(--text-sub);">'+(it.t||it)+'</div>';
+          h+='<div style="display:flex;gap:6px;margin-top:8px;">'+btn('full','✓ 成了')+btn('half','◐ 算一半')+btn('none','✗ 没成')+'</div>';
+          h+='</div>';
+        });
+        if(allDone){
+          var vd=window._ftVerdict(d.results);
+          h+='<div style="margin-top:12px;padding:12px;border-radius:10px;background:var(--pri-light);color:var(--pri-dark);font-size:12.5px;line-height:1.9;"><b>🏮 开坛判词</b><br>'+vd+'</div>';
+        }
+        var ny=d.year+1;
+        h+='<button class="btn-primary" style="margin-top:12px;" onclick="window._ftNext()">封 '+ny+' 坛</button>';
+      }
+      if(d.hist&&d.hist.length){
+        h+='<details style="margin-top:10px;"><summary style="font-size:11.5px;color:var(--text-hint);cursor:pointer;">📜 过往的坛（'+d.hist.length+'）</summary><div style="margin-top:6px;">';
+        d.hist.forEach(function(p){
+          var full=0,half=0; Object.keys(p.results||{}).forEach(function(k){ if(p.results[k]==='full') full++; else if(p.results[k]==='half') half++; });
+          h+='<div style="padding:8px 10px;border:1px solid var(--card-border);border-radius:8px;margin-top:6px;font-size:11.5px;color:var(--text-sub);line-height:1.7;"><b>'+p.year+' 坛</b> · ✓'+full+' ◐'+half+' ✗'+((p.results?Object.keys(p.results).length:0)-full-half)+'<br>'+p.verdict+'</div>';
+        });
+        h+='</div></details>';
+      }
+    }
+    h+='</div>';
+    return h;
+  }catch(_e){ return '<div class="card"><div class="card-title">🏮 年度封印坛</div><div style="color:var(--text-hint);font-size:12px;">封坛加载失败。</div></div>'; }
+};
+window._ftReadDraft=function(){
+  var arr=[];
+  try{ document.querySelectorAll('textarea[data-fti]').forEach(function(t){ arr[parseInt(t.getAttribute('data-fti'))]=t.value.trim(); }); }catch(_e){}
+  return arr.filter(function(x){ return x; });
+};
+window._ftAdd=function(){ var a=window._ftDraft(); if(a.length>=5) return; a.push(''); window._ftSaveDraft(a); window._ftRefresh(); };
+window._ftDel=function(){ var a=window._ftDraft(); if(a.length<=1) return; a.pop(); window._ftSaveDraft(a); window._ftRefresh(); };
+window._ftSeal=function(){
+  var items=window._ftReadDraft();
+  if(!items.length){ if(window.showToast) window.showToast('坛里得先写点什么','info'); return; }
+  var y=window._ftYear();
+  if(!window.confirm('盖上坛口后，'+items.length+' 条心愿封存到 '+y+'-12-31 才能开——中途看不到内容。确定封坛？')) return;
+  var d={year:y, items:items.map(function(t){return {t:t};}), sealedAt:new Date().toISOString().slice(0,10)};
+  window._ftSave(d);
+  window._ftSaveDraft(['']);
+  if(window.showToast) window.showToast('🏮 坛口已封——'+y+'-12-31 见','ok');
+  window._ftRefresh();
+};
+window._ftOpen=function(){
+  var d=window._ftData(); if(!d) return;
+  d.openedAt=new Date().toISOString().slice(0,10);
+  d.results={};
+  window._ftSave(d);
+  window._ftRefresh();
+};
+window._ftMark=function(i,v){
+  var d=window._ftData(); if(!d) return;
+  if(!d.results) d.results={};
+  d.results[i]=v;
+  window._ftSave(d);
+  window._ftRefresh();
+};
+window._ftNext=function(){
+  var d=window._ftData(); if(!d) return;
+  d.hist=d.hist||[];
+  var vd=window._ftVerdict(d.results);
+  d.hist.unshift({year:d.year,items:d.items,results:d.results,verdict:vd});
+  window._ftSave(d);
+  try{ localStorage.removeItem('zhiming_fengtan_v1'); }catch(_e){}
+  if(window.showToast) window.showToast('旧坛归档——写新年坛吧','ok');
+  window._ftRefresh();
+};
+window._ftRefresh=function(){
+  var pan=document.getElementById('g-n-tools');
+  if(!pan) return;
+  var tmp=document.createElement('div');
+  tmp.innerHTML=window._ftSecHTML();
+  var card=tmp.firstElementChild;
+  if(card&&pan.firstElementChild){ pan.replaceChild(card, pan.firstElementChild); }
+  else if(card){ pan.insertBefore(card, pan.firstChild); }
+};
 /* ============================================================
  *  Phase G · 成长中心 (renderGrow)
  *  —— 把命理翻译成"看得懂、做得到"的现实成长工具：
@@ -25242,7 +25370,7 @@ function _lenormandAIEnhance(cards, spreadType){
         (function(){
         const _nf=(fn)=>{ try{ return fn(); }catch(e){ return ""; } };
         const hToday=_nf(function(){ return _secCheckin(null); }) + _nf(function(){ return _secWeekReview(); }) + _nf(function(){ return _secMonthReview(); }) + _nf(function(){ return _secMoonYou(); }) + _nf(function(){ return _secMoodCalendar(); });
-        const hTools=_nf(function(){ return _secJiri(null); }) + _nf(function(){ return _secPeople(); }) + vault;
+        const hTools=_nf(function(){ return _secJiri(null); }) + _nf(function(){ return _secPeople(); }) + _nf(function(){ return window._ftSecHTML?window._ftSecHTML():''; }) + vault;
         return `<div style="display:flex;gap:8px;margin-bottom:10px;">
            <button id="gst-today" onclick="window._growSub('today')" style="flex:1;padding:9px 0;border-radius:12px;border:1.5px solid var(--card-border);background:var(--card);color:var(--text-sub);font-size:13px;font-weight:700;cursor:pointer;opacity:.8;">📝 今日</button>
            <button id="gst-tools" onclick="window._growSub('tools')" style="flex:1;padding:9px 0;border-radius:12px;border:1.5px solid var(--card-border);background:var(--card);color:var(--text-sub);font-size:13px;font-weight:700;cursor:pointer;opacity:.8;">🧰 工具</button>
