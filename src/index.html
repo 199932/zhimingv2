@@ -1627,7 +1627,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.157.1</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.157.2</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2701,7 +2701,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.157.1-20261129';
+const ZHIMING_BUILD = 'v2.157.2-20261129';
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -23379,6 +23379,15 @@ window._ftSecHTML=function(){
       if(draft.length>1) h+=' <button class="btn-secondary" style="width:auto;padding:7px 14px;margin-top:8px;font-size:12px;" onclick="window._ftDel()">－ 删最后一条</button>';
       h+='<button class="btn-primary" style="margin-top:12px;" onclick="window._ftSeal()">盖上坛口</button>';
       h+='<div style="font-size:10.5px;color:var(--text-hint);margin-top:8px;">盖上后到 '+y+'-12-31 前无法查看内容——坛口一封，一年为期。</div>';
+      /* v2.157.2 往年坛回看：归档历史不再丢失（_ftNext 修复后留存），折叠不占首屏 */
+      var hist=(d&&d.hist)?d.hist:[];
+      if(hist.length){
+        h+='<details style="margin-top:10px;"><summary style="font-size:12px;color:var(--text-sub);cursor:pointer;">📜 往年坛 · '+hist.length+' 届</summary>';
+        hist.forEach(function(hx){
+          h+='<div style="margin-top:8px;padding:8px 10px;border:1px solid var(--card-border);border-radius:8px;font-size:11.5px;line-height:1.7;color:var(--text-sub);"><b>'+hx.year+' 坛判词</b><br>'+((hx.verdict||'（未记录）').replace(/</g,'&lt;'))+'</div>';
+        });
+        h+='</details>';
+      }
     } else {
       var days=window._ftDays(d.year);
       var canOpen=days<=0;
@@ -23458,8 +23467,9 @@ window._ftNext=function(){
   d.hist=d.hist||[];
   var vd=window._ftVerdict(d.results);
   d.hist.unshift({year:d.year,items:d.items,results:d.results,verdict:vd});
-  window._ftSave(d);
-  try{ localStorage.removeItem('zhiming_fengtan_v1'); }catch(_e){}
+  /* v2.157.2 修复：旧写法 _ftSave(d) 后紧跟 removeItem——历史归档被自己删掉，hist 从未留存。
+     改为存回仅含 hist 的对象：当前坛清空（走封新坛分支），往年坛保留可回看。 */
+  window._ftSave({hist:d.hist});
   if(window.showToast) window.showToast('旧坛归档——写新年坛吧','ok');
   window._ftRefresh();
 };
