@@ -1627,7 +1627,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.156.1</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.156.2</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2701,7 +2701,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.156.1-20261129';
+const ZHIMING_BUILD = 'v2.156.2-20261129';
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -32150,9 +32150,9 @@ window._lsInit=function(){
     h+='<div style="font-size:12px;color:var(--text-hint);line-height:1.7;">剧本由你的命局实数生成（'+r.dayGan+'日主·'+(dys&&dys[0]?dys[0].gz+'起运':'')+'）——同命同剧本，选择不同结局不同。<b>命是定量，运是变量。</b></div>';
     h+=bars();
     if(done){
-      var top=[['财',st.cai],['名',st.ming],['缘',st.yuan],['身',st.shen]].sort(function(a,b){return b[1]-a[1];})[0];
+      var top=[['cai','财',st.cai],['ming','名',st.ming],['yuan','缘',st.yuan],['shen','身',st.shen]].sort(function(a,b){return b[2]-a[2];})[0];
       var themes={'cai':'这一生你把「进账与踏实」活成了主线——物质安全感是你给家人的底气','ming':'这一生你把「名分与作为」活成了主线——你留下的作品与位置比你自己走得远','yuan':'这一生你把「人情与陪伴」活成了主线——枕边人、老友、饭桌上的笑声是你的传家宝','shen':'这一生你把「身体与心境」活成了主线——你活得久、活得稳，看尽人间烟火'};
-      var low=[['财',st.cai],['名',st.ming],['缘',st.yuan],['身',st.shen]].sort(function(a,b){return a[1]-b[1];})[0];
+      var low=[['cai','财',st.cai],['ming','名',st.ming],['yuan','缘',st.yuan],['shen','身',st.shen]].sort(function(a,b){return a[2]-b[2];})[0];
       var lows={'cai':'晚年回看，钱的事总差口气——现实里你的喜神年（吉凶标旺的年份）更适合主动求财','ming':'晚年回看，名声的账没攒够——官杀旺的大运段是你的机会带','yuan':'晚年回看，人情有些薄——比劫年多走动，缘是攒出来的','shen':'晚年回看，身体透支了——印比年养身，忌神年别硬扛'};
       h+='<div style="padding:12px;border-radius:10px;background:var(--pri-light);color:var(--pri-dark);font-size:12.5px;line-height:1.9;"><b>🏁 80 岁收官判词</b><br>'+themes[top[0]]+'。<br>'+lows[low[0]]+'。</div>';
       h+='<div style="font-size:11px;color:var(--text-hint);margin-top:8px;line-height:1.8;">游戏规则就是命理规则：喜神年主动有加成、忌神年硬冲会扣分、换挡年宜收尾——游戏里这样，现实中你的流年曲线同理。</div>';
