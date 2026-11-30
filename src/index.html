@@ -21806,13 +21806,10 @@ window.onShareCardClick = window.onShareCardClick || function(){};
       };
     }
   }catch(_e){}
-  // 首屏首绘走空闲调度，不占用关键路径（health 块 ~62KB gzip，切黄历页/养生页本就要加载）
-  try{
-    var __heroIdle = window.requestIdleCallback
-      ? function(cb){ window.requestIdleCallback(cb, {timeout:3000}); }
-      : function(cb){ setTimeout(cb, 800); };
-    __heroIdle(function(){ try{ window.__heroNowRefresh && window.__heroNowRefresh(); }catch(_){} });
-  }catch(_e){ setTimeout(function(){ try{ window.__heroNowRefresh && window.__heroNowRefresh(); }catch(_){} }, 800); }
+  // 首屏首绘：用 setTimeout 而非 requestIdleCallback——本项目有大量 setInterval/rAF 探针，
+  // idle 回调可能被长期饿死（线上实测主张卡一直停在骨架）。延迟 600ms 让出首屏渲染即可，
+  // health 块本就是切黄历/养生页要加载的模块，不额外增加关键路径负担。
+  setTimeout(function(){ try{ window.__heroNowRefresh && window.__heroNowRefresh(); }catch(_){} }, 600);
 })();
 
 </script>
