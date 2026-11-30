@@ -1611,7 +1611,7 @@ body{ padding-bottom:160px; }
   <p>知命V2 是一个纯本机运行的命理与自我观察工具集：八字排盘（含真太阳时校正与大运流年）、六十四卦金钱卦、奇门遁甲、大六壬、梅花易数、韦特塔罗、本命星盘、黄历宜忌、体质自测与养生手法记录等 25 个模块。所有数据只保存在你自己的浏览器里，不经过任何服务器。</p>
 </div>
 <div id="boot"><div class="b-logo">知命</div><div class="b-sub">纯本地 · 你的成长档案</div><div class="b-spin"></div></div>
-<script>window.__LOCK_GATE=(function(){try{return !!(JSON.parse(localStorage.getItem("zhiming_lock_v1")||"null")||{}).enabled}catch(e){return false}})();</script><script>setTimeout(function(){try{if(window.__LOCK_GATE)return;var b=document.getElementById("boot");if(b){b.classList.add("off");setTimeout(function(){if(b&&b.parentNode)b.parentNode.removeChild(b);},400);}}catch(e){}},8000);</script>
+<script>window.__LOCK_GATE=(function(){try{return !!(JSON.parse(localStorage.getItem("zhiming_lock_v1")||"null")||{}).enabled}catch(e){return false}})();</script><script>setTimeout(function(){try{if(window.__LOCK_GATE)return;var b=document.getElementById("boot");if(b){b.classList.add("off");setTimeout(function(){if(b&&b.parentNode)b.parentNode.removeChild(b);},400);}}catch(e){}},2500);</script>
 <div id="errBox" style="display:none;position:fixed;top:0;left:0;right:0;z-index:99999;background:#D32F2F;color:#fff;padding:10px 14px;font:13px/1.5 -apple-system,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35);">
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
     <div>
@@ -1627,7 +1627,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.157.2</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.157.3</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2675,22 +2675,9 @@ body{ padding-bottom:160px; }
   }
   window.__showBigErrBox = _showBigErrBox;
 
-  // 注册 window.onerror + onunhandledrejection
-  window.addEventListener('error', function(e){
-    try{
-      var _emsg = e && e.message;
-      // 已知环境限制：无用户手势时浏览器拦截 navigator.vibrate，部分内核会产生空 message 的错误事件 -> 静默记录，不打扰用户
-      if(_emsg === undefined || _emsg === null || String(_emsg) === '' || /vibrate|Blocked call/i.test(String(_emsg))){
-        (window._errLog = window._errLog || []).push('IGNORED ' + String(_emsg) + ' @' + new Date().toLocaleTimeString());
-        return;
-      }
-      window._lastErrInfo = {msg:e.message, line:e.lineno, col:e.colno, stack: (e.error&&e.error.stack)||''};
-      _showBigErrBox(e.message, e.lineno, e.colno, (e.error&&e.error.stack)||'');
-    }catch(_){}
-  }, true);
-  window.addEventListener('unhandledrejection', function(e){
-    try{ _showBigErrBox('Promise rejected: '+(e.reason&&e.reason.message?e.reason.message:String(e.reason)), -1, -1, (e.reason&&e.reason.stack)||''); }catch(_){}
-  });
+  // [优化] 全局错误监听统一收敛到下方唯一一套（2990 行附近的 error / unhandledrejection）。
+  // 原此处重复注册了 error + unhandledrejection，配合 _showBigErrBox 会与 showErrBox 双弹窗；
+  // 且本处过滤规则缺失于另一套，导致受限环境下误报红色横幅。_showBigErrBox 仍保留供主动调用。
 
   // Layer A 已移除：noop 占位会阻止真实函数挂载，导致按钮点了没反应（D类症状）
   // 改为：在 script 块最开头直接用字面量挂 window（函数声明已 hoisting，100% 可见）
@@ -2701,7 +2688,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.157.2-20261129';
+const ZHIMING_BUILD = 'v2.157.3-20261130';
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -2886,7 +2873,10 @@ function showErrBox(msg, errOrStack){
         var n = document.createElement('div');
         n.id = 'errBoxClassify';
         n.style.cssText = 'display:none;margin:6px 10px 4px;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.06);font:12px/1.45 -apple-system,sans-serif;';
-        box.insertBefore(n, mBox.nextSibling);
+        // [修复] mBox 嵌套在 box 内层容器里，直接 box.insertBefore(n, mBox.nextSibling) 会抛 NotFoundError，
+        // 导致整个 showErrBox 被吞、横幅从不显示。改为插到 mBox 之后（同父节点）或退化为追加到 box。
+        try{ (mBox.parentNode||box).insertBefore(n, mBox.nextSibling); }
+        catch(_ins){ box.appendChild(n); }
         detail = n;
         var row = document.createElement('div');
         row.id = 'errBoxExtraBtns';
@@ -2938,6 +2928,31 @@ function showErrBox(msg, errOrStack){
   }catch(e){}
 }
 try{ window.showErrBox = showErrBox; }catch(_){}
+
+/* [优化] 错误上报统一入口：环境噪声过滤 + 幂等去重 + debug 显式开关。
+ * - 受限/自动化环境（无 message、vibrate/权限/Blocked 类）不应打扰普通用户，静默记录即可。
+ * - 真实错误仍然弹横幅（用户可复制报告给开发者）；连续 HIGH 级自愈逻辑保持不变。
+ * - 需要强制显示所有错误时：URL 加 ?debugErr=1（开发者排查用）。
+ */
+function __errIsEnvNoise(msg, stack){
+  var s = String(msg||'') + ' ' + String(stack||'');
+  if(!String(msg||'').trim()) return true; // 空消息：抓取/受限内核常见
+  return /vibrate|Blocked call|NotAllowedError|permission denied|user gesture|Permission denied/i.test(s);
+}
+try{ window.__errIsEnvNoise = __errIsEnvNoise; }catch(_){}
+function __errDebugOn(){
+  try{ return /[?&]debugErr=1(?:&|$)/.test(location.search); }catch(_){ return false; }
+}
+var __errLastShown = { key:'', at:0 };
+function __errShouldShow(msg){
+  var key = String(msg||'').slice(0,200);
+  var now = Date.now();
+  if(__errLastShown.key === key && now - __errLastShown.at < 3000) return false; // 3 秒内同一错误不重复弹
+  __errLastShown.key = key; __errLastShown.at = now;
+  return true;
+}
+try{ window.__errDebugOn = __errDebugOn; window.__errShouldShow = __errShouldShow; }catch(_){}
+
 function openFixTipInModal(){
   try{
     var info = window.__lastErrInfo || classifyErr('通用诊断', ((window._errLog||[]).slice(-3).join('\n')));
@@ -3001,6 +3016,13 @@ window.addEventListener('error', function(e){
   }catch(_){}
   const msg = [e.message, e.filename, e.lineno, e.colno, e.error&&e.error.stack].filter(x=>x).join(' | ');
   window._errLog.push('ERR '+msg);
+  // [优化] 环境噪声静默化：受限浏览器/自动化环境的空消息、vibrate/权限类错误不再弹红横幅，
+  // 仅写入 _errLog 供开发者导出；debugErr=1 时可强制显示。真实错误仍照常上报。
+  if(__errIsEnvNoise(e.message, e.error&&e.error.stack) && !__errDebugOn()){
+    window._errLog.push('IGNORED(noise) '+String(e.message)+' @'+new Date().toLocaleTimeString());
+    return;
+  }
+  if(!__errShouldShow(msg)) return; // 幂等：3 秒内同一错误不重复弹
   showErrBox(msg, e.error);
   try{
     var info = classifyErr(e.message, e.error&&e.error.stack);
@@ -3033,7 +3055,15 @@ try{ document.addEventListener && document.addEventListener('error', function(e)
 window.addEventListener('unhandledrejection', function(e){
   const rawMsg = typeof e.reason === 'string' ? e.reason : (e.reason&&e.reason.stack ? e.reason.stack : String(e.reason||''));
   window._errLog.push('REJ '+rawMsg);
-  showErrBox('异步任务出了小问题: ' + rawMsg.substring(0, 140), e.reason);
+  // [优化] 环境噪声静默 + 幂等（同 error 监听器策略）
+  if((__errIsEnvNoise(rawMsg, '') || !String(rawMsg||'').trim()) && !__errDebugOn()){
+    window._errLog.push('IGNORED(noise) REJ '+String(rawMsg).slice(0,120)+' @'+new Date().toLocaleTimeString());
+    try{ e.preventDefault && e.preventDefault(); }catch(_){}
+    return;
+  }
+  if(__errShouldShow('REJ '+rawMsg)){
+    showErrBox('异步任务出了小问题: ' + rawMsg.substring(0, 140), e.reason);
+  }
   try{ e.preventDefault && e.preventDefault(); }catch(_){}
 }, true);
 
@@ -7168,8 +7198,20 @@ document.addEventListener('keydown', function(e){
 }, true);
 function switchTab(page){
   try{ var _cb=document.getElementById('copyBar'); if(_cb&&_cb.style.display!=='none') _cb.style.display='none'; }catch(_cbH){} /* 切页即隐复制条 */
-  try{ if(window.__ensureMod) window.__ensureMod('extra').catch(function(_me){}); }catch(_me0){} /* 附加模块合集后台预取（不阻塞,函数均有typeof守卫） */
-  try{ if(window.__ensureMod) window.__ensureMod('chart').catch(function(_mc0){}); }catch(_mc00){} /* 星盘模块预取（中西合参月相钩子+西玄页共用） */
+  /* [优化] 附加/星盘模块改为浏览器空闲时预取：首屏关键路径不再等这两个模块（约 89KB gzip）。
+   * 只调度一次，且保留函数均走 typeof 守卫，切到对应页时 __ensureMod 仍会即时拉取，无竞态。 */
+  try{
+    if(window.__ensureMod && !window.__modPrefetchScheduled){
+      window.__modPrefetchScheduled = true;
+      var __idlePrefetch = window.requestIdleCallback
+        ? function(cb){ window.requestIdleCallback(cb, {timeout:4000}); }
+        : function(cb){ setTimeout(cb, 1500); };
+      __idlePrefetch(function(){
+        try{ window.__ensureMod('extra').catch(function(){}); }catch(_){}
+        try{ window.__ensureMod('chart').catch(function(){}); }catch(_){}
+      });
+    }
+  }catch(_me0){}
   try{ if(page&&page!=='today'&&window.__initCities) window.__initCities(); }catch(_cit0){} /* 城市库按需（非今日页才拉，v2.148.0） */
   try{ window.__closeAllModals && window.__closeAllModals(); }catch(_){}
   try{ // 兜底清不在esc栈里的弹层(如择日dayPickerModal),切页即新上下文
