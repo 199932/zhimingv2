@@ -1627,7 +1627,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.158.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.159.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2545,6 +2545,17 @@ body{ padding-bottom:160px; }
   </div>
 </div>
 
+<!-- ===== [v2.159.0] 隐私与数据 Modal：把隐私承诺变成可验证的事实 ===== -->
+<div class="modal-mask" id="privacyModal" onclick="if(event.target===this)window.closePrivacyModal()" style="display:none;">
+  <div class="modal" style="max-width:470px;width:92%;max-height:86vh;overflow-y:auto;">
+    <div class="modal-head">
+      <h3>🔐 隐私与数据</h3>
+      <button class="modal-close" onclick="window.closePrivacyModal()">✕</button>
+    </div>
+    <div class="modal-body" id="privacyModalBody" style="padding:16px 18px 22px;"></div>
+  </div>
+</div>
+
 <!-- ===== 命理词典 Modal ===== -->
 <div class="modal-mask" id="glossaryModal" onclick="if(event.target===this)closeGlossary()">
   <div class="modal">
@@ -2691,7 +2702,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.158.0-20261130';
+const ZHIMING_BUILD = 'v2.159.0-20261201';
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -6127,7 +6138,10 @@ const QC_CMDS = [
   {cmd:"趋势",   label:"查看占卜趋势图",  sub:"历史 → 趋势按钮", k:"📈", run(){ try{ window.renderTrendCharts&&window.renderTrendCharts(); }catch(_){} }},
   {cmd:"排行榜", label:"占卜复盘排行榜",  sub:"历史 → 排行按钮", k:"🏆", run(){ try{ window.showAccuracyDashboard&&window.showAccuracyDashboard(); }catch(_){} }},
   {cmd:"反馈",   label:"反馈问题（复制错误信息）", sub:"帮助", k:"💡", run(){ try{ window.copyErrInfo&&window.copyErrInfo(); window.showToastBottom&&window.showToastBottom('已复制设备信息，粘贴给开发者即可'); }catch(_){} }},
-  {cmd:"主题",   label:"切换深浅模式",   sub:"顶栏 → ☀️/🌙", k:"🌓", run(){ try{ window.toggleTheme&&window.toggleTheme(); }catch(_){} }}
+  {cmd:"主题",   label:"切换深浅模式",   sub:"顶栏 → ☀️/🌙", k:"🌓", run(){ try{ window.toggleTheme&&window.toggleTheme(); }catch(_){} }},
+  {cmd:"隐私",   label:"隐私与数据说明",   sub:"帮助 / 数据管理", k:"🔐", run(){ try{ window.openPrivacyModal&&window.openPrivacyModal(); }catch(_){} }},
+  {cmd:"关于",   label:"关于知命V2",       sub:"帮助", k:"ℹ️", run(){ try{ window.openPrivacyModal&&window.openPrivacyModal(); }catch(_){} }},
+  {cmd:"数据",   label:"查看本机存储的数据", sub:"帮助 / 数据管理", k:"📦", run(){ try{ window.openPrivacyModal&&window.openPrivacyModal(); }catch(_){} }}
 ];
 const DRAFT_DEBOUNCE_MS = 500;
 /* localStorage key names（集中声明避免散点硬编码） */
@@ -16250,6 +16264,7 @@ function renderProfilesUI(){
         </label>
       </div>
       <div style="font-size:11px;color:var(--text-hint);margin-top:8px;line-height:1.6;">包含：档案、占卜历史、日记、成长签到与归档、回测记录。导出为 JSON 存本机；导入会覆盖现有同名数据（会先跟你确认）。数据从不离开你的设备。</div>
+      <button class="btn-secondary small" style="margin-top:10px;width:100%;" onclick="window.openPrivacyModal&&window.openPrivacyModal()">🔐 隐私与数据说明（看看本机存了什么）</button>
     </div>
   `;
   /* 断点续填:叉掉弹层时表单开着→重开自动回到那张表单 */
@@ -18334,6 +18349,80 @@ window.exportUserData = function(){
     setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(_){} },2000);
     if(typeof showToast==='function') showToast('已导出 '+count+' 类数据，JSON 文件含你的全部档案与记录','success',2600);
   }catch(e){ if(typeof _alert2==='function') _alert2('导出失败：'+e.message); }
+};
+
+/* ================= [v2.159.0] 隐私与数据说明：把承诺变成可验证的事实 ================= */
+window.__privacyDataLabels = {
+  profiles:'人物档案', activeProfile:'当前档案', history:'占卜历史', diary:'占卜日记',
+  growCheckin:'成长签到', growArchive:'成长归档', judge:'回测记录', growUnlock:'成长解锁',
+  growOnboard:'新手引导', streak:'连续签到'
+};
+window.openPrivacyModal = function(){
+  try{
+    var body = document.getElementById('privacyModalBody');
+    if(!body) return;
+    var rows = '', totalBytes = 0, filled = 0, emptyCount = 0;
+    var labels = window.__privacyDataLabels || {};
+    Object.keys(BACKUP_KEYS).forEach(function(k){
+      var v = null; try{ v = localStorage.getItem(BACKUP_KEYS[k]); }catch(_){}
+      var n = v ? v.length : 0;
+      if(n > 0){
+        filled++;
+        totalBytes += n;
+        var size = n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB';
+        rows += '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px dashed var(--input-border);font-size:12.5px;">'
+          + '<span style="color:var(--text-sub);">' + (labels[k] || k) + '</span>'
+          + '<span style="color:var(--pri);font-weight:600;">' + size + '</span>'
+          + '</div>';
+      }else{
+        emptyCount++;
+      }
+    });
+    if(emptyCount){
+      rows += '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;font-size:12px;">'
+        + '<span style="color:var(--text-hint);">其余 ' + emptyCount + ' 类（档案/日记/签到等）</span>'
+        + '<span style="color:var(--text-hint);">暂无记录</span></div>';
+    }
+    var others = [];
+    try{
+      var known = Object.keys(BACKUP_KEYS).map(function(k){ return BACKUP_KEYS[k]; });
+      for(var i = 0; i < localStorage.length; i++){
+        var key = localStorage.key(i);
+        if(key && key.indexOf('zhiming') === 0 && known.indexOf(key) < 0) others.push(key);
+      }
+    }catch(_){}
+    if(others.length){
+      rows += '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;font-size:12.5px;">'
+        + '<span style="color:var(--text-sub);">其他设置（主题/锁/偏好等 · ' + others.length + ' 项）</span>'
+        + '<span style="color:var(--text-hint);">本地</span></div>';
+    }
+    var totalTxt = totalBytes < 1024 ? totalBytes + ' B' : (totalBytes / 1024).toFixed(1) + ' KB';
+    body.innerHTML =
+      '<div style="background:linear-gradient(135deg,var(--pri),var(--pri-dark));color:#fff;border-radius:12px;padding:14px 16px;margin-bottom:14px;">'
+      + '<div style="font-size:15px;font-weight:800;margin-bottom:6px;">你的数据，只在你手里</div>'
+      + '<div style="font-size:12px;line-height:1.7;opacity:.95;">知命V2 没有后端、没有账号、没有埋点。生日、占卜记录、日记——全部只存在这台设备的浏览器里，不经由任何服务器。</div>'
+      + '</div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;">'
+      + '<div style="border:1px solid var(--input-border);border-radius:10px;padding:10px 12px;"><div style="font-size:12px;font-weight:700;color:var(--pri-dark);">🌐 零联网</div><div style="font-size:11px;color:var(--text-hint);line-height:1.5;margin-top:4px;">不上传、不追踪</div></div>'
+      + '<div style="border:1px solid var(--input-border);border-radius:10px;padding:10px 12px;"><div style="font-size:12px;font-weight:700;color:var(--pri-dark);">🎥 传感器本地算</div><div style="font-size:11px;color:var(--text-hint);line-height:1.5;margin-top:4px;">照片即弃 · 声音不存</div></div>'
+      + '<div style="border:1px solid var(--input-border);border-radius:10px;padding:10px 12px;"><div style="font-size:12px;font-weight:700;color:var(--pri-dark);">🔒 可选 PIN 锁</div><div style="font-size:11px;color:var(--text-hint);line-height:1.5;margin-top:4px;">锁住本机数据</div></div>'
+      + '<div style="border:1px solid var(--input-border);border-radius:10px;padding:10px 12px;"><div style="font-size:12px;font-weight:700;color:var(--pri-dark);">📤 随时带走</div><div style="font-size:11px;color:var(--text-hint);line-height:1.5;margin-top:4px;">一键导出 JSON</div></div>'
+      + '</div>'
+      + '<div style="font-size:13px;font-weight:700;color:var(--text-sub);margin-bottom:2px;">📦 这台设备上实际存了什么</div>'
+      + '<div style="font-size:11px;color:var(--text-hint);margin-bottom:8px;">共 ' + filled + ' 类记录 · 约 ' + totalTxt + '（实时读取自浏览器）</div>'
+      + '<div style="border:1px solid var(--input-border);border-radius:10px;padding:2px 12px;margin-bottom:14px;">' + rows + '</div>'
+      + '<div style="display:flex;gap:8px;">'
+      + '<button class="btn-primary" style="flex:1;white-space:nowrap;font-size:13px;" onclick="window.exportUserData&&window.exportUserData()">📤 导出数据</button>'
+      + '<button class="btn-secondary" style="flex:1;white-space:nowrap;font-size:13px;" onclick="window.closePrivacyModal();window.openProfileModal&&window.openProfileModal()">👤 管理档案</button>'
+      + '</div>'
+      + '<div style="font-size:11px;color:var(--text-hint);line-height:1.7;margin-top:12px;padding-top:10px;border-top:1px dashed var(--input-border);">'
+      + '⚠️ 数据存在浏览器本地：清缓存、换设备、卸载 App 都会带走它们。养成定期导出的习惯，就是给过去的自己上保险。'
+      + '</div>';
+    window.__openModalById('privacyModal');
+  }catch(e){ try{ window.showToastBottom && window.showToastBottom('隐私信息读取失败，请重试'); }catch(_){} }
+};
+window.closePrivacyModal = function(){
+  try{ window.__closeModalById('privacyModal'); }catch(_){}
 };
 window.importUserData = function(input){
   try{
