@@ -30304,7 +30304,7 @@ try{ window._chartInit(); }catch(_e){}
   function dateJd(y,mo,dd,hr,tz){
     if(mo<=2){ y-=1; mo+=12; }
     var A=Math.floor(y/100), B=2-A+Math.floor(A/4);
-    return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(mo+1))+(dd+(hr-(tz||8))/24)+B-1524.5;
+    return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(mo+1))+(dd+(hr-(tz==null?8:tz))/24)+B-1524.5;
   }
   function sunAltAt(jdv,lng,lat){ return eclHor(window.__sunLon(jdv),jdv,lng,lat).alt; }
   /* 日出日落：0-24h 每15min 扫太阳高度过 -0.833° 的两交点（真太阳黄经驱动，无 EoT 近似误差） */
@@ -30334,11 +30334,11 @@ try{ window._chartInit(); }catch(_e){}
     var bodies=[
       ['太阳', window.__sunLon(bjd), '#F0B24A', 7],
       ['月亮', window.__moonLon(bjd), '#C9D4E4', 6],
-      ['水星', window.__planetGeo(0,bjd).lon, '#A8C8D8', 4.5],
-      ['金星', window.__planetGeo(1,bjd).lon, '#E8C8A8', 4.5],
-      ['火星', window.__planetGeo(2,bjd).lon, '#D87A5A', 4.5],
-      ['木星', window.__planetGeo(3,bjd).lon, '#D8B88A', 4.5],
-      ['土星', window.__planetGeo(4,bjd).lon, '#C0B090', 4.5]
+      ['水星', window.__planetGeo(window.__PL[0],bjd).lon, '#A8C8D8', 4.5],
+      ['金星', window.__planetGeo(window.__PL[1],bjd).lon, '#E8C8A8', 4.5],
+      ['火星', window.__planetGeo(window.__PL[2],bjd).lon, '#D87A5A', 4.5],
+      ['木星', window.__planetGeo(window.__PL[3],bjd).lon, '#D8B88A', 4.5],
+      ['土星', window.__planetGeo(window.__PL[4],bjd).lon, '#C0B090', 4.5]
     ];
     var W=280, C=W/2, R=C-20, g='';
     g+='<circle cx="'+C+'" cy="'+C+'" r="'+R+'" fill="none" stroke="#C8A96A" stroke-width="1.2" opacity="0.8"/>';
@@ -30356,23 +30356,23 @@ try{ window._chartInit(); }catch(_e){}
     });
     return '<svg viewBox="0 0 '+W+' '+(W+10)+'" width="100%" style="max-width:300px;display:block;margin:0 auto;">'+g+'</svg>';
   }
-  /* 回归雷达：行星黄经走回出生黄经（地心视角） */
+  /* 回归雷达：行星黄经走回出生黄经（地心视角）——首过检测：diff 首次跌破 4° 即进入回归带，带内粗细两段固定边界细扫（多谷漏采+滚窗双修 v2.160.0） */
   function dayAt(now,i){ var d=new Date(now.getTime()+i*86400000); return d; }
   function jdOf(d){ return dateJd(d.getFullYear(),d.getMonth()+1,d.getDate(),12,8); }
-  function scanReturn(lon0, planetIdx, maxDays, coarse, fine, now){
-    var best=null, i;
-    for(i=0;i<=maxDays;i+=coarse){
+  function firstPass(lon0, lonFn, maxDays, now, step){
+    var st=step||15;
+    function diffOf(i){
       var jdv=jdOf(dayAt(now,i));
-      var lon=planetIdx<0?window.__sunLon(jdv):(planetIdx===-2?window.__moonLon(jdv):window.__planetGeo(planetIdx,jdv).lon);
-      var d=n360(lon-lon0); d=Math.min(d,360-d);
-      if(!best||d<best.diff) best={diff:d,i:i};
+      var lon=lonFn(jdv);
+      var d=n360(lon-lon0); return Math.min(d,360-d);
     }
-    for(i=Math.max(0,best.i-coarse);i<=best.i+coarse;i+=fine){
-      var jdv2=jdOf(dayAt(now,i));
-      var lon2=planetIdx<0?window.__sunLon(jdv2):(planetIdx===-2?window.__moonLon(jdv2):window.__planetGeo(planetIdx,jdv2).lon);
-      var d2=n360(lon2-lon0); d2=Math.min(d2,360-d2);
-      if(d2<best.diff) best={diff:d2,i:i};
-    }
+    var i, hit=-1;
+    for(i=0;i<=maxDays;i+=st){ if(diffOf(i)<4){ hit=i; break; } }
+    if(hit<0) return {diff:999,i:0};
+    var best=null;
+    for(i=Math.max(0,hit-20);i<=hit+20;i+=2){ var d=diffOf(i); if(!best||d<best.diff) best={diff:d,i:i}; }
+    var ci=best.i, cd=best.diff;
+    for(i=Math.max(0,ci-2.5);i<=ci+2.5;i+=0.25){ var d2=diffOf(i); if(d2<cd){ cd=d2; best={diff:d2,i:i}; } }
     return best;
   }
   function fmtDateYMD(dt){ return dt.getFullYear()+'-'+(dt.getMonth()+1<10?'0':'')+(dt.getMonth()+1)+'-'+(dt.getDate()<10?'0':'')+dt.getDate(); }
@@ -30398,20 +30398,22 @@ try{ window._chartInit(); }catch(_e){}
       var br=riseSet(cv.y,cv.m,cv.d,lng,lat);
       var tr=riseSet(now.getFullYear(),now.getMonth()+1,now.getDate(),lng,lat);
       var bAlt=sunAltAt(bjd,lng,lat);
-      var hrNow=now.getHours()+now.getMinutes()/60;
-      var nAlt=sunAltAt(dateJd(now.getFullYear(),now.getMonth()+1,now.getDate(),hrNow,tz),lng,lat);
+      var nAlt=sunAltAt(dateJd(now.getUTCFullYear(),now.getUTCMonth()+1,now.getUTCDate(),now.getUTCHours()+now.getUTCMinutes()/60,0),lng,lat);
       var bn=sunNarr(bAlt);
       h+='<div style="margin-top:10px;font-size:12.5px;color:var(--text-sub);line-height:1.9;">🌅 <b>太阳时刻</b>（'+city[0]+'视角）<br>出生那天：日出 '+br.rise+' · 日落 '+br.set+'<br>你出生时太阳高度 <b style="color:#F0B24A;">'+Math.max(0,Math.round(bAlt))+'°</b>（'+bn.tag+'）——'+bn.txt+'<br><span style="color:var(--text-hint);font-size:11.5px;">今天同一片天：日出 '+tr.rise+' · 日落 '+tr.set+' · 此刻太阳高度 '+Math.round(nAlt)+'°</span></div>';
       /* 段3 出生星空 SVG */
       h+='<div style="margin-top:10px;">'+skySVG(bjd,lng,lat)+'<div style="font-size:10.5px;color:var(--text-hint);text-align:center;margin-top:4px;line-height:1.7;">盘心=头顶天顶，外圈=地平线，北起顺时针；金色太阳 · 银白月亮<br>灰点↓ = 出生时在地平线下</div></div>';
       /* 段4 回归雷达 */
-      var m0=window.__moonLon(bjd), j0=window.__planetGeo(3,bjd).lon, s0=window.__planetGeo(4,bjd).lon;
-      var mR=scanReturn(m0,-2,40,1,0.25,now);
-      var jR=scanReturn(j0,3,Math.ceil(37*365.25),30,5,now);
-      var sR=scanReturn(s0,4,Math.ceil(38*365.25),30,5,now);
+      var m0=window.__moonLon(bjd), j0=window.__planetGeo(window.__PL[3],bjd).lon, s0=window.__planetGeo(window.__PL[4],bjd).lon;
+      var _mFn=function(j){ return window.__moonLon(j); };
+      var _jFn=function(j){ return window.__planetGeo(window.__PL[3],j).lon; };
+      var _sFn=function(j){ return window.__planetGeo(window.__PL[4],j).lon; };
+      var mR=firstPass(m0,_mFn,45,now,1);
+      var jR=firstPass(j0,_jFn,Math.ceil(13.5*365.25),now);
+      var sR=firstPass(s0,_sFn,Math.ceil(31*365.25),now);
       var mD=dayAt(now,mR.i), jD=dayAt(now,jR.i), sD=dayAt(now,sR.i);
       var yr=function(dt){ return Math.max(0,(dt-new Date(now.getFullYear(),now.getMonth(),now.getDate())))/(365.25*86400000); };
-      var moonNow=(mR.diff<1.5);
+      var moonNow=(mR.diff<3&&mR.i<3);
       h+='<div style="margin-top:10px;font-size:12.5px;color:var(--text-sub);line-height:1.9;">🪐 <b>回归雷达</b>——行星走回你出生时的位置<br>';
       h+='<b>月亮</b>（27.3 天一巡）：'+(moonNow?'<b style="color:#C9D4E4;">就在这两天（'+fmtDateYMD(mD)+'）——月亮走回出生的位置，情绪容易返潮，对自己好一点</b>':'下次 '+fmtDateYMD(mD)+'（还有 '+mR.i+' 天）——情绪的小周期，临近时对自己好一点')+'<br>';
       h+='<b>木星</b>（11.86 年一巡）：'+fmtYM(jD)+'（还有约 '+Math.round(yr(jD))+' 年）——走完一圈=生肖一轮，占星里叫「木星回归」，传统说法是运势换挡的分水岭<br>';
@@ -30423,7 +30425,7 @@ try{ window._chartInit(); }catch(_e){}
   };
   /* 首渲+挂链：mod-chart 可能晚于本模块到货——轮询守卫等 _chartCities/_chartRender 就绪（10s 上限后按能力降级渲染） */
   var _sfTry=function(n){
-    if(window._chartCities&&window.__sunLon&&window.__planetGeo){ try{ window._skyFileRender(); }catch(_e){} }
+    if(window._chartCities&&window.__sunLon&&window.__planetGeo&&window.__PL){ try{ window._skyFileRender(); }catch(_e){} }
     else if(n<25){ setTimeout(function(){ _sfTry(n+1); },400); }
     else { try{ window._skyFileRender(); }catch(_e){} } /* 超时硬渲：内部按依赖能力走降级文案，不假渲错城市 */
   };
