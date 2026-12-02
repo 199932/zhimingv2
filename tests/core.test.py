@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-知命V2 内核回归测试（外测报告第7条：内核错误会一路传染下游解读，必须断言固化）
-用法: cd site && python3 ../tests/core.test.py   （需本地 http.server :8899 或自动拉起）
+知命V2 回归测试（内核 + UI 防复发）
+用法: npm test   （脚本自动拉起本地 http.server :8899，无需手动起服务）
 用例:
-  T1 planetGeo 物理不变量 —— 内行星距日上限: 水星≤28° 金星≤47°（天文硬约束，符号/公式错必然爆）
+  T1 planetGeo 物理不变量 —— 内行星距日上限: 水星≤28° 金星≤47°（天文硬约束,符号/公式错必然爆）
   T2 太阳黄经连续性 —— sunLon 相邻天差值 ∈ (0.9°, 1.1°)（每日约1°，跳变=公式断）
   T3 大运 startYear off-by-one —— startYear === 出生年 + (startSui-1)（虚岁换算，坑:整体后移1年）
   T4 大运单调性 —— startYear 逐 +10 / endSui-startSui===9
+  T5 主张卡仅今日页显示 —— 跨 Tab 隐藏、切回恢复（v2.161 用户反馈「到处都是」防复发）
+  T6 今日页仅 1 张主张卡 —— 去重（v2.162 用户反馈「两处」防复发）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -112,6 +114,45 @@ try:
             mono=all(lst[i]['startYear']==lst[i-1]['startYear']+10 for i in range(1,len(lst)))
             span=all(x['endSui']-x['startSui']==9 for x in lst)
             check('T4 大运单调性（步长+10/跨度9年）', mono and span, '%d 步 %d~%d 年' % (len(lst), lst[0]['startYear'], lst[-1]['endYear']))
+        # ---------- T5/T6: 主张卡显隐与去重（用户反馈 bug 固化） ----------
+        # 背景: v2.158 加首屏主张卡后,曾出现「跨 Tab 常驻」(v2.161 修)和「今日页两张」(v2.162 修)。
+        # 这两处是纯 UI 逻辑回归高发区,用真实浏览器断言固化,防止再犯。
+        hero = pg.evaluate("""(async () => {
+          try{ await window.__ensureMod('health'); }catch(e){ return {err:'health load: '+e}; }
+          // 主动触发一次渲染,不依赖首绘时机
+          try{ if(typeof window.renderHeroNow==='function') window.renderHeroNow(); }catch(e){}
+          await new Promise(r=>setTimeout(r,200));
+          const hero = document.getElementById('heroNowSlot');
+          if(!hero) return {err:'heroNowSlot missing'};
+          const vis = () => { const cs=getComputedStyle(hero); return cs.display!=='none' && hero.getBoundingClientRect().height>0; };
+          // 数今日页可见的「此刻最该做」卡片(仅直接文本命中的可见 div)
+          const countCards = () => [...document.querySelectorAll('div')].filter(e=>{
+            if(getComputedStyle(e).display==='none') return false;
+            let d=''; for(const n of e.childNodes) if(n.nodeType===3) d+=n.textContent;
+            return d.indexOf('此刻最该做')>=0;
+          }).length;
+          const out = {};
+          try{ window.switchTab('today'); }catch(e){}
+          await new Promise(r=>setTimeout(r,250));
+          out.todayVis = vis();
+          out.todayCards = countCards();
+          try{ window.switchTab('al'); }catch(e){}
+          await new Promise(r=>setTimeout(r,250));
+          out.alVis = vis();
+          out.alPage = document.body.dataset.page;
+          try{ window.switchTab('today'); }catch(e){}
+          await new Promise(r=>setTimeout(r,250));
+          out.backVis = vis();
+          return out;
+        })()""")
+        if hero.get('err'):
+            check('T5/T6 主张卡显隐与去重', False, hero['err'])
+        else:
+            check('T5 主张卡仅今日页显示（黄历页隐藏，切回恢复）',
+                  hero['todayVis'] and not hero['alVis'] and hero['backVis'] and hero['alPage']=='al',
+                  '今日:%s 黄历:%s(%s) 切回:%s' % (hero['todayVis'], hero['alVis'], hero['alPage'], hero['backVis']))
+            check('T6 今日页仅 1 张「此刻最该做」卡（去重）',
+                  hero['todayCards']==1, '可见卡数=%d' % hero['todayCards'])
         werr=pg.evaluate("window.__WERR")
         errs2=[e for e in errs if not e.startswith('MARK')]
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))

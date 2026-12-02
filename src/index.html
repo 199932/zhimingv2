@@ -22,7 +22,7 @@
 <meta name="twitter:description" content="纯本地、无联网的个人命理占卜工具：八字/奇门/塔罗/星座/共振/黄历。">
 <meta name="twitter:image" content="https://199932.github.io/zhimingv2/og-card.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"知命V2 - 个人命理工具","url":"https://199932.github.io/zhimingv2/","description":"纯本地、无联网的个人命理占卜工具（八字/奇门/塔罗/星座/共振/黄历）","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offerCount":0,"image":"https://199932.github.io/zhimingv2/og-card.png"}
+{"@context":"https://schema.org","@type":"WebApplication","name":"知命V2 - 个人命理工具","url":"https://199932.github.io/zhimingv2/","description":"纯本地、无联网的个人命理占卜工具（八字/奇门/塔罗/星座/共振/黄历）","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","image":"https://199932.github.io/zhimingv2/og-card.png"}
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1627,7 +1627,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.162.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.163.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2706,7 +2706,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.162.0-20261202';
+const ZHIMING_BUILD = 'v2.163.0-20261203';
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
