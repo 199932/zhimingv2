@@ -1627,7 +1627,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.161.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.162.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2706,7 +2706,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.161.0-20261202';
+const ZHIMING_BUILD = 'v2.162.0-20261202';
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -9569,7 +9569,8 @@ function renderToday(){
       ${(typeof window.renderWidget_fortuneGrid==='function'?window.renderWidget_fortuneGrid(r):'<div style="color:var(--text-hint);padding:20px;text-align:center;font-size:12px;">运势组件加载中…</div>')}
     </div>
     ${(new Date().getMonth()===11?'<div class="card" style="padding:10px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="window._nyJump()"><span style="font-size:20px;">🎪</span><div style="flex:1;font-size:12.5px;line-height:1.6;"><b>2027 换年大卡已备好</b>——新一年关键词、神煞开窗月历、大运衔接，一张卡讲完<br><span style="font-size:10.5px;color:var(--text-hint);">点开直达（中式页·八字排盘后可见）</span></div><span style="color:var(--text-hint);">›</span></div>':'')}
-    <div id="nowdoSlot" style="margin-top:12px;">${(typeof window._nowDoCardHTML==='function')?window._nowDoCardHTML():''}</div>
+    <!-- [v2.162.0] 今日页原深处「此刻最该做」卡已由首屏 #heroNowSlot 取代（备选信息并入主张卡），保留空槽兼容引用 -->
+    <div id="nowdoSlot" style="display:none;"></div>
     
     <div class="today-widget-grid">
       ${(typeof window['renderWidget_5score']==='function'?window['renderWidget_5score'](r):'<div class="widget"><div class="widget-title">📊 5项分数</div><div class="widget-body" style="color:var(--text-hint);padding:10px;font-size:11px;">组件加载中…</div></div>')}
@@ -27169,6 +27170,7 @@ window.renderHeroNow = function(){
       +'<div style="font-size:17px;font-weight:800;color:var(--text);margin-top:7px;line-height:1.4;">'+String(tp.big).replace(/</g,'&lt;')+'</div>'
       +'<div style="font-size:12px;color:var(--text-sub);line-height:1.65;margin-top:5px;">'+String(tp.why).replace(/</g,'&lt;')+'</div>'
       +act
+      +(nd.alts&&nd.alts.length?'<div style="margin-top:9px;font-size:11.5px;color:var(--text-hint);">备选：'+nd.alts.map(function(a){return String(a.big||'').replace(/</g,'&lt;');}).join(' · ')+'</div>':'')
       +'</div>';
   }catch(_e){}
 };
