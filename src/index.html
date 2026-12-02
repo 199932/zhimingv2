@@ -1627,7 +1627,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.160.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.161.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -1649,7 +1649,7 @@ body{ padding-bottom:160px; }
 <!-- ===== 今日主Tab ===== -->
 <!-- ===== [v2.158.0] 今日主张卡：把「此刻最该做」提到首屏第一眼，对齐「今日页=身心仪表盘」产品主轴 ===== -->
 <div id="heroNowSlot" aria-label="此刻最该做" style="padding:12px 12px 0;"><div style="height:74px;border-radius:16px;background:linear-gradient(90deg,var(--card),var(--bg),var(--card));background-size:200% 100%;animation:heroShimmer 1.6s linear infinite;opacity:.6;"></div></div>
-<style>@keyframes heroShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}</style>
+<style>@keyframes heroShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}/* 主张卡仅今日页显示：双重保险（JS 在 switchTab 已控制，CSS 兜底初始时序） */body[data-page]:not([data-page="today"]) #heroNowSlot{display:none!important;}</style>
 <!-- ===== 顶部 Primary Action Zone（新手第一眼入口） ===== -->
 <div class="primary-action" id="primaryActionZone" aria-label="今日我想算">
   <button class="pab pab-cn" type="button" onclick="window.switchTab && window.switchTab('cn'); window.switchSec && window.switchSec('cn1'); if(document.getElementById('bz-year') && !document.getElementById('bz-year').value) window.applySmartDefaultsToForms && window.applySmartDefaultsToForms('bazi'); var e1=document.getElementById('sec-cn1'); if(e1) try{e1.scrollIntoView({behavior:'smooth',block:'start'});}catch(_){}">
@@ -2706,7 +2706,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.160.0-20261201';
+const ZHIMING_BUILD = 'v2.161.0-20261202';
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -7242,6 +7242,8 @@ function switchTab(page){
     var _do=document.getElementById('dao-ov'); if(_do){ try{ window._dyClose&&window._dyClose(); }catch(_doc){ _do.remove(); } } /* 呼吸弹层是裸fixed div（不在栈/无mask类）——切页即新上下文 */
   }catch(_){}
   document.body.dataset.page = page;
+  /* [v2.161.0] 首屏主张卡只在今日页显示：此前它挂在所有 .page 容器之外，切到黄历/成长等页仍常驻，显得「到处都是」。 */
+  try{ var _heroSlot=document.getElementById('heroNowSlot'); if(_heroSlot) _heroSlot.style.display = (page==='today') ? '' : 'none'; }catch(_heroE){}
   document.querySelectorAll(".btab").forEach(b=>b.classList.toggle("active", b.dataset.page===page));
   document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active", p.id==="page-"+page));
   // 主题类互斥：cn/wu/al 为独占完整皮肤，需同时清掉基础明暗类，避免变量打架出现半亮半暗
