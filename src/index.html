@@ -1627,7 +1627,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.163.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.164.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2706,7 +2706,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.163.0-20261203';
+const ZHIMING_BUILD = 'v2.164.0-20261203';
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -27716,7 +27716,69 @@ function renderBody(){
       }else{ arm(); }
     }catch(_e){ if(btn) btn.textContent='🧭 拖下面的转盘也行'; }
   };
+  /* ---- 定格门向：磁北读数 1.5s 中位采样→八宫判定→写宅况 door 键→气口诊断按实测更新（v2.161.0） ---- */
+  window._doorOriGot=false; window._doorSamples=[];
+  var _doorOriH=function(e){
+    /* iOS webkitCompassHeading=真磁北优先；Android alpha 兜底（同喜神指路混合式） */
+    var hd=(e&&typeof e.webkitCompassHeading==='number')?e.webkitCompassHeading:(e&&e.alpha!=null?e.alpha:null);
+    if(hd==null) return;
+    window._doorOriGot=true;
+    if(window._doorSamples&&window._doorSamples.length<200) window._doorSamples.push(hd);
+  };
+  function _doorJudgement(deg){
+    var a=((deg%360)+360)%360;
+    var names=['北','东北','东','东南','南','西南','西','西北'];
+    var keys=['n','ne','e','se','s','sw','w','nw'];
+    var idx=Math.round(a/45)%8;
+    var off=a-idx*45; if(off>180) off-=360;
+    if(Math.abs(off)<8) return {txt:'正'+names[idx], k:keys[idx], cn:names[idx], deg:Math.round(a)};
+    var nxt=names[(idx+(off>0?1:7))%8];
+    var short=function(x){ return x.charAt(0); }; /* 复合方位主向字=第一字：东南→东、西北→西 */ /* 复合方位取主向字：东南→东，防「南偏东南15°」重复 */
+    return {txt:names[idx]+'偏'+short(nxt)+Math.abs(Math.round(off))+'°', k:keys[idx], cn:names[idx], deg:Math.round(a)};
+  }
+  window._doorFixStart=function(){
+    var btn=document.getElementById('doorFixBtn');
+    var out=document.getElementById('doorFixOut');
+    if(!out) return;
+    window._doorOriGot=false; window._doorSamples=[];
+    var arm=function(){
+      window.addEventListener('deviceorientation', _doorOriH);
+      if(btn){ btn.textContent='正在采样…手机长边对准门框，别动'; btn.disabled=true; }
+      if(out) out.textContent='1.5 秒后出结果——手一抖也没事，取中位数。';
+      setTimeout(function(){
+        window.removeEventListener('deviceorientation', _doorOriH);
+        window._doorFixFinish();
+      }, 1500);
+    };
+    try{
+      if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+        if(out) out.textContent='先允许一下方向传感器权限…';
+        DeviceOrientationEvent.requestPermission().then(function(st){ if(st==='granted') arm(); else if(out) out.innerHTML='<span style="color:#C25E3A;">权限没给——直接在九宫图上点「门」徽章手动标注也行。</span>'; }).catch(function(){ if(out) out.innerHTML='<span style="color:#C25E3A;">权限没给——直接在九宫图上点「门」徽章手动标注也行。</span>'; });
+      }else{ arm(); }
+    }catch(_e){ arm(); }
+  };
+  window._doorFixFinish=function(){
+    var btn=document.getElementById('doorFixBtn'); if(btn){ btn.disabled=false; btn.textContent='🚪 站门口 · 定格大门朝向'; }
+    var out=document.getElementById('doorFixOut'); if(!out) return;
+    var ds=(window._doorSamples||[]).slice().sort(function(a,b){ return a-b; });
+    if(!window._doorOriGot||!ds.length){
+      out.innerHTML='<span style="color:#C25E3A;">没抓到传感器读数——检查权限或拿手机原地晃一圈再试，也可以直接在九宫图上点「门」徽章手动标注。</span>';
+      return;
+    }
+    var deg=ds[Math.floor(ds.length/2)];
+    var j=_doorJudgement(deg);
+    var saved=false;
+    try{
+      var dd=JSON.parse(localStorage.getItem('zhiming_fengshui_map_v1')||'{}');
+      dd[j.k+':door']=1; dd[j.k+':doordeg']=Math.round(deg);
+      localStorage.setItem('zhiming_fengshui_map_v1', JSON.stringify(dd));
+      saved=true;
+      window._fsMapRender&&window._fsMapRender();
+    }catch(_e){}
+    out.innerHTML='🚪 大门朝向 <b style="color:var(--text);">'+Math.round(deg)+'°（'+j.txt+'）</b>'+(saved?('——已标到九宫图的「'+j.cn+'」宫，气口诊断按实测更新。'):'——存档失败，重试一下。');
+  };
   window._fsCompassRender=function(){
+
     var area=document.getElementById('fs-compass-area');
     if(!area) return;
     var degEl='<svg viewBox="0 0 140 140" style="width:140px;height:140px;flex:none;">'
@@ -27747,6 +27809,10 @@ function renderBody(){
       +'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px;">'
       +'<span style="font-size:10px;color:var(--text-hint);">拖转盘模拟朝向 / 真机开传感器自动转</span>'
       +'<button id="fsCompBtn" class="switch-btn" onclick="window._fsCompassToggle()" style="padding:5px 12px;font-size:11px;">🧭 开启传感器罗盘</button>'
+      +'</div>'
+      +'<div style="border-top:1px solid var(--card-border);margin-top:10px;padding-top:10px;">'
+      +'<button id="doorFixBtn" class="switch-btn" onclick="window._doorFixStart()" style="width:100%;padding:7px;font-size:12px;">🚪 站门口 · 定格大门朝向</button>'
+      +'<div id="doorFixOut" style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-top:6px;">站到大门口，手机长边对准门框中线，点按钮 1.5 秒定格——测完自动标到九宫图。</div>'
       +'</div>'
       +'</div></div>';
     area.innerHTML=h;
@@ -27904,7 +27970,7 @@ function renderBody(){
     FS_CELLS.forEach(function(cell){
       if(!data[cell.k+':door']) return;
       var rk=data[cell.k]||''; var room=_fsRoomOf(rk);
-      var line='🚪 大门在'+cell.n+'：';
+      var line='🚪 大门在'+cell.n+((data[cell.k+':doordeg']!=null)?('（实测 '+data[cell.k+':doordeg']+'°）'):'')+'：';
       if(room&&room.k==='toilet'){ gates.push(line+'门开在卫生间——气口对污秽，进门设个鞋柜或玄关帘挡一下，厕门随手常闭'); return; }
       if(room&&room.k==='kitch'){ gates.push(line+'门开在厨房——气口对灶火，灶台挂半幅帘子，别让门风直吹灶'); return; }
       if(!cell.el){ gates.push(line+'保持门口亮和净就行'); return; }
