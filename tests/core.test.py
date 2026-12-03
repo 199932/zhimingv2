@@ -10,6 +10,7 @@
   T4 大运单调性 —— startYear 逐 +10 / endSui-startSui===9
   T5 主张卡仅今日页显示 —— 跨 Tab 隐藏、切回恢复（v2.161 用户反馈「到处都是」防复发）
   T6 今日页仅 1 张主张卡 —— 去重（v2.162 用户反馈「两处」防复发）
+  T7 决策质量洞察分组 —— 情绪/睡眠 × 准确率的分组计算（v2.165.2）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -153,6 +154,46 @@ try:
                   '今日:%s 黄历:%s(%s) 切回:%s' % (hero['todayVis'], hero['alVis'], hero['alPage'], hero['backVis']))
             check('T6 今日页仅 1 张「此刻最该做」卡（去重）',
                   hero['todayCards']==1, '可见卡数=%d' % hero['todayCards'])
+        # ---------- T7: 决策质量洞察分组计算（v2.165.2 新功能） ----------
+        # 独立 context 注入 mock: 开心日 2准 + 平静熬夜日 1准(同时进开心组) / 忧虑日 2不准
+        dq_ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        dq_pg = dq_ctx.new_page()
+        dq_errs = []
+        dq_pg.on('pageerror', lambda e: dq_errs.append(str(e)))
+        dq_pg.goto(f'http://localhost:{PORT}/index.html?v=dq' + str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        dq = dq_pg.evaluate("""() => {
+          const day = n => { const d=new Date(); d.setDate(d.getDate()-n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+          const ts  = n => { const d=new Date(); d.setDate(d.getDate()-n); return d.getTime(); };
+          const hist = [
+            {id:'a1', ts:ts(2), type:'tarot', accuracy:'hit'},
+            {id:'a2', ts:ts(2), type:'bazi',  accuracy:'hit'},
+            {id:'b1', ts:ts(1), type:'qimen', accuracy:'miss'},
+            {id:'b2', ts:ts(1), type:'tarot', accuracy:'miss'},
+            {id:'c1', ts:ts(0), type:'tarot', accuracy:'hit'}
+          ];
+          const diary = [
+            {date:day(2), mood:1, note:''},
+            {date:day(1), mood:4, note:''},
+            {date:day(0), mood:2, bed:'01:30', note:''}
+          ];
+          localStorage.setItem('zhiming_v2_history', JSON.stringify(hist));
+          localStorage.setItem('zhiming_v2_diary', JSON.stringify(diary));
+          if(typeof window.analyzeDecisionQuality!=='function') return {err:'fn missing'};
+          return window.analyzeDecisionQuality();
+        }""")
+        if dq.get('err'):
+            check('T7 决策质量洞察分组', False, dq['err'])
+        else:
+            g = dq['mood']['good']; bad = dq['mood']['bad']; late = dq['sleep']['late']
+            # day(2) mood=1 有2条hit + day(0) mood=2(平静也算开心) 有1条hit => 开心组 3/3
+            ok = (g['hit']==3 and g['total']==3 and g['rate']==100
+                  and bad['miss']==2 and bad['total']==2 and bad['rate']==0
+                  and late['hit']==1 and late['total']==1)
+            check('T7 决策质量洞察分组（情绪/睡眠准确率）', ok,
+                  '开心 %d/%d(%d%%) 忧虑 %d/%d(%d%%) 熬夜 %d/%d' % (
+                    g['hit'],g['total'],g['rate'], bad['hit'],bad['total'],bad['rate'], late['hit'],late['total']))
+        check('T7 洞察功能零报错', len(dq_errs)==0, ' || '.join(dq_errs[:2]))
+        dq_ctx.close()
         werr=pg.evaluate("window.__WERR")
         errs2=[e for e in errs if not e.startswith('MARK')]
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))

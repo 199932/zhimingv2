@@ -1627,7 +1627,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.165.1</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.165.2</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2706,7 +2706,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.165.1-20261204';
+const ZHIMING_BUILD = 'v2.165.2-20261204';
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -9882,6 +9882,68 @@ function analyzeMyPatterns(){
     byModule, byCategory, topTarot, qimenGe, monthlyTrend
   };
 }
+/* =========================================================
+ *  v2.165.2 · 决策质量洞察：占卜准确率 × 当日身心状态
+ *  纯读取现有数据（history.accuracy + diary.mood/bed），零新增录入。
+ *  回答一个问题：你在什么状态下，判断更准？
+ * =========================================================*/
+function analyzeDecisionQuality(){
+  const out = {mood:{}, sleep:{}, total:0, ok:false};
+  try{
+    const hist = (typeof getHistory==='function') ? getHistory() : [];
+    // __dm 是 const(块级作用域，不在 window 上)，优先用已挂 window 的 getDiaryEntries，降级直接读 localStorage
+    let diary = [];
+    try{ diary = (typeof window.getDiaryEntries==='function') ? window.getDiaryEntries() : []; }catch(_){}
+    if(!diary || !diary.length){
+      try{ diary = JSON.parse(localStorage.getItem('zhiming_v2_diary')||'[]'); }catch(_){ diary=[]; }
+    }
+    // 已标记的占卜，按日期建索引（占卜 ts → YYYY-MM-DD 本地时区）
+    const byDate = {};
+    hist.forEach(h=>{
+      if(h.accuracy!=='hit' && h.accuracy!=='miss') return;
+      const d = new Date(h.ts);
+      const key = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      (byDate[key] = byDate[key] || []).push(h.accuracy);
+    });
+    // 日记按日期取最后一条（saveDiaryEntry 已去重，这里再兜底）
+    const dmap = {};
+    diary.forEach(e=>{ if(e && e.date) dmap[e.date] = e; });
+    const bucket = name => ({name, hit:0, miss:0, rate:0});
+    const moodBuckets = {
+      'good': bucket('😄 开心/平静时'),
+      'bad':  bucket('😟 忧虑/愤怒时'),
+      'think':bucket('🤔 思考时')
+    };
+    const sleepBuckets = {
+      'early': bucket('😴 零点前睡'),
+      'late':  bucket('🌙 零点后睡')
+    };
+    Object.keys(byDate).forEach(date=>{
+      const e = dmap[date];
+      if(!e) return; // 当天没记日记，无法关联
+      const accs = byDate[date];
+      let mb = null, sb = null;
+      if(e.mood===1 || e.mood===2) mb = moodBuckets.good;
+      else if(e.mood===3 || e.mood===4) mb = moodBuckets.bad;
+      else if(e.mood===5) mb = moodBuckets.think;
+      if(e.bed){
+        const h = parseInt(String(e.bed).slice(0,2), 10);
+        if(!isNaN(h)) sb = (h < 24 && h >= 12) ? sleepBuckets.early : sleepBuckets.late;
+      }
+      accs.forEach(a=>{
+        if(mb){ mb[a==='hit'?'hit':'miss']++; out.total++; }
+        if(sb){ sb[a==='hit'?'hit':'miss']++; }
+      });
+    });
+    const finalize = o => Object.keys(o).forEach(k=>{
+      const b=o[k], t=b.hit+b.miss; b.total=t; b.rate = t>0 ? Math.round(b.hit*100/t) : 0;
+    });
+    finalize(moodBuckets); finalize(sleepBuckets);
+    out.mood = moodBuckets; out.sleep = sleepBuckets; out.ok = out.total>0;
+  }catch(_e){ out.ok=false; }
+  return out;
+}
+try{ window.analyzeDecisionQuality = analyzeDecisionQuality; }catch(_){}
 function showMyPatterns(){
   const list = document.getElementById("histList");
   const filter = document.getElementById("histFilter");
@@ -9965,6 +10027,50 @@ function renderMyPatternsHTML(){
     <div class="pat-section-t">📈 近6个月占卜频率 & 准确率趋势</div>
     <div class="pat-svg-wrap">${renderMonthlyTrendSVG(p.monthlyTrend)}</div>
   </div>`;
+  // v2.165.2 · 身心状态 × 判断质量（纯读现有数据，无新增录入）
+  try{
+    const dq = analyzeDecisionQuality();
+    html += `<div class="pat-section" id="decisionQualitySection">
+      <div class="pat-section-t">🧬 身心状态 × 判断质量</div>`;
+    if(!dq.ok){
+      html += `<div class="pat-empty">还没有可关联的数据——在「观察自己」记下心情/睡眠，并在占卜后标记准不准，这里会告诉你「你在什么状态下判断更准」。</div>`;
+    } else {
+      const dqRow = (label, b, note) => {
+        const t = b.total||0;
+        const tip = t>0 ? note(b) : '暂无关联数据';
+        return `<div class="acc-bar-row" title="${String(tip).replace(/"/g,'&quot;')}">
+          <span class="acc-bar-n">${label}</span>
+          <div class="acc-bar-track"><div class="acc-bar-fill" style="width:${b.rate||0}%"></div></div>
+          <span class="acc-bar-c">${t>0?(b.hit+'/'+t+' · '+b.rate+'%'):'—'}</span>
+        </div>`;
+      };
+      html += `<div style="font-size:11px;color:var(--text-hint);margin-bottom:8px;line-height:1.6;">把已标记的占卜，按当天的日记状态分组。样本还小，仅作自我观察参考。</div>`;
+      html += `<div style="font-size:12px;font-weight:700;margin:6px 0;color:var(--pri-dark);">😊 情绪</div>`;
+      html += dqRow('😄 开心/平静', dq.mood.good, b=>`${b.hit}/${b.total} 次判断命中`);
+      html += dqRow('😟 忧虑/愤怒', dq.mood.bad, b=>`${b.hit}/${b.total} 次判断命中`);
+      html += dqRow('🤔 思考', dq.mood.think, b=>`${b.hit}/${b.total} 次判断命中`);
+      html += `<div style="font-size:12px;font-weight:700;margin:10px 0 6px;color:var(--pri-dark);">💤 睡眠</div>`;
+      html += dqRow('😴 零点前睡', dq.sleep.early, b=>`${b.hit}/${b.total} 次判断命中`);
+      html += dqRow('🌙 零点后睡', dq.sleep.late, b=>`${b.hit}/${b.total} 次判断命中`);
+      // 生成一句话洞察
+      const cand = [
+        {a:dq.mood.good, b:dq.mood.bad, goodName:'心情好', badName:'心绪不宁'},
+        {a:dq.sleep.early, b:dq.sleep.late, goodName:'睡够', badName:'熬夜'}
+      ];
+      let insight = '';
+      cand.forEach(c=>{
+        if(c.a.total>=2 && c.b.total>=2 && !insight){
+          const diff = c.a.rate - c.b.rate;
+          if(diff>=15) insight = '你「'+c.goodName+'」时的判断命中率比「'+c.badName+'」高 '+diff+'%——状态好的时候，可以更信自己的直觉。';
+          else if(diff<=-15) insight = '有意思：「'+c.badName+'」时你反而更准（高 '+(-diff)+'%）——也许谨慎期你看得更细。';
+        }
+      });
+      if(!insight) insight = '样本还不够多。继续记录，攒够每组各 2 次以上，这里会给出你的专属洞察。';
+      html += `<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:linear-gradient(135deg,rgba(139,111,71,.10),rgba(74,125,214,.08));font-size:12px;line-height:1.65;color:var(--text-main);">💡 ${insight}</div>`;
+      html += `<div style="font-size:10px;color:var(--text-hint);margin-top:8px;">※ 相关不等于因果，纯属自我观察趣味参考，不构成任何决策依据。</div>`;
+    }
+    html += `</div>`;
+  }catch(_dq){ /* 新功能永不破坏主报告 */ }
   const copyText = generatePatternTextReport(p);
   html += `<div class="pat-copy-bar">
     <button class="btn-secondary small" style="flex:1;" onclick="navigator.clipboard && navigator.clipboard.writeText(\`${copyText.replace(/`/g,'\\`').replace(/\n/g,'\\n')}\`).then(()=>{this.textContent='✅ 已复制';setTimeout(()=>this.textContent='📋 复制纯文本报告',1500);})">📋 复制纯文本报告</button>
@@ -10934,11 +11040,18 @@ try{window.scheduleDailyNotify=scheduleDailyNotify;}catch(_){}
     }
     // —— 原函数存在的情况：包装成 先原后图谱 ——
     var wrapper = function(){
-      try{ runOrig.apply(this, arguments); }catch(_){}
-      renderOnly(null, null);
+      var _ret;
+      try{ _ret = runOrig.apply(this, arguments); }catch(_){}
+      // renderOnly 仅在「原函数不存在」分支内定义；原函数存在时若直接调用会 ReferenceError。
+      // 加 typeof 守卫：有图谱渲染器才调，没有就静默跳过（原报告已由 runOrig 渲染完成）。
+      try{ if(typeof renderOnly==='function') renderOnly(null, null); }catch(_){}
+      // 透传原函数返回值：analyzeMyPatterns 被包装后，renderMyPatternsHTML 依赖其返回的分析对象。
+      return _ret;
     };
     if(typeof window.showMyPatterns === 'function') window.showMyPatterns = wrapper;
-    if(typeof window.analyzeMyPatterns === 'function') window.analyzeMyPatterns = wrapper;
+    // 注意：不要包装 analyzeMyPatterns！它是纯计算函数，renderMyPatternsHTML() 依赖其返回值。
+    // 早期版本把两者都包成同一个 wrapper（runOrig 绑定 showMyPatterns，无返回值），
+    // 导致 analyzeMyPatterns() 返回 undefined、规律报告渲染抛错——历史遗留 bug，此处剔除。
     try{ window.__renderPatternGraphV2 = wrapper; }catch(_){}
   }catch(_){ try{ window.__renderPatternGraphV2 = function(){}; }catch(__){} }
 })();
