@@ -1627,7 +1627,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.165.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.165.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2185,7 +2185,7 @@ body{ padding-bottom:160px; }
       <button class="subtab" data-skyh="6" onclick="window._skySetHour(6)" style="flex:1;">+6h</button>
     </div>
     <div id="skyBox"><div style="font-size:12px;color:var(--text-hint);text-align:center;padding:20px 0;">进入本页自动算出你所在城市的星空…</div></div>
-    <button id="skyCompBtn" class="subtab" onclick="window._skyCompass()" style="width:100%;margin-top:8px;">🧭 开罗盘对向（手机指向哪，图转到哪）</button>
+    <button id="skyCompBtn" class="switch-btn" onclick="window._skyCompass()" style="width:100%;margin-top:8px;">🧭 开罗盘对向</button>
     <div id="skyStat" style="font-size:11px;color:var(--text-hint);margin-top:6px;text-align:center;"></div>
   </div>
   <div class="foot-disclaimer">※ 星盘为天文历算+占星惯例解读，仅供自我觉察与娱乐参考</div>
@@ -2706,7 +2706,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.165.0-20261204';
+const ZHIMING_BUILD = 'v2.165.1-20261204';
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
