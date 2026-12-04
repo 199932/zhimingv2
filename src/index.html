@@ -1627,7 +1627,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.165.2</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.166.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -1649,7 +1649,7 @@ body{ padding-bottom:160px; }
 <!-- ===== 今日主Tab ===== -->
 <!-- ===== [v2.158.0] 今日主张卡：把「此刻最该做」提到首屏第一眼，对齐「今日页=身心仪表盘」产品主轴 ===== -->
 <div id="heroNowSlot" aria-label="此刻最该做" style="padding:12px 12px 0;"><div style="height:74px;border-radius:16px;background:linear-gradient(90deg,var(--card),var(--bg),var(--card));background-size:200% 100%;animation:heroShimmer 1.6s linear infinite;opacity:.6;"></div></div>
-<style>@keyframes heroShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}/* 主张卡仅今日页显示：双重保险（JS 在 switchTab 已控制，CSS 兜底初始时序） */body[data-page]:not([data-page="today"]) #heroNowSlot{display:none!important;}</style>
+<style>@keyframes heroShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}@keyframes sealDrop{0%{transform:scale(1.7) rotate(-9deg);opacity:0;}60%{transform:scale(.92) rotate(-2deg);opacity:.95;}100%{transform:scale(1) rotate(-3deg);opacity:1;}}/* 主张卡仅今日页显示：双重保险（JS 在 switchTab 已控制，CSS 兜底初始时序） */body[data-page]:not([data-page="today"]) #heroNowSlot{display:none!important;}</style>
 <!-- ===== 顶部 Primary Action Zone（新手第一眼入口） ===== -->
 <div class="primary-action" id="primaryActionZone" aria-label="今日我想算">
   <button class="pab pab-cn" type="button" onclick="window.switchTab && window.switchTab('cn'); window.switchSec && window.switchSec('cn1'); if(document.getElementById('bz-year') && !document.getElementById('bz-year').value) window.applySmartDefaultsToForms && window.applySmartDefaultsToForms('bazi'); var e1=document.getElementById('sec-cn1'); if(e1) try{e1.scrollIntoView({behavior:'smooth',block:'start'});}catch(_){}">
@@ -2706,7 +2706,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.165.2-20261204';
+const ZHIMING_BUILD = 'v2.166.0-20261204';
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -17564,6 +17564,7 @@ function _houOfDate(y,m,dd){
   }catch(_){ return null; }
 }
 try{ window._houOfDate = window._houOfDate || _houOfDate; }catch(_){}
+try{ window.SEVENTY2_HOU = window.SEVENTY2_HOU || SEVENTY2_HOU; }catch(_){} /* v2.166.0 盖印册取候名用 */
 function _houInfo(){
   try{
     var now=new Date();
@@ -30641,6 +30642,144 @@ try{ window._chartInit(); }catch(_e){}
     window.__skyFileSecBound=1;
   }
 })();
+/* ============ 🪧 七十二候·盖印册：每日一印×花信风×收集册（独立挂载：switchTab('grow')时塞进 g-n-tools，不动 renderGrow 双分支；v2.166.0） ============ */
+(function(){
+  if(window._sealMount) return;
+  'use strict';
+  /* 二十四番花信风：自小寒起 8 节气×3候（SOLAR_TERMS idx0-7），其余 48 候传统无花信=诚实留白 */
+  var FLOWERS=[
+    ['梅花','凌寒独自开，开的越早越有骨气'],['山茶','慢热型选手，花期长得离谱'],['水仙','清水里就能活，省心'],
+    ['瑞香','香气很冲，存在感强'],['兰花','君子之花，不争不抢自有气场'],['山矾','不起眼的小白花，香得很认真'],
+    ['迎春','最早报春的信使'],['樱桃','花比果出名，但果子也甜'],['望春','又名玉兰，先开花后长叶的急性子'],
+    ['菜花','大地的底色，成片才壮观'],['杏花','一枝红杏出墙来的主角'],['李花','洁白细碎，风一吹像下雪'],
+    ['桃花','春天的门面担当'],['棣棠','金黄小簇，低调的亮'],['蔷薇','带刺的浪漫，爬墙高手'],
+    ['海棠','娇而不艳，苏东坡的最爱'],['梨花','一夜白头的美，带雨更佳'],['木兰','先花后叶，豪爽'],
+    ['桐花','清明时节的信号灯'],['麦花','花期只有半小时，珍惜型'],['柳花','随风散场，落地生根'],
+    ['牡丹','压轴登场，雍容不虚'],['荼蘼','花期的终点，「开到荼蘼」就是它'],['楝花','最后一信，楝花开尽春归去']
+  ];
+  var SEAL_KEY='zhiming_hou_seal_v1';
+  function _seals(){ try{ return JSON.parse(localStorage.getItem(SEAL_KEY)||'{}'); }catch(_e){ return {}; } }
+  function _todayStr(){ var n=new Date(); return n.getFullYear()+'-'+(n.getMonth()+1<10?'0':'')+(n.getMonth()+1)+'-'+(n.getDate()<10?'0':'')+(n.getDate()); }
+  function _houIdxOf(d){ return d.termIdx*3+(d.hi||0); }
+  function _flowerOf(idx){ var ti=Math.floor(idx/3), hi=idx%3; if(ti>7) return null; return FLOWERS[ti*3+hi]; }
+  function _sealSvg(idx, dateStr, small){
+    var h=window._houOfDate?window._houOfDate(2025,12,21):null; /* 冬至锚不可用于名字——直接用表 */
+    /* 候名：用 SEVENTY2_HOU[idx/3 段][hi] */
+    var name='';
+    try{
+      var ti=Math.floor(idx/3), hi=idx%3;
+      var arr=window.SEVENTY2_HOU&&window.SEVENTY2_HOU[ti];
+      if(arr&&arr[hi]&&arr[hi].n) name=arr[hi].n;
+    }catch(_e){}
+    if(!name) name='候';
+    var two=name.replace(/始$|乃$|而$|于$/,'').slice(0,2);
+    var r=small?26:34, R=r+7;
+    var g='<svg viewBox="0 0 '+(R*2)+' '+(R*2)+'" width="'+(small?44:56)+'" height="'+(small?44:56)+'" style="flex:none;">'
+      +'<circle cx="'+R+'" cy="'+R+'" r="'+r+'" fill="none" stroke="#C25E3A" stroke-width="'+(small?2.5:3)+'" opacity="0.9"/>'
+      +'<circle cx="'+R+'" cy="'+R+'" r="'+(r-5)+'" fill="none" stroke="#C25E3A" stroke-width="1" opacity="0.5"/>'
+      +'<text x="'+R+'" y="'+(R-2)+'" font-size="'+(small?11:13)+'" font-weight="700" fill="#C25E3A" text-anchor="middle" style="font-family:serif;">'+two+'</text>'
+      +'<text x="'+R+'" y="'+(R+13)+'" font-size="'+(small?6.5:7.5)+'" fill="#C25E3A" text-anchor="middle" opacity="0.8">'+(dateStr||'')+'</text>'
+      +'</svg>';
+    return g;
+  }
+  window._sealRender=function(){
+    var box=document.getElementById('sealBox'); if(!box) return;
+    var now=new Date();
+    var d=window._houOfDate?window._houOfDate(now.getFullYear(),now.getMonth()+1,now.getDate()):null;
+    var seals=_seals();
+    var today=_todayStr();
+    var idx=d?_houIdxOf(d):-1;
+    var h='';
+    /* 今日印 */
+    if(d){
+      var stamped=(seals[String(idx)]===today);
+      var f=_flowerOf(idx);
+      h+='<div style="display:flex;gap:12px;align-items:center;'+(stamped?'':'')+'">'
+        +'<div id="sealStampWrap">'+(stamped?_sealSvg(idx,today):'<div style="width:56px;height:56px;border:2px dashed var(--card-border);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;">🪧</div>')+'</div>'
+        +'<div style="flex:1;min-width:0;">'
+        +'<div style="font-size:13px;font-weight:700;color:var(--text);">今日「'+d.term+'·'+['初','二','三'][d.hi||0]+'候 · '+(d.hou?d.hou.n:'')+'」'+(stamped?' <span style="color:#C25E3A;">已盖</span>':'')+'</div>'
+        +(stamped
+          ?'<div style="font-size:11.5px;color:var(--text-sub);margin-top:2px;">印已落，明天这候还在——明天再盖，印会更新日期。</div>'
+          :'<button id="sealGo" class="switch-btn" onclick="window._sealStamp()" style="width:100%;max-width:220px;margin-top:6px;">🪧 盖今日印</button>')
+        +'</div></div>'
+        +(d.hou?'<div style="font-size:12px;color:var(--text-sub);line-height:1.8;margin-top:8px;">'+d.hou.g+'</div>':'')
+        +(f?'<div style="font-size:12px;color:var(--text-hint);margin-top:6px;">🌸 花信：这候开<b style="color:var(--text);">'+f[0]+'</b>——'+f[1]+'</div>':'');
+    } else {
+      h+='<div style="font-size:12.5px;color:var(--text-sub);">今天算不出候——刷新再试。</div>';
+    }
+    /* 本命花 */
+    try{
+      var cv=JSON.parse(localStorage.getItem('zhiming_chart_v1')||'null');
+      if(cv&&cv.y&&window._houOfDate){
+        var bd=window._houOfDate(cv.y,cv.m,cv.d);
+        if(bd){
+          var bi=_houIdxOf(bd);
+          var bf=_flowerOf(bi);
+          h+='<div style="margin-top:12px;padding:9px 11px;background:rgba(124,158,99,.09);border-radius:12px;font-size:12.5px;color:var(--text-sub);line-height:1.8;">'
+            +'🌸 <b style="color:var(--text);">你的命花</b>：你出生在「'+bd.term+'·'+['初','二','三'][bd.hi||0]+'候」'+(bf?('——花信是<b style="color:var(--text);">'+bf[0]+'</b>。'+bf[1]):'——这候在传统花信风之外，留白也是一种底色。')
+            +'</div>';
+        }
+      }
+    }catch(_e){}
+    /* 册子 */
+    var count=0, k;
+    for(k in seals){ if(k!=='first') count++; }
+    var first=seals.first||'——';
+    var grid='<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;">';
+    for(var i=0;i<72;i++){
+      var ti=Math.floor(i/3), hi=i%3;
+      var nm='';
+      try{ var arr=window.SEVENTY2_HOU&&window.SEVENTY2_HOU[ti]; if(arr&&arr[hi]) nm=arr[hi].n; }catch(_e){}
+      var sd=seals[String(i)];
+      if(sd){ grid+='<div title="'+nm+'" onclick="window.openHouDetail('+ti+','+hi+')" style="cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 0;border-radius:8px;background:rgba(194,94,58,.06);">'+_sealSvg(i,sd.slice(2),true)+'</div>'; }
+      else{ grid+='<div onclick="window.openHouDetail('+ti+','+hi+')" style="cursor:pointer;text-align:center;padding:8px 1px;border:1px dashed var(--card-border);border-radius:8px;font-size:9px;color:var(--text-hint);overflow:hidden;white-space:nowrap;">'+(nm||'候')+'</div>'; }
+    }
+    grid+='</div>';
+    h+='<details style="margin-top:12px;">'
+      +'<summary style="font-size:12.5px;color:var(--text-sub);cursor:pointer;">📖 我的册子 · 已盖 '+count+'/72'+(first!=='——'?(' · 自 '+first+' 起'):'')+'（点开看全册）</summary>'
+      +'<div style="margin-top:10px;">'+grid+'</div>'
+      +'<div style="font-size:10.5px;color:var(--text-hint);margin-top:8px;">点格子看该候详情；同候明年再盖会更新日期——册子陪你一年一年转。</div>'
+      +'</details>';
+    box.innerHTML=h;
+  };
+  window._sealStamp=function(){
+    var btn=document.getElementById('sealGo');
+    var now=new Date();
+    var d=window._houOfDate?window._houOfDate(now.getFullYear(),now.getMonth()+1,now.getDate()):null;
+    if(!d) return;
+    var idx=_houIdxOf(d);
+    var today=_todayStr();
+    var seals=_seals();
+    if(!seals.first) seals.first=today;
+    seals[String(idx)]=today;
+    try{ localStorage.setItem(SEAL_KEY, JSON.stringify(seals)); }catch(_e){}
+    try{ if(navigator.vibrate) navigator.vibrate(30); }catch(_e){}
+    window._sealRender();
+    var wrap=document.getElementById('sealStampWrap');
+    if(wrap&&wrap.firstElementChild){ wrap.firstElementChild.style.animation='sealDrop .45s cubic-bezier(.2,1.4,.4,1)'; }
+    window.showToast&&window.showToast('🪧 「'+(d.hou?d.hou.n:'')+'」印已落','ok',1600);
+  };
+  window._sealMount=function(){
+    var tools=document.getElementById('g-n-tools'); if(!tools) return;
+    if(document.getElementById('sealBox')) { window._sealRender(); return; }
+    var card=document.createElement('div');
+    card.className='card';
+    card.innerHTML='<div class="card-title">🪧 七十二候 · 盖印册</div>'
+      +'<div id="sealBox"><div style="font-size:12px;color:var(--text-hint);text-align:center;padding:12px 0;">册子加载中…</div></div>';
+    tools.appendChild(card);
+    window._sealRender();
+  };
+  if(!window.__sealTabBound&&typeof window.switchTab==='function'){
+    var _st0=window.switchTab;
+    window.switchTab=function(p){
+      var r=_st0.apply(this,arguments);
+      if(p==='grow'){ setTimeout(function(){ try{ window._sealMount(); }catch(_e){} },420); }
+      return r;
+    };
+    window.__sealTabBound=1;
+  }
+})();
+
 /* ============ 🍚 今日食单：节气×体质×日干支→三餐配伍（自足内核：同日同单 hash 确定性；撕页黄历交互） ============ */
 (function(){
   if(window._menuRender) return;
