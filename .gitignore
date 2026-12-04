@@ -26,4 +26,5 @@ NETLIFY_AUTH.txt
 # Editor
 .DS_Store
 *.swp
+node_modules
 node_modules/
