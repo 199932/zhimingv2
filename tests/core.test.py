@@ -16,6 +16,7 @@
      T8b 成长 tab 盖印册 lazy 挂载成功（对方并发 v2.167.0）
      T8c 切页零报错（合并无副作用）
      T8d 有档案用户也能看到盖印册（v2.167.1 修复：挂载兼容 g-p-today）
+  T9 SW 缓存失效覆盖模块改动 —— CACHE 名必须含所有模块 hash，纯 mod 更新也能换缓存（v2.167.2 修复）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -41,8 +42,35 @@ def check(name, ok, detail=""):
     RESULTS.append((name, bool(ok), detail))
     print(('  ✅ ' if ok else '  ❌ ') + name + (('  — ' + detail) if detail else ''))
 
+# ---------- T9: SW 缓存失效机制（v2.167.2 修复，纯文件静态检查） ----------
+# 背景: 原 CACHE 名只用 APPHASH，纯模块改动（v2.167.1 只改 mod-extra）时 app hash 不变
+# → CACHE 名不变 → 老用户 SW 缓存不刷新 → 新功能永远不生效（用户真实反馈「没看到盖印册」）。
+# 断言: 构建产物 sw.js 的 CACHE 名必须 ≠ 单纯 app hash，且等于 app+所有 mod hash 的组合。
+def _t9():
+    import re as _re, hashlib as _hl
+    sw = (ROOT / 'sw.js').read_text(encoding='utf-8')
+    m = _re.search(r"const CACHE = 'zhiming_v2_([0-9a-f]+)';", sw)
+    if not m:
+        return False, 'CACHE 名缺失'
+    cache = m.group(1)
+    appm = _re.search(r"assets/app\.([0-9a-f]{8})\.js", sw)
+    if not appm:
+        return False, 'app hash 缺失'
+    app = appm.group(1)
+    modhashes = sorted(_re.findall(r"mod-[a-z]+\.([0-9a-f]{8})\.js", sw))
+    if not modhashes:
+        return False, 'mod hash 缺失'
+    # 与 build.js 一致：按 MOD_URLS 顺序（sw PRECACHE 顺序）拼 mod hash
+    ordered = _re.findall(r"mod-[a-z]+\.([0-9a-f]{8})\.js", sw)
+    seed = app + '|' + '|'.join(ordered)
+    expect = _hl.sha256(seed.encode()).hexdigest()[:12]
+    ok = (cache != app) and (cache == expect)
+    return ok, 'CACHE=%s app=%s mods=%d expect=%s' % (cache, app, len(ordered), expect)
+
 srv = ensure_server()
 try:
+    t9ok, t9detail = _t9()
+    check('T9 SW 缓存名随模块变化（纯 mod 更新也能刷新缓存）', t9ok, t9detail)
     with sync_playwright() as p:
         b = p.chromium.launch()
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
