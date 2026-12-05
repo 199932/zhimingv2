@@ -1628,7 +1628,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.167.2</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.167.3</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2707,7 +2707,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.166.0-20261204';
+const ZHIMING_BUILD = 'v2.167.3-20261205';
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -27892,6 +27892,99 @@ function renderBody(){
     }catch(_e){}
     out.innerHTML='🚪 大门朝向 <b style="color:var(--text);">'+Math.round(deg)+'°（'+j.txt+'）</b>'+(saved?('——已标到九宫图的「'+j.cn+'」宫，气口诊断按实测更新。'):'——存档失败，重试一下。');
   };
+  /* ---- 🛏 床头朝向（v2.167.0）：磁北采样复用门向形态→八宫判定（同 IIFE 直接调 _doorJudgement）→日主五行×方位生克三段判读→写 zhiming_fengshui_map_v1 k:bed 键。日干公式内嵌复刻（dayGanZhiIdxFromDate 未挂 window，跨块摸不到——坑46 自足铁律）；判读分层诚实：命理层=日主单维温和推荐（完整喜用看八字页旺衰），磁力层=民俗说法听听就好 ---- */
+  window._bedOriGot=false; window._bedSamples=[];
+  var _bedOriH=function(e){
+    var hd=(e&&typeof e.webkitCompassHeading==='number')?e.webkitCompassHeading:(e&&e.alpha!=null?e.alpha:null);
+    if(hd==null) return;
+    window._bedOriGot=true;
+    if(window._bedSamples&&window._bedSamples.length<200) window._bedSamples.push(hd);
+  };
+  var BED_WX_GAN={"甲":"木","乙":"木","丙":"火","丁":"火","戊":"土","己":"土","庚":"金","辛":"金","壬":"水","癸":"水"};
+  var BED_GANS="甲乙丙丁戊己庚辛壬癸";
+  function _bedDayGan(y,m,d,h){
+    try{
+      var jdNoon = 367*y - Math.floor(7*(y+Math.floor((m+9)/12))/4) - Math.floor(3*(Math.floor((y+(m-9)/7)/100)+1)/4) + Math.floor(275*m/9) + d + 1721028.5 + (12-8)/24;
+      var jdn = Math.floor(jdNoon + 0.5);
+      if(h===23) jdn += 1;
+      var idx=(((jdn - 11) % 60)+60)%60;
+      return BED_GANS.charAt(idx%10);
+    }catch(_e){ return null; }
+  }
+  var BED_DIR_WX={n:"水",ne:"土",e:"木",se:"木",s:"火",sw:"土",w:"金",nw:"金"};
+  var BED_DIR_NAME={n:"北",ne:"东北",e:"东",se:"东南",s:"南",sw:"西南",w:"西",nw:"西北"};
+  /* 日主五行 wx × 方位五行 y → 关系判定 */
+  var BED_SHENG={"木":"火","火":"土","土":"金","金":"水","水":"木"}; /* 我生 */
+  var BED_KE={"木":"土","火":"金","土":"水","金":"木","水":"火"};   /* 我克 */
+  function _bedRel(wx,y){
+    if(!wx||!y) return null;
+    if(y===wx) return {lv:'ji', t:'比和', d:'同气相扶——睡在自己的气场里，踏实。'};
+    if(BED_SHENG[y]===wx) return {lv:'ji', t:'生我（印）', d:'滋养向——民俗里这叫「床头得生气」，睡相安稳，养分足。'};
+    if(BED_SHENG[wx]===y) return {lv:'zhong', t:'我生（食伤）', d:'温和输出——不算坏，但睡着也在「付出」。想省着点精力，可以把枕头调个头。'};
+    if(BED_KE[wx]===y) return {lv:'zhong', t:'我克（财）', d:'轻度耗——睡下还在管事。不至于是坏事，但也不是养人的方向。'};
+    if(BED_KE[y]===wx) return {lv:'liu', t:'克我（官杀）', d:'顶压向——民俗里床头最忌这个。不用换床，把枕头朝向调一下试试。'};
+    return {lv:'zhong', t:'闲神', d:'不加分不减分——睡好自己的觉。'};
+  }
+  window._bedStart=function(){
+    var btn=document.getElementById('bedFixBtn');
+    var out=document.getElementById('bedFixOut');
+    if(!out) return;
+    window._bedOriGot=false; window._bedSamples=[];
+    var arm=function(){
+      window.addEventListener('deviceorientation', _bedOriH);
+      if(btn){ btn.textContent='正在采样…手机平躺，顶部指向头顶，别动'; btn.disabled=true; }
+      if(out) out.textContent='1.5 秒后出结果——跟测门向一样的取中位数。';
+      setTimeout(function(){
+        window.removeEventListener('deviceorientation', _bedOriH);
+        window._bedFinish();
+      }, 1500);
+    };
+    try{
+      if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+        if(out) out.textContent='先允许一下方向传感器权限…';
+        DeviceOrientationEvent.requestPermission().then(function(st){ if(st==='granted') arm(); else if(out) out.textContent='权限没给——测不了床头。'; }).catch(function(){ arm(); });
+      }else{ arm(); }
+    }catch(_e){ arm(); }
+  };
+  window._bedFinish=function(){
+    var btn=document.getElementById('bedFixBtn'); if(btn){ btn.disabled=false; btn.textContent='🛏 测床头朝向'; }
+    var out=document.getElementById('bedFixOut'); if(!out) return;
+    var ds=(window._bedSamples||[]).slice().sort(function(a,b){ return a-b; });
+    if(!window._bedOriGot||!ds.length){
+      out.innerHTML='<span style="color:#C25E3A;">没抓到传感器读数——检查权限，或者把手机平放再试。</span>';
+      return;
+    }
+    var deg=ds[Math.floor(ds.length/2)];
+    var j=_doorJudgement(deg);
+    var saved=false;
+    try{
+      var dd=JSON.parse(localStorage.getItem('zhiming_fengshui_map_v1')||'{}');
+      dd[j.k+':bed']=1; dd[j.k+':beddeg']=Math.round(deg);
+      localStorage.setItem('zhiming_fengshui_map_v1', JSON.stringify(dd));
+      saved=true;
+    }catch(_e){}
+    /* 命理层：日主五行 */
+    var wx=null, dayG=null;
+    try{
+      var bz=JSON.parse(localStorage.getItem('zhiming_bazi_v1')||'null');
+      if(bz&&bz.y&&bz.m&&bz.d){ dayG=_bedDayGan(bz.y,bz.m,bz.d,bz.h||12); if(dayG) wx=BED_WX_GAN[dayG]; }
+    }catch(_e){}
+    var dirWx=BED_DIR_WX[j.k];
+    var h='';
+    h+='<div style="font-size:13px;font-weight:700;color:var(--text);">🛏 床头朝 <b>'+Math.round(deg)+'°（'+j.txt+'）</b>'+(saved?' <span style="font-size:10px;color:var(--text-hint);">已记入户型档案</span>':'')+'</div>';
+    if(wx&&dirWx){
+      var rel=_bedRel(wx,dirWx);
+      var lvColor=rel.lv==='ji'?'#7C9E63':(rel.lv==='zhong'?'var(--text-sub)':'#C25E3A');
+      h+='<div style="font-size:12px;color:var(--text);line-height:1.8;margin-top:5px;">你日主<b>'+dayG+'</b>（'+wx+'），床头朝'+BED_DIR_NAME[j.k]+'（属'+dirWx+'）——<b style="color:'+lvColor+';">'+rel.t+'</b>：'+rel.d+'</div>';
+      h+='<div style="font-size:10.5px;color:var(--text-hint);margin-top:3px;line-height:1.7;">※ 这是按日主单维的温和推荐；完整喜用要看旺衰，八字页排盘有「喜用神」一栏。</div>';
+    }else{
+      h+='<div style="font-size:12px;color:var(--text-sub);line-height:1.8;margin-top:5px;">先建八字档案，才能看床头朝向和命局的生克关系——磁力判读不受影响，见下。</div>';
+    }
+    h+='<div style="font-size:12px;color:var(--text-sub);line-height:1.8;margin-top:5px;">🧲 磁力层：'+((j.k==='n'||j.k==='s')?'头朝南北=顺着地磁线，民俗说法里这是「安睡向」。':'头朝东西=横着切磁力线——民俗说法如此，听听就好，睡得着比什么都强。')+'</div>';
+    out.innerHTML=h;
+    window._fsMapRender&&window._fsMapRender();
+  };
+
   window._fsCompassRender=function(){
 
     var area=document.getElementById('fs-compass-area');
@@ -27928,6 +28021,9 @@ function renderBody(){
       +'<div style="border-top:1px solid var(--card-border);margin-top:10px;padding-top:10px;">'
       +'<button id="doorFixBtn" class="switch-btn" onclick="window._doorFixStart()" style="width:100%;padding:7px;font-size:12px;">🚪 站门口 · 定格大门朝向</button>'
       +'<div id="doorFixOut" style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-top:6px;">站到大门口，手机长边对准门框中线，点按钮 1.5 秒定格——测完自动标到九宫图。</div>'
+      +'<div style="border-top:1px solid var(--card-border);margin-top:10px;padding-top:10px;">'
+      +'<button id="bedFixBtn" class="switch-btn" onclick="window._bedStart()" style="width:100%;">🛏 测床头朝向</button>'
+      +'<div id="bedFixOut" style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-top:6px;">躺好，手机放床头/胸口，屏幕朝上，顶部指向头顶方向——测的是你睡觉头朝哪。</div>'
       +'</div>'
       +'</div></div>';
     area.innerHTML=h;
