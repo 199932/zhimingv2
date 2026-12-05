@@ -19,6 +19,7 @@
   T9 SW 缓存失效覆盖模块改动 —— CACHE 名必须含所有模块 hash，纯 mod 更新也能换缓存（v2.167.2 修复）
   T10 localStorage 防护层 —— 配额超限不抛异常+内存降级可读回+计数生效，正常读写语义不变（v2.167.3）
   T11 语义块锚点 —— 14 块 @BUILD 标记齐全 + build.js 按标记定位（增删 script 块不错位，v2.168.0）
+  T12 性能预算守护 —— 首屏 DOM/FCP + 切重型页同步耗时（v2.168.1，DOM懒渲染调研后固化）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -356,6 +357,27 @@ try:
               guard.get('wrapWorks') and guard.get('deniedPos') and len(t10_errs)==0,
               'wrap=%s denied=%s err=%s' % (guard.get('wrapWorks'),guard.get('deniedPos'),(t10_errs[:1] or 'none')))
         t10_ctx.close()
+        # ---------- T12: 首屏/切页性能预算守护（v2.168.1） ----------
+        # 结论性调研：首屏 FCP ~52ms、DOMContentLoaded ~120ms；切 cn 页同步耗时 <1ms，
+        # 上万 city option 在 __ensureMod 的 Promise 回调里异步生成，不阻塞点击 → DOM 懒渲染收益不足，不做。
+        # 这里固化预算，防止将来新增重型面板把首屏 DOM / FCP / 切页同步耗时搞崩。
+        perf_ctx = b.new_context(viewport={'width':390,'height':844},service_workers='block')
+        perf_pg = perf_ctx.new_page()
+        perf_pg.goto('http://localhost:8899/index.html?v=perf'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        perf_pg.wait_for_timeout(1800)
+        perf = perf_pg.evaluate("""() => {
+          const t=performance.getEntriesByType('navigation')[0];
+          const fcp=performance.getEntriesByType('paint').find(e=>e.name==='first-contentful-paint');
+          const t0=performance.now(); window.switchTab('cn'); const sync=performance.now()-t0;
+          return {nodes:document.querySelectorAll('*').length,
+                  dcl:t?Math.round(t.domContentLoadedEventEnd):0,
+                  fcp:fcp?Math.round(fcp.startTime):0,
+                  cnSync:+sync.toFixed(1)};
+        }""")
+        check('T12a 首屏 DOM 节点在预算内（<3000）', perf['nodes']<3000, 'nodes=%d'%perf['nodes'])
+        check('T12b 首屏 FCP 在预算内（<500ms）', perf['fcp']>0 and perf['fcp']<500, 'fcp=%dms dcl=%dms'%(perf['fcp'],perf['dcl']))
+        check('T12c 切重型页同步耗时在预算内（<100ms，option异步生成）', perf['cnSync']<100, 'cnSync=%sms'%perf['cnSync'])
+        perf_ctx.close()
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()
