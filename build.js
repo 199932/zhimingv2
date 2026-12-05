@@ -45,7 +45,23 @@ for (let i = 0; i < lines.length; i++) {
 if (scriptBlocks.length < 3) { console.error('expect >=3 main script blocks (主逻辑/Phase3/养生/星盘...), got', scriptBlocks.length); process.exit(1); }
 const jsParts = scriptBlocks.map(b => lines.slice(b.start + 1, b.end).join('\n'));
 
-// ---------- 3. 组装 app.js（Block1+2 核心；Block3=mod-health、Block4=mod-chart、Block5~12=mod-extra 按需加载） ----------
+// [v2.168.0] 语义块锚点：每个 script 块首行 /* @BUILD:role */ 声明角色。
+// 优先按标记定位，增删顶层 script 块不会再造成角色静默错位；无标记时回退旧序号（向后兼容）。
+const roleParts = {};
+jsParts.forEach(function(part){
+  var m = part.match(/^\s*\/\*\s*@BUILD:([a-z0-9_]+)\s*\*\//);
+  if (m) (roleParts[m[1]] = roleParts[m[1]] || []).push(part);
+});
+function partOf(role, fallbackIdx){
+  if (roleParts[role] && roleParts[role].length === 1) return roleParts[role][0];
+  return fallbackIdx != null ? jsParts[fallbackIdx] : '';
+}
+function partsOf(role, fallbackStart, fallbackEnd){
+  if (roleParts[role] && roleParts[role].length) return roleParts[role];
+  return jsParts.slice(fallbackStart, fallbackEnd);
+}
+
+// ---------- 3. 组装 app.js（Block1+2 核心；health/chart/cities/zh/extra 按需加载） ----------
 const MODS = [
   ['health', 3, '/* 知命V2 养生调理模块（懒加载，勿手改） */\n'],
   ['chart',  4, '/* 知命V2 星盘模块（懒加载，勿手改） */\n'],
@@ -54,8 +70,8 @@ const MODS = [
   ['extra', null, '/* 知命V2 附加模块合集（食单/睡前/合盘/小卡，懒加载，勿手改） */\n']
 ];
 const appJs = '/* 知命V2 应用脚本（由 build.js 从 src/index.html 生成，勿手改） */\n'
-  + '/* ==== Block 1: 主逻辑 ==== */\n' + jsParts[0]
-  + '\n/* ==== Block 2: Phase3 注入 & boot 移除 ==== */\n' + jsParts[1] + '\n';
+  + '/* ==== Block 1: 主逻辑 ==== */\n' + partOf('core', 0)
+  + '\n/* ==== Block 2: Phase3 注入 & boot 移除 ==== */\n' + partOf('phase3', 1) + '\n';
 fs.mkdirSync(ASSETS, { recursive: true });
 
 // ---------- 4. 压缩 app.js（terser compress，不 mangle 保 onclick/全局名）——fail-fast：压缩失败=构建失败，绝不让 1.4MB 裸包静默上线 ----------
@@ -86,7 +102,7 @@ let appOut = appJs;
 // mod 分块产物（各自 terser+hash）
 const MOD_URLS = {};
 for (const [mname, bidx, header] of MODS) {
-  const src = header + (bidx ? jsParts[bidx-1] : jsParts.slice(4, 12).map((p,i)=>'\n/* ==== Block '+(i+5)+': 附加 ==== */\n'+p).join(''));
+  const src = header + (bidx ? partOf(mname, bidx-1) : partsOf('extra', 4, 12).map((p,i)=>'\n/* ==== Block '+(i+5)+': 附加 ==== */\n'+p).join(''));
   const tmpM = path.join(ROOT, 'assets', '.mod.tmp.js');
   fs.writeFileSync(tmpM, src);
   const mh = path.join(ASSETS, 'mod-' + mname + '.js');
