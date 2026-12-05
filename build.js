@@ -119,10 +119,14 @@ const loaderJs = '\n/* ==== 模块懒加载器（build 注入） ==== */\n'
   + 'window.__MOD_URLS=' + JSON.stringify(MOD_URLS) + ';\n'
   + 'window.__mods={};\n'
   + 'window.__ensureMod=function(n){ return window.__mods[n]||(window.__mods[n]=new Promise(function(res,rej){ var sc=document.createElement("script"); sc.src=window.__MOD_URLS[n]; sc.onload=function(){res()}; sc.onerror=function(){ delete window.__mods[n]; rej(new Error("mod load fail: "+n)); }; document.head.appendChild(sc); })); };\n';
-const APPHASH = crypto.createHash('sha256').update(appOut).digest('hex').slice(0, 8);
+/* v2.167.2 修复：APPHASH 原只基于 appOut，但写入的是 appOut+loaderJs（含 MOD_URLS）。
+   纯模块改动时 MOD_URLS 变→app.js 内容变但 hash 不变→同名文件覆盖、老用户缓存拿到旧内容。
+   现改为对最终写入内容 appFinal 取 hash，文件名随任何产物变化而变。 */
+const appFinal = appOut + loaderJs;
+const APPHASH = crypto.createHash('sha256').update(appFinal).digest('hex').slice(0, 8);
 const appHashed = 'app.' + APPHASH + '.js';
 /* 坑96清账：兼容产物 assets/app.js 停止生成（SW legacy 映射先行，仓库不再双份 2.89MB） */
-fs.writeFileSync(path.join(ASSETS, appHashed), appOut + loaderJs);
+fs.writeFileSync(path.join(ASSETS, appHashed), appFinal);
 console.log('assets/' + appHashed + ':', ((appOut.length + loaderJs.length) / 1024).toFixed(0) + 'KB (hash=' + APPHASH + ')');
 
 // ---------- 4c. 体积预算（gzip 口径）——超限即失败,功能债的代价必须当场可见 ----------
@@ -135,11 +139,18 @@ if (appGz > BUDGET_APP_GZ) {
 }
 console.log('体积预算: app gzip ' + (appGz / 1024).toFixed(1) + 'KB / ' + (BUDGET_APP_GZ / 1024) + 'KB OK');
 
-// sw.js：CACHE 版本=哈希、PRECACHE 注入哈希文件名（sw.js 字节随构建变化 → 浏览器自动检测更新）
+// sw.js：CACHE 版本=全产物哈希、PRECACHE 注入哈希文件名（sw.js 字节随构建变化 → 浏览器自动检测更新）
+// v2.167.2 修复：原 CACHE 名只用 APPHASH，纯模块改动（如 v2.167.1 只改 mod-extra）时
+// app.js hash 不变 → CACHE 名不变 → 老用户 SW 缓存不清理 → 一直拿旧 mod，新功能永远不生效。
+// 现改为 app hash + 所有 mod hash 拼串再取短 hash，任一产物变化都会换缓存名、强制刷新。
 const SWP = path.join(ROOT, 'sw.js');
 let swTxt = fs.readFileSync(SWP, 'utf8');
-swTxt = swTxt.replace(/const CACHE = '[^']+';/, "const CACHE = 'zhiming_v2_" + APPHASH + "';");
-if (!swTxt.includes("zhiming_v2_" + APPHASH)) { console.error('sw CACHE inject miss'); process.exit(1); }
+const CACHE_SEED = APPHASH + '|' + Object.values(MOD_URLS).map(u => u.split('.').slice(-2)[0]).join('|');
+const CACHE_HASH = crypto.createHash('sha256').update(CACHE_SEED).digest('hex').slice(0, 12);
+const CACHE_NAME = 'zhiming_v2_' + CACHE_HASH;
+swTxt = swTxt.replace(/const CACHE = '[^']+';/, "const CACHE = '" + CACHE_NAME + "';");
+if (!swTxt.includes(CACHE_NAME)) { console.error('sw CACHE inject miss'); process.exit(1); }
+console.log('SW CACHE:', CACHE_NAME, '(all-artifact hash)');
 swTxt = swTxt.replace(/'\.\/assets\/app(\.[0-9a-f]{8})?\.js'/, "'./assets/" + appHashed + "'"); // 幂等：兼容首次(app.js)与二次(旧hash)
 swTxt = swTxt.replace(/'(\.\/)?assets\/mod-[a-z]+\.[0-9a-f]{8}\.js'(,\s*)?/g, ""); // 幂等：先清全部旧 mod 条目（兼容有/无./前缀）
 for (const mv of Object.values(MOD_URLS)) {
