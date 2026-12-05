@@ -1650,7 +1650,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.169.2</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.170.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2730,7 +2730,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.169.2-20261206'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.170.0-20261206'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -7595,6 +7595,38 @@ window._baziToChart=function(){
     setTimeout(function(){ try{ window._hecanReport&&window._hecanReport(); }catch(_e4){} },450);
   }catch(_e5){}
 };
+/* ---- 🕐 时辰人格·你是几点的人（v2.169.2）：出生时支→十二时辰人格——传统（十二经络当令×时辰意象）×现代节律学互证（出生时段光照→chronotype 作息型，2000 年前后两条路指向同一件事）×行动句（什么时段放什么任务）。文案十二型全量+行动句全部可执行；效果属观察智慧非定论，卡头统一轻提示 ---- */
+function _hourPersonaHTML(r){
+  try{
+    var gz=(r&&r.pillars&&r.pillars[3]&&r.pillars[3].gz)||'';
+    if(!gz||gz.length<2) return '';
+    var zhi=gz.charAt(1);
+    var M={
+      '子':{t:'夜之子',s:'子时胆经当令——「胆主决断」，子夜阴极而阳生，你的命定起点就在万籁俱寂的转折点上。',a:'深夜是你的思路最清的时段——复盘、创作、重要聊天都适合放深夜。但别拿深夜的清醒硬撑早起，你的生物钟比常人往后偏，晚起不算懒。'},
+      '丑':{t:'静土之子',s:'丑时肝经当令——「卧则血归于肝」，你出生在人体最深的修复窗口，先天带着「深潜」体质。',a:'你比谁都需要的不是早起，而是铁的睡眠纪律——凌晨1-3点是你的黄金修复档，长期熬夜对你伤害最大。白天你的强项是沉下心干重活。'},
+      '寅':{t:'黎明边缘人',s:'寅时肺经当令——天将亮未亮，你出生在昼与夜的交界线上，天生带着「过渡期体质」。',a:'你比一般人更容易适应早起——天亮前后的时间是你的清静档，晨间写作/晨跑可以试起来。凌晨3-5点如果你莫名醒了，别慌，那本来就是你的时辰。'},
+      '卯':{t:'晨光之子',s:'卯时大肠经当令——日出而作的标准开场，你出生在万物「开门」的时刻。',a:'最标准的早鸟底子——清晨是你的主场，起床后两小时内你效率最高，重大决定放在上午做。傍晚你可能反而发蔫，那是正常的，你的曲线偏前。'},
+      '辰':{t:'早餐型选手',s:'辰时胃经当令——「早餐要吃好」说的就是你的时辰，你出生在一天的能量补给站开闸时刻。',a:'你的状态来得早也来得稳——上午9点前就能进入工作态，把硬任务排在早上。别忘了好好吃早餐，那是你的本命仪式。'},
+      '巳':{t:'上午大脑',s:'巳时脾经当令——脾主运化，上午9-11点是消化吸收的黄金档，你的先天节奏在「上午中段」。',a:'上午10点前后是你天然的巅峰——一天里最难的事放这时啃。下午容易回落，适合做轻活和沟通，别跟自己较劲。'},
+      '午':{t:'正午之子',s:'午时心经当令——「正午阳气最盛」，你出生在太阳最烈的一刻，天生光明正大的底子。',a:'你是标准的正午型——中午前后状态最旺。午间小憩20分钟对你是充电不是偷懒；下午2-3点是你的第二回合，别全靠咖啡吊着。'},
+      '未':{t:'午后消化型',s:'未时小肠经当令——「未时分清浊」，你出生在午后细细消化的时段，天生带「慢工出细活」气质。',a:'午餐后的你最松弛健谈——下午前段适合协作、开会、聊事情。你的高峰不赶早，下午2点后反而越干越顺，早上别硬逼自己冲。'},
+      '申':{t:'下午加速器',s:'申时膀胱经当令——「申时津液生」，下午3-5点是传统养生里的多喝水、动起来时段，你的先天节律在「下午冲刺档」。',a:'下午3-5点是你第二波精力峰——运动、谈判、冲刺收尾都放这时。上午你可能偏慢热，别慌，你的曲线是越到下午越猛的类型。'},
+      '酉':{t:'日落收官型',s:'酉时肾经当令——日落西时，藏精纳气，你出生在一天「收仓」的时刻，天生带复盘体质。',a:'傍晚是你的黄金复盘档——今天收个尾、明天排个序、记账写总结都适合17-19点。你的节奏偏后，早上慢热是常态，别用别人的上午标准打自己。'},
+      '戌':{t:'夜晚社交型',s:'戌时心包经当令——「戌时喜乐出」，晚饭后正是古人娱乐欢聚的时刻，你的先天节律在「夜社交档」。',a:'晚饭后你最活跃——社交、约会、聊天、看演出都放19-21点，你的谈吐和亲和力这时在线。21点后给自己留一段安静的收尾。'},
+      '亥':{t:'睡前哲人',s:'亥时三焦经当令——一天百脉通调的收束时刻，你出生在夜深人静思绪最深的档口。',a:'晚上9-11点你的思绪最深——写日记、读书、想事情都灵。但要给自己立个规矩：23点后交出手机，亥时的深思绪用错了地方就是胡思乱想。'}
+    }[zhi];
+    if(!M) return '';
+    var h='<div class="card" style="margin-top:12px;">'
+      +'<div class="card-title">🕐 你是'+zhi+'时的人 · '+M.t+'</div>'
+      +'<div style="padding:0 4px;">'
+      +'<div style="font-size:12.5px;color:var(--text);line-height:1.85;">'+M.s+'<span style="color:var(--text-hint);">（时柱 '+gz+'）</span></div>'
+      +'<div style="margin-top:9px;padding:9px 11px;background:rgba(124,158,99,.09);border-radius:12px;font-size:12px;color:var(--text-sub);line-height:1.8;">👉 '+M.a+'</div>'
+      +'<div style="font-size:10.5px;color:var(--text-hint);margin-top:8px;line-height:1.7;">※ 传统时辰学按出生时辰定先天节律；现代节律学（chronotype）也发现出生时段的光照与作息型相关——两千年前后的两条路，指向同一件事。观察智慧，不是定论，你真实的作息你说了算。</div>'
+      +'</div></div>';
+    return h;
+  }catch(_e){ return ''; }
+}
+
 function calcBazi(){
   const __lp = (typeof window.getLiupai === 'function') ? window.getLiupai() : DEFAULT_LIU_PAI;
   const y=+document.getElementById("bz-year").value;
@@ -7951,6 +7983,7 @@ function calcBazi(){
       __bzr.insertAdjacentHTML('beforeend', __bhtml);
     }
   }catch(__bz_e){}
+  try{ __bzr.insertAdjacentHTML('beforeend', _hourPersonaHTML(r)); }catch(_hp_e){} /* v2.169.2 时辰人格卡 */
   document.getElementById("copyBar").style.display="flex";
   addHistory("bazi", {year:y,month:m,day:d,hour:h,minute:mn,gender:gd,cityLng:lng}, r, "");
   try{showToast('✅ 分析完成','success',1200);}catch(_){}
