@@ -21,6 +21,7 @@
   T11 语义块锚点 —— 14 块 @BUILD 标记齐全 + build.js 按标记定位（增删 script 块不错位，v2.168.0）
   T12 性能预算守护 —— 首屏 DOM/FCP + 切重型页同步耗时（v2.168.1，DOM懒渲染调研后固化）
   T13 我的私人黄历 —— 35格日历热力图 + 状态宜忌分组 + 渲染结构（v2.169.0）
+  T14 异常报告诊断准确性 —— 版本号自动派生+探针日志分类+噪声过滤+无害按钮不误报（v2.169.1）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -304,6 +305,54 @@ try:
                     'OK' if ('personalAlmanacSection' in html and 'RENDER_ERR' not in html) else html[:60]))
         check('T13 私人黄历零报错', len(pa_errs)==0, ' || '.join(pa_errs[:2]))
         pa_ctx.close()
+        # ---------- T14: 异常报告诊断准确性（v2.169.1，用户真机误报修复） ----------
+        # 背景: 用户真机导出报告显示 Build=v2.167.3(谎报,常量硬编码) + CLICK_DEAD误报 UNKNOWN。
+        # 断言: ① 产物 ZHIMING_BUILD 与 banner 版本一致 ② 探针日志分类非 UNKNOWN
+        #       ③ 噪声过滤覆盖 Script error/CLICK_DEAD ④ 无害按钮判 harmless。
+        import re as _re14
+        dev_src = (ROOT / 'src' / 'index.html').read_text(encoding='utf-8')
+        dist_html = (ROOT / 'index.html').read_text(encoding='utf-8')
+        banner_m = _re14.search(r'class="brand">知命 V2<span[^>]*>(v\d+\.\d+\.\d+)</span>', dev_src)
+        build_m = _re14.search(r"const ZHIMING_BUILD = '(v\d+\.\d+\.\d+)-\d+';", dev_src)
+        _app_js = [f for f in (ROOT/'assets').iterdir() if f.name.startswith('app.') and f.name.endswith('.js')][0]
+        dist_ver = _app_js.read_text(encoding='utf-8')
+        dist_build_m = _re14.search(r"ZHIMING_BUILD\s*=\s*['\"](v\d+\.\d+\.\d+)-\d+", dist_ver)
+        ver_match = bool(banner_m and build_m and dist_build_m and banner_m.group(1)==build_m.group(1)==dist_build_m.group(1))
+        check('T14a 版本号 banner/源码/产物三处一致（根治谎报）', ver_match,
+              'banner=%s src=%s dist=%s' % (banner_m.group(1) if banner_m else '-', build_m.group(1) if build_m else '-', dist_build_m.group(1) if dist_build_m else '-'))
+        diag_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        diag_pg = diag_ctx.new_page()
+        diag_pg.goto(f'http://localhost:{PORT}/index.html?v=diag'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        diag_pg.wait_for_timeout(1500)
+        diag = diag_pg.evaluate("""() => {
+          const codes = {
+            click: window.classifyErr ? window.classifyErr('CLICK_DEAD 点击后 DOM 无变动').code : 'MISSING',
+            fps:   window.classifyErr ? window.classifyErr('FPS_LOW fps=0').code : 'MISSING',
+            script:window.classifyErr ? window.classifyErr('ERR Script error.').code : 'MISSING',
+            real:  window.classifyErr ? window.classifyErr('ReferenceError: calcX is not defined').code : 'MISSING'
+          };
+          const noise = {
+            script: window.__errIsEnvNoise ? window.__errIsEnvNoise('Script error.','') : false,
+            click:  window.__errIsEnvNoise ? window.__errIsEnvNoise('CLICK_DEAD x','') : false,
+            real:   window.__errIsEnvNoise ? window.__errIsEnvNoise('ReferenceError: x is not defined','') : false
+          };
+          // 无害按钮签名判定（与源码同一正则口径）
+          const harmless = /复制|导出|下载|分享|播放|暂停|音频|颂钵|木鱼|振动|关闭|收起|展开|导航|copy|export|share|play|pause|audio|close|toggle/i;
+          return {codes, noise, harmlessCopy: harmless.test('复制报告'), harmlessNav: harmless.test('收起面板'), harmlessReal: harmless.test('开始占卜')};
+        }""")
+        codes = diag['codes']; noise = diag['noise']
+        c1 = codes['click']!='UNKNOWN' and codes['click']!='MISSING'
+        c2 = codes['fps']!='UNKNOWN' and codes['script']!='UNKNOWN'
+        c3 = codes['real']=='UNDEFINED_REF'  # 真实错误仍正确分类，未被探针规则误伤
+        check('T14b 探针日志分类非UNKNOWN且真实错误未被误伤', c1 and c2 and c3,
+              'click=%s fps=%s script=%s real=%s' % (codes['click'],codes['fps'],codes['script'],codes['real']))
+        n_ok = noise['script'] and noise['click'] and not noise['real']
+        check('T14c 噪声过滤覆盖Script error/探针且不误伤真实错误', n_ok,
+              'script=%s click=%s real=%s' % (noise['script'],noise['click'],noise['real']))
+        h_ok = diag['harmlessCopy'] and diag['harmlessNav'] and not diag['harmlessReal']
+        check('T14d 无DOM副作用按钮被识别为无害', h_ok,
+              '复制=%s 导航=%s 占卜=%s(应False)' % (diag['harmlessCopy'],diag['harmlessNav'],diag['harmlessReal']))
+        diag_ctx.close()
         errs2=[e for e in errs if not e.startswith('MARK')]
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。

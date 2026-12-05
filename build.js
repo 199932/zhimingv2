@@ -11,7 +11,18 @@ const { execSync } = require('child_process');
 const ROOT = __dirname;
 const SRC = path.join(ROOT, 'src', 'index.html');
 const ASSETS = path.join(ROOT, 'assets');
-const src = fs.readFileSync(SRC, 'utf8');
+let src = fs.readFileSync(SRC, 'utf8');
+// [v2.169.1] ZHIMING_BUILD 从 banner 版本号自动派生，根治硬编码漂移。
+// 历史 bug：源码常量停在 v2.167.3，导致用户异常报告谎报旧版本、误导排障。
+{
+  const bm = src.match(/class="brand">知命 V2<span[^>]*>(v\d+\.\d+\.\d+)<\/span>/);
+  const cm = src.match(/const ZHIMING_BUILD = '[^']*';/);
+  if (!bm || !cm) { console.error('ZHIMING_BUILD/banner version not found'); process.exit(1); }
+  const dateStamp = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10).replace(/-/g, '');
+  const stamp = bm[1] + '-' + dateStamp;
+  src = src.replace(cm[0], "const ZHIMING_BUILD = '" + stamp + "';");
+  console.log('ZHIMING_BUILD:', stamp);
+}
 const lines = src.split('\n');
 
 // ---------- 1. 提取主样式块（行首 <style> 到缩进 </style>，跳过 boot 内联样式） ----------

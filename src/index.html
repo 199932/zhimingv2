@@ -1650,7 +1650,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.169.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.169.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2730,7 +2730,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.167.3-20261205';
+const ZHIMING_BUILD = 'v2.169.1-20261205'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -2782,7 +2782,20 @@ var ERR_KNOWN_PATTERNS = [
   { re:/addEventListener|dispatchEvent/i, code:'DOM_EVENT', level:'LOW',
     title:'DOM 事件/节点异常',
     why:'DOMContentLoaded 前拿元素、或节点已 remove()',
-    fix:['绑定放到 init 体内 bindSubtabs 之后','拿元素 setInterval 轮询 50ms×5 次 give up'] }
+    fix:['绑定放到 init 体内 bindSubtabs 之后','拿元素 setInterval 轮询 50ms×5 次 give up'] },
+  // v2.169.1: 诊断探针日志——只写 _errLog 供导出，非功能故障，不该落在 UNKNOWN 吓人
+  { re:/CLICK_DEAD/i, code:'DIAG_PROBE', level:'LOW',
+    title:'点击响应探针（诊断日志，非功能故障）',
+    why:'v2.169.1 前用 innerHTML 字节变化判点击有效，复制/切 tab/播放等合法点击不改 DOM 会误报；已改用 DOM 变动判据',
+    fix:['这条是内部探针日志，应用功能正常，无需操作','若确觉某按钮失灵，请描述具体按钮名','升级到 v2.169.1+ 后误报已修复'] },
+  { re:/FPS_LOW|DOM_IDLE/i, code:'DIAG_PERF', level:'LOW',
+    title:'性能探针（瞬时掉帧/无变动，非功能故障）',
+    why:'瞬时 FPS 0 多为切页/重排的一帧掉落；平均 FPS 正常即可忽略',
+    fix:['这条是内部性能探针日志，无需操作','若持续卡顿再反馈具体场景'] },
+  { re:/Script error\./i, code:'ENV_SCRIPT', level:'LOW',
+    title:'跨域脚本噪声（拿不到堆栈）',
+    why:'第三方或受限 WebView 屏蔽了错误详情，浏览器只报 "Script error."，无从定位也通常无害',
+    fix:['刷新重试','该噪声已在 v2.169.1 静默'] }
 ];
 try{ window.ERR_KNOWN_PATTERNS = ERR_KNOWN_PATTERNS; }catch(_){}
 function classifyErr(msg, stack){
@@ -2979,7 +2992,9 @@ try{ window.showErrBox = showErrBox; }catch(_){}
 function __errIsEnvNoise(msg, stack){
   var s = String(msg||'') + ' ' + String(stack||'');
   if(!String(msg||'').trim()) return true; // 空消息：抓取/受限内核常见
-  return /vibrate|Blocked call|NotAllowedError|permission denied|user gesture|Permission denied/i.test(s);
+  // v2.169.1: "Script error." 是跨域/受限 WebView 屏蔽详情的经典噪声（拿不到堆栈，无从定位）。
+  // 探针日志(CLICK_DEAD/FPS_LOW/DOM_IDLE)只写 _errLog 供导出，不弹框，归入噪声避免制造用户焦虑。
+  return /vibrate|Blocked call|NotAllowedError|permission denied|user gesture|Permission denied|Script error\.|CLICK_DEAD|FPS_LOW|DOM_IDLE/i.test(s);
 }
 try{ window.__errIsEnvNoise = __errIsEnvNoise; }catch(_){}
 function __errDebugOn(){
@@ -3285,8 +3300,14 @@ try{
         var t = e.target; if(!t) return;
         var isBtn = (t.tagName==='BUTTON' || t.closest && (t.closest('button') || t.closest('[onclick]')));
         if(!isBtn) return;
-        window.__domHeartbeat.lastClicks.push({ts:Date.now(), htmlSize: 0});
-        try{ var r = document.getElementById('app') || document.body; window.__domHeartbeat.lastClicks[window.__domHeartbeat.lastClicks.length-1].htmlSize = (r&&r.innerHTML)?r.innerHTML.length:0; }catch(_){}
+        // v2.169.1: 记点击瞬间的 DOM 变动基线与按钮签名，供死点击判定用
+        var btn = (t.tagName==='BUTTON') ? t : (t.closest && (t.closest('button') || t.closest('[onclick]')));
+        var sig = String((btn && (btn.textContent||'')) + ' ' + (btn && btn.getAttribute && (btn.getAttribute('onclick')||'')));
+        // 无 DOM 副作用的合法按钮：复制/导出/分享/播放/音频/振动/关闭/导航 etc 本就不改 DOM，不该判死
+        var harmless = /复制|导出|下载|分享|播放|暂停|音频|颂钵|木鱼|振动|关闭|收起|展开|导航|copy|export|share|play|pause|audio|close|toggle/i.test(sig);
+        var rec = {ts:Date.now(), htmlSize: 0, paintAt: window.__domHeartbeat.lastPaint, harmless: harmless, sig: sig.slice(0,40)};
+        window.__domHeartbeat.lastClicks.push(rec);
+        try{ var r = document.getElementById('app') || document.body; rec.htmlSize = (r&&r.innerHTML)?r.innerHTML.length:0; }catch(_){}
         if(window.__domHeartbeat.lastClicks.length>8) window.__domHeartbeat.lastClicks.shift();
       }catch(_){}
     }, true);
@@ -3317,7 +3338,12 @@ try{
       } else if(idleSec < 3){
         hb.deadCount = 0;
       }
-      // case B: ClickDeadWatch — 检查最近 1 次 click (3.5~4s 前) 后 innerHTML size 是否增长 >0.5%
+      // case B: ClickDeadWatch — 检查最近 click (3.5~4s 前) 后按钮是否"点了没反应"
+      // v2.169.1 修复误报：原判定只看 innerHTML 字节变化 <0.5%。但 780KB 的 DOM 下
+      // 0.5%=3903 字节，复制/切 tab/播放/toast 等合法点击根本不改 DOM 字节数 → 大量误报。
+      // 新判据：① 点击后 MutationObserver 观测到 DOM 变动(lastPaint>paintAt)=有效；
+      //         ② 无 DOM 副作用的按钮(copy/play/toggle…)直接跳过；
+      //         ③ 字节变化绝对值 >=600 也算有效（小面板开合不一定到 0.5%）。
       try{
         var clicks = hb.lastClicks;
         for(var ci=0;ci<clicks.length;ci++){
@@ -3325,14 +3351,18 @@ try{
           if(!cc || cc.checked) continue;
           if(now - cc.ts < 3500) continue;
           cc.checked = true;
+          if(cc.harmless) continue; // ② 无 DOM 副作用的合法按钮
+          // ① 点击后有任何 class/style/id/childList 变动 → 页面确实响应了
+          if(typeof cc.paintAt==='number' && hb.lastPaint > cc.paintAt) continue;
           var sizeBefore = cc.htmlSize;
           if(sizeBefore < 300) continue;
           var sizeNow = curSz;
           if(sizeNow < 300) continue;
-          var deltaPct = Math.abs(sizeNow-sizeBefore) / sizeBefore;
-          if(deltaPct < 0.005){
-            // click 后 DOM 没变化 → 可能按钮点了没反应
-            window._errLog.push('CLICK_DEAD 点击后 HTML 变动 '+(deltaPct*100).toFixed(2)+'% <0.5% sz_before='+sizeBefore+' sz_now='+sizeNow);
+          var deltaAbs = Math.abs(sizeNow-sizeBefore);
+          var deltaPct = deltaAbs / sizeBefore;
+          // ③ 大 DOM 下放宽：0.5% 或 600 字节任一满足即认为有效
+          if(deltaPct < 0.005 && deltaAbs < 600){
+            window._errLog.push('CLICK_DEAD 点击后 DOM 无变动 sz_before='+sizeBefore+' sz_now='+sizeNow+' sig='+(cc.sig||''));
           }
         }
       }catch(_){}
