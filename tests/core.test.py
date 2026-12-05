@@ -18,6 +18,7 @@
      T8d 有档案用户也能看到盖印册（v2.167.1 修复：挂载兼容 g-p-today）
   T9 SW 缓存失效覆盖模块改动 —— CACHE 名必须含所有模块 hash，纯 mod 更新也能换缓存（v2.167.2 修复）
   T10 localStorage 防护层 —— 配额超限不抛异常+内存降级可读回+计数生效，正常读写语义不变（v2.167.3）
+  T11 语义块锚点 —— 14 块 @BUILD 标记齐全 + build.js 按标记定位（增删 script 块不错位，v2.168.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -68,10 +69,36 @@ def _t9():
     ok = (cache != app) and (cache == expect)
     return ok, 'CACHE=%s app=%s mods=%d expect=%s' % (cache, app, len(ordered), expect)
 
+# ---------- T11: 语义块锚点（v2.168.0，替代脆弱的序号锚点） ----------
+# 背景: build.js 原用硬编码序号分配块角色（core=0/phase3=1/health=3/chart=4/cities=13/zh=14/extra=5~12），
+# 增删任一顶层 script 块会让角色静默错位（构建成功但功能错）。v2.168.0 给每块加 /* @BUILD:role */ 标记，
+# build.js 改为按标记定位、序号仅回退。断言: 标记齐全且覆盖所有 14 块 + 构建脚本确已按标记定位。
+def _t11():
+    import re as _re
+    src = (ROOT / 'src' / 'index.html').read_text(encoding='utf-8')
+    bj = (ROOT / 'build.js').read_text(encoding='utf-8')
+    # 顶层 JS script 块数（排除 <script type="application/ld+json"> 等数据块，与 build.js 识别口径一致）
+    opens = len(_re.findall(r'^\s*<script>\s*$', src, _re.M)) + len(_re.findall(r'^\s*<script type="text/javascript">\s*$', src, _re.M))
+    marks = _re.findall(r'/\*\s*@BUILD:([a-z0-9_]+)\s*\*/', src)
+    roles = {}
+    for r in marks: roles[r] = roles.get(r, 0) + 1
+    need = {'core':1,'phase3':1,'health':1,'chart':1,'cities':1,'zh':1,'extra':8}
+    complete = all(roles.get(k) == v for k, v in need.items())
+    # build.js 必须按标记定位（partOf/partsOf + roleParts），且核心块不再裸用 jsParts[0/1]
+    by_mark = ('roleParts' in bj and 'partOf(' in bj and 'partsOf(' in bj
+               and "partOf('core'" in bj and "partOf('phase3'" in bj)
+    no_raw = ("+ jsParts[0]" not in bj) and ("+ jsParts[1]" not in bj)
+    ok = complete and by_mark and no_raw
+    detail = 'blocks=%d marks=%d roles=%s byMark=%s noRaw=%s' % (
+        opens, len(marks), roles, by_mark, no_raw)
+    return ok, detail
+
 srv = ensure_server()
 try:
     t9ok, t9detail = _t9()
     check('T9 SW 缓存名随模块变化（纯 mod 更新也能刷新缓存）', t9ok, t9detail)
+    t11ok, t11detail = _t11()
+    check('T11 语义块锚点完整+按标记定位（增删script块不错位）', t11ok, t11detail)
     with sync_playwright() as p:
         b = p.chromium.launch()
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
