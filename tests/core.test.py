@@ -11,6 +11,10 @@
   T5 主张卡仅今日页显示 —— 跨 Tab 隐藏、切回恢复（v2.161 用户反馈「到处都是」防复发）
   T6 今日页仅 1 张主张卡 —— 去重（v2.162 用户反馈「两处」防复发）
   T7 决策质量洞察分组 —— 情绪/睡眠 × 准确率的分组计算（v2.165.2）
+  T8 并发合并产物共存 —— 多 agent 合并后双方功能同页共存（v2.166.0 首次实战）：
+     T8a 底部 7 导航图标均为内联 SVG（我方 v2.166.0）
+     T8b 成长 tab 盖印册 lazy 挂载成功（对方并发 v2.167.0）
+     T8c 切页零报错（合并无副作用）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -194,8 +198,40 @@ try:
                     g['hit'],g['total'],g['rate'], bad['hit'],bad['total'],bad['rate'], late['hit'],late['total']))
         check('T7 洞察功能零报错', len(dq_errs)==0, ' || '.join(dq_errs[:2]))
         dq_ctx.close()
-        werr=pg.evaluate("window.__WERR")
         errs2=[e for e in errs if not e.startswith('MARK')]
+        # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
+        # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
+        # 断言合并产物两边都在：7 个 SVG 图标 + 成长页盖印册挂载 + 零报错，
+        # 防止将来某次合并/重建把一方覆盖掉。
+        # 注意: 盖印册 g-n-tools 容器只在「无档案」分支渲染（有档案分支结构不同），
+        # 故 T8 用独立无 profile 的 context，避免继承上面 pg 注入的档案导致容器缺失。
+        merge_ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        merge_pg = merge_ctx.new_page()
+        merge_errs = []
+        merge_pg.on('pageerror', lambda e: merge_errs.append(str(e)))
+        merge_pg.goto(f'http://localhost:{PORT}/index.html?v=merge' + str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        merge_pg.wait_for_timeout(1500)
+        merge = merge_pg.evaluate("""(async () => {
+          const tabs=[...document.querySelectorAll('.bottom-tabs .btab')];
+          const out={};
+          out.navTabs=tabs.length;
+          out.navSvg=tabs.filter(t=>t.querySelector('.bi svg')).length;
+          try{ window.switchTab('grow'); }catch(e){}
+          await new Promise(r=>setTimeout(r,1200));
+          const box=document.getElementById('sealBox');
+          out.sealMounted=!!box;
+          out.sealHasContent=!!(box && box.innerText.indexOf('盖')>=0);
+          return out;
+        })()""")
+        check('T8a 底部 7 导航图标均为内联 SVG（v2.166.0）',
+              merge['navTabs']==7 and merge['navSvg']==7,
+              'tabs=%d svg=%d' % (merge['navTabs'], merge['navSvg']))
+        check('T8b 成长 tab 盖印册 lazy 挂载成功（并发 v2.167.0）',
+              merge['sealMounted'] and merge['sealHasContent'],
+              'mounted=%s content=%s' % (merge['sealMounted'], merge['sealHasContent']))
+        check('T8c 合并后切页零报错', len(merge_errs)==0, ' || '.join(merge_errs[:2]))
+        merge_ctx.close()
+        werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()
 
