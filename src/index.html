@@ -1628,7 +1628,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.166.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.167.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -30761,7 +30761,9 @@ try{ window._chartInit(); }catch(_e){}
     window.showToast&&window.showToast('🪧 「'+(d.hou?d.hou.n:'')+'」印已落','ok',1600);
   };
   window._sealMount=function(){
-    var tools=document.getElementById('g-n-tools'); if(!tools) return;
+    /* v2.167.1: 无档案分支容器=g-n-tools；有档案分支是 g-p-today/g-p-pan/g-p-tools 三子页，
+       盖印册属「每日一印」，挂默认可见的 g-p-today，避免有档案用户看不到（原只找 g-n-tools 静默 return）。 */
+    var tools=document.getElementById('g-n-tools') || document.getElementById('g-p-today'); if(!tools) return;
     if(document.getElementById('sealBox')) { window._sealRender(); return; }
     var card=document.createElement('div');
     card.className='card';
@@ -30772,9 +30774,14 @@ try{ window._chartInit(); }catch(_e){}
   };
   if(!window.__sealTabBound&&typeof window.switchTab==='function'){
     var _st0=window.switchTab;
+    /* v2.167.1: 有档案分支 renderGrow 需算八字，420ms 时容器可能还没就位 → 重试最多 3 次。 */
+    var _sealMountRetry=function(n){
+      try{ window._sealMount(); }catch(_e){}
+      if(n>0 && !document.getElementById('sealBox')) setTimeout(function(){ _sealMountRetry(n-1); },350);
+    };
     window.switchTab=function(p){
       var r=_st0.apply(this,arguments);
-      if(p==='grow'){ setTimeout(function(){ try{ window._sealMount(); }catch(_e){} },420); }
+      if(p==='grow'){ setTimeout(function(){ _sealMountRetry(3); },420); }
       return r;
     };
     window.__sealTabBound=1;
