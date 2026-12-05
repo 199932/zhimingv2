@@ -756,6 +756,27 @@ body.theme-dark .donate-qr-img{background:#f5f5f5;}
 .pat-section-t{font-size:14px;font-weight:700;color:var(--pri-dark);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
 .pat-section-t::before{content:"";width:3px;height:14px;background:var(--pri);border-radius:2px;}
 .pat-empty{text-align:center;color:var(--text-hint);font-size:13px;padding:16px;background:var(--track-bg);border-radius:10px;}
+/* v2.169.0 · 我的私人黄历：日历热力图 + 宜忌 */
+.pa-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0 4px;}
+.pa-cal-hd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:3px;}
+.pa-cal-hd span{text-align:center;font-size:10px;color:var(--text-hint);}
+.pa-cell{aspect-ratio:1;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;line-height:1.1;color:var(--text-hint);background:var(--track-bg);border:1px solid transparent;}
+.pa-cell .pa-d{font-weight:700;font-size:11px;}
+.pa-cell .pa-r{font-size:9px;opacity:.9;}
+.pa-cell.lv-hit{background:linear-gradient(135deg,#e8554e,#c0392b);color:#fff;}
+.pa-cell.lv-miss{background:linear-gradient(135deg,#5aa469,#2e7d4f);color:#fff;}
+.pa-cell.lv-mixed{background:linear-gradient(135deg,#e6a23c,#d98b1e);color:#fff;}
+.pa-cell.lv-none{background:var(--track-bg);color:var(--text-hint);opacity:.55;}
+.pa-cell.lv-today{border-color:var(--pri);box-shadow:0 0 0 1px var(--pri) inset;}
+.pa-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:10px;color:var(--text-hint);margin-top:6px;}
+.pa-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:3px;}
+.pa-advice{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+.pa-adv-card{flex:1;min-width:130px;border-radius:10px;padding:9px 11px;border:1px solid var(--card-border);background:var(--card);}
+.pa-adv-t{font-size:12px;font-weight:700;margin-bottom:5px;}
+.pa-adv-yi .pa-adv-t{color:#c0392b;}
+.pa-adv-ji .pa-adv-t{color:#2e7d4f;}
+.pa-adv-item{font-size:11px;line-height:1.7;color:var(--text-main);}
+.pa-adv-item b{color:var(--pri-dark);}
 .pat-tarot-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--input-bg);margin-bottom:6px;border:1px solid var(--card-border);}
 .pat-tarot-rank{width:26px;height:26px;border-radius:50%;background:var(--pri);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;}
 .pat-tarot-info{flex:1;min-width:0;}
@@ -1629,7 +1650,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.168.1</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.169.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -9947,6 +9968,114 @@ function analyzeDecisionQuality(){
   return out;
 }
 try{ window.analyzeDecisionQuality = analyzeDecisionQuality; }catch(_){}
+/* =========================================================
+ *  v2.169.0 · 我的私人黄历：占卜准确率 × 日历 × 身心状态
+ *  通用黄历告诉你哪天宜嫁娶；你的黄历告诉你——
+ *  你在什么状态/哪一天，判断更准。
+ *  纯读取现有数据（history.accuracy + diary.mood/bed），零新增录入。
+ *  返回 {ok, cells[35], stats, advice:{yi[],ji[]}}。
+ * =========================================================*/
+function analyzePersonalAlmanac(){
+  const out = {ok:false, cells:[], stats:{markedDays:0,hit:0,miss:0,rate:0}, advice:{yi:[],ji:[]}};
+  try{
+    const hist = (typeof getHistory==='function') ? getHistory() : [];
+    let diary = [];
+    try{ diary = (typeof window.getDiaryEntries==='function') ? window.getDiaryEntries() : []; }catch(_){}
+    if(!diary || !diary.length){
+      try{ diary = JSON.parse(localStorage.getItem('zhiming_v2_diary')||'[]'); }catch(_){ diary=[]; }
+    }
+    const fmt = dt => dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+    // 1) 已标记占卜按日期聚合
+    const byDate = {};
+    hist.forEach(h=>{
+      if(h.accuracy!=='hit' && h.accuracy!=='miss') return;
+      const d = new Date(h.ts);
+      if(isNaN(d.getTime())) return;
+      const key = fmt(d);
+      const r = (byDate[key] = byDate[key] || {hit:0, miss:0, mood:null, bed:null});
+      r[h.accuracy==='hit'?'hit':'miss']++;
+    });
+    // 2) 日记按日期取最后一条，挂到对应日期
+    const dmap = {};
+    diary.forEach(e=>{ if(e && e.date) dmap[e.date] = e; });
+    Object.keys(byDate).forEach(k=>{ const e = dmap[k]; if(e){ byDate[k].mood = (e.mood==null?null:e.mood); byDate[k].bed = e.bed||null; } });
+    // 3) 总体统计
+    let th=0, tm=0;
+    Object.keys(byDate).forEach(k=>{ th+=byDate[k].hit; tm+=byDate[k].miss; });
+    out.stats.markedDays = Object.keys(byDate).length;
+    out.stats.hit = th; out.stats.miss = tm;
+    out.stats.rate = (th+tm)>0 ? Math.round(th*100/(th+tm)) : 0;
+    // 4) 最近 35 天日历格（5 周，从 4 周前周一起）
+    const today = new Date(); today.setHours(0,0,0,0);
+    const dow = (today.getDay()+6)%7; // 周一=0
+    const start = new Date(today); start.setDate(start.getDate()-dow-28);
+    const todayKey = fmt(today);
+    for(let i=0;i<35;i++){
+      const dt = new Date(start); dt.setDate(start.getDate()+i);
+      const key = fmt(dt);
+      const rec = byDate[key];
+      let level='none', rate=0, hit=0, miss=0;
+      if(rec){
+        hit=rec.hit; miss=rec.miss; rate=Math.round(hit*100/(hit+miss));
+        level = (miss===0) ? 'hit' : (hit===0 ? 'miss' : 'mixed');
+      }
+      out.cells.push({date:key, day:dt.getDate(), future:dt>today, today:key===todayKey,
+                      level, rate, hit, miss, mood:rec?rec.mood:null});
+    }
+    // 5) 状态分组命中率 → 宜/忌（每组样本>=2）
+    const buckets = {};
+    const add = (name, rec) => { const b=(buckets[name]=buckets[name]||{name,hit:0,miss:0}); b.hit+=rec.hit; b.miss+=rec.miss; };
+    Object.keys(byDate).forEach(k=>{
+      const rec = byDate[k];
+      if(rec.mood===1||rec.mood===2) add('😄 心情好/平静', rec);
+      else if(rec.mood===3||rec.mood===4) add('😟 忧虑/愤怒', rec);
+      else if(rec.mood===5) add('🤔 思考中', rec);
+      if(rec.bed){
+        const h = parseInt(String(rec.bed).slice(0,2),10);
+        if(!isNaN(h)) add((h>=12&&h<24)?'😴 零点前睡':'🌙 零点后睡', rec);
+      }
+    });
+    const rows = Object.keys(buckets).map(k=>{ const b=buckets[k]; b.total=b.hit+b.miss; b.rate=Math.round(b.hit*100/b.total); return b; })
+      .filter(b=>b.total>=2).sort((a,b)=>b.rate-a.rate);
+    out.advice.yi = rows.filter(b=>b.rate>=70).slice(0,3);
+    out.advice.ji = rows.filter(b=>b.rate<=30).slice(0,3);
+    out.ok = out.stats.markedDays>0;
+  }catch(_e){ out.ok=false; }
+  return out;
+}
+try{ window.analyzePersonalAlmanac = analyzePersonalAlmanac; }catch(_){}
+function renderPersonalAlmanacHTML(){
+  let html = `<div class="pat-section" id="personalAlmanacSection">
+    <div class="pat-section-t">📜 我的私人黄历</div>`;
+  try{
+    const a = (typeof window.analyzePersonalAlmanac==='function') ? window.analyzePersonalAlmanac() : analyzePersonalAlmanac();
+    if(!a.ok){
+      html += `<div class="pat-empty">还没有可铺开的记录——占卜后标记「准/不准」，再顺手记下当天心情/睡眠，这里会长出只属于你的黄历。</div>`;
+    } else {
+      html += `<div style="font-size:11px;color:var(--text-hint);margin-bottom:8px;line-height:1.6;">把已标记的占卜按日期铺开。<b style="color:#c0392b;">红=那天判断全中</b>，<b style="color:#d98b1e;">橙=有准有不准</b>，<b style="color:#2e7d4f;">绿=那天全不准</b>。已有 ${a.stats.hit+'/'+a.stats.miss}（命中率 ${a.stats.rate}%）。</div>`;
+      html += `<div class="pa-cal-hd">${['一','二','三','四','五','六','日'].map(x=>`<span>${x}</span>`).join('')}</div>`;
+      html += `<div class="pa-cal">${a.cells.map(c=>{
+        const tip = c.level==='none' ? c.date+' · 无记录' : (c.date+' · 准'+c.hit+'/不准'+c.miss+' · '+c.rate+'%');
+        return `<div class="pa-cell lv-${c.level}${c.today?' lv-today':''}" title="${tip}"><span class="pa-d">${c.day}</span>${c.level!=='none'?`<span class="pa-r">${c.rate}%</span>`:''}</div>`;
+      }).join('')}</div>`;
+      html += `<div class="pa-legend"><span><i style="background:#c0392b"></i>全中</span><span><i style="background:#d98b1e"></i>参半</span><span><i style="background:#2e7d4f"></i>全不准</span><span><i style="border:1px solid var(--pri)"></i>今天</span></div>`;
+      const yi=a.advice.yi, ji=a.advice.ji;
+      if(yi.length||ji.length){
+        html += `<div class="pa-advice">`;
+        if(yi.length) html += `<div class="pa-adv-card pa-adv-yi"><div class="pa-adv-t">✅ 宜 · 这些状态你更准</div>${yi.map(b=>`<div class="pa-adv-item">${b.name} · <b>${b.rate}%</b>（${b.hit}/${b.total}）</div>`).join('')}</div>`;
+        if(ji.length) html += `<div class="pa-adv-card pa-adv-ji"><div class="pa-adv-t">⛔ 忌 · 这些状态容易失手</div>${ji.map(b=>`<div class="pa-adv-item">${b.name} · <b>${b.rate}%</b>（${b.hit}/${b.total}）</div>`).join('')}</div>`;
+        html += `</div>`;
+        html += `<div style="margin-top:9px;padding:10px 12px;border-radius:10px;background:linear-gradient(135deg,rgba(139,111,71,.10),rgba(74,125,214,.08));font-size:12px;line-height:1.65;color:var(--text-main);">📜 通用黄历告诉你哪天宜嫁娶；<b>你的黄历</b>告诉你：什么时候该更信自己的判断。样本还小，先当趣味观察。</div>`;
+      } else {
+        html += `<div style="font-size:11px;color:var(--text-hint);margin-top:8px;">宜忌攒够每组 2 次以上才浮现，继续记录就好。</div>`;
+      }
+      html += `<div style="font-size:10px;color:var(--text-hint);margin-top:8px;">※ 相关不等于因果，仅供自我观察，不构成任何决策依据。</div>`;
+    }
+  }catch(_pa){ /* 新功能永不破坏主报告 */ }
+  html += `</div>`;
+  return html;
+}
+try{ window.renderPersonalAlmanacHTML = renderPersonalAlmanacHTML; }catch(_){}
 function showMyPatterns(){
   const list = document.getElementById("histList");
   const filter = document.getElementById("histFilter");
@@ -10074,6 +10203,8 @@ function renderMyPatternsHTML(){
     }
     html += `</div>`;
   }catch(_dq){ /* 新功能永不破坏主报告 */ }
+  // v2.169.0 · 我的私人黄历（纯读现有数据，零新增录入）
+  try{ html += renderPersonalAlmanacHTML(); }catch(_pa){}
   const copyText = generatePatternTextReport(p);
   html += `<div class="pat-copy-bar">
     <button class="btn-secondary small" style="flex:1;" onclick="navigator.clipboard && navigator.clipboard.writeText(\`${copyText.replace(/`/g,'\\`').replace(/\n/g,'\\n')}\`).then(()=>{this.textContent='✅ 已复制';setTimeout(()=>this.textContent='📋 复制纯文本报告',1500);})">📋 复制纯文本报告</button>

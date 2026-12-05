@@ -20,6 +20,7 @@
   T10 localStorage 防护层 —— 配额超限不抛异常+内存降级可读回+计数生效，正常读写语义不变（v2.167.3）
   T11 语义块锚点 —— 14 块 @BUILD 标记齐全 + build.js 按标记定位（增删 script 块不错位，v2.168.0）
   T12 性能预算守护 —— 首屏 DOM/FCP + 切重型页同步耗时（v2.168.1，DOM懒渲染调研后固化）
+  T13 我的私人黄历 —— 35格日历热力图 + 状态宜忌分组 + 渲染结构（v2.169.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -256,6 +257,53 @@ try:
                     g['hit'],g['total'],g['rate'], bad['hit'],bad['total'],bad['rate'], late['hit'],late['total']))
         check('T7 洞察功能零报错', len(dq_errs)==0, ' || '.join(dq_errs[:2]))
         dq_ctx.close()
+        # ---------- T13: 我的私人黄历（v2.169.0 新功能） ----------
+        # 独立 context 注入 mock: 27天内 开心日全中(2准) / 忧虑熬夜日全不准(2不准)
+        # 断言: 35格日历 + 状态宜忌分组 + 渲染出 personalAlmanacSection。
+        pa_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        pa_pg = pa_ctx.new_page()
+        pa_errs = []
+        pa_pg.on('pageerror', lambda e: pa_errs.append(str(e)))
+        pa_pg.goto(f'http://localhost:{PORT}/index.html?v=pa'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        pa = pa_pg.evaluate("""() => {
+          const day = n => { const d=new Date(); d.setDate(d.getDate()-n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+          const ts  = n => { const d=new Date(); d.setDate(d.getDate()-n); return d.getTime(); };
+          const hist = [
+            {id:'p1', ts:ts(20), type:'tarot', accuracy:'hit'},
+            {id:'p2', ts:ts(20), type:'bazi',  accuracy:'hit'},
+            {id:'p3', ts:ts(10), type:'qimen', accuracy:'miss'},
+            {id:'p4', ts:ts(10), type:'tarot', accuracy:'miss'}
+          ];
+          const diary = [
+            {date:day(20), mood:1, note:''},
+            {date:day(10), mood:4, bed:'01:30', note:''}
+          ];
+          localStorage.setItem('zhiming_v2_history', JSON.stringify(hist));
+          localStorage.setItem('zhiming_v2_diary', JSON.stringify(diary));
+          if(typeof window.analyzePersonalAlmanac!=='function') return {err:'fn missing'};
+          const a = window.analyzePersonalAlmanac();
+          let html=''; try{ html = window.renderPersonalAlmanacHTML(); }catch(e){ html='RENDER_ERR:'+e.message; }
+          return {a, html};
+        }""")
+        if pa.get('err'):
+            check('T13 私人黄历函数存在', False, pa['err'])
+        else:
+            a = pa['a']; html = pa.get('html','')
+            lv_hit = [c for c in a['cells'] if c['level']=='hit']
+            lv_miss = [c for c in a['cells'] if c['level']=='miss']
+            lv_today = [c for c in a['cells'] if c['today']]
+            yi_names = [x['name'] for x in a['advice']['yi']]
+            ji_names = [x['name'] for x in a['advice']['ji']]
+            ok = (a['ok'] and len(a['cells'])==35 and len(lv_hit)==1 and len(lv_miss)==1
+                  and len(lv_today)==1 and a['stats']['hit']==2 and a['stats']['miss']==2
+                  and any('心情好' in n for n in yi_names) and any('忧虑' in n for n in ji_names)
+                  and 'personalAlmanacSection' in html and 'pa-cal' in html and 'RENDER_ERR' not in html)
+            check('T13 私人黄历日历+宜忌分组+渲染', ok,
+                  'cells=%d hit=%d miss=%d today=%d 宜=%s 忌=%s html=%s' % (
+                    len(a['cells']), len(lv_hit), len(lv_miss), len(lv_today), yi_names, ji_names,
+                    'OK' if ('personalAlmanacSection' in html and 'RENDER_ERR' not in html) else html[:60]))
+        check('T13 私人黄历零报错', len(pa_errs)==0, ' || '.join(pa_errs[:2]))
+        pa_ctx.close()
         errs2=[e for e in errs if not e.startswith('MARK')]
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
