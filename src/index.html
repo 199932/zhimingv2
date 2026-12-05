@@ -1650,7 +1650,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.170.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.170.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2730,7 +2730,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.170.0-20261206'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.170.1-20261206'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -6242,6 +6242,7 @@ const QC_CMDS = [
   {cmd:"今日我想算", label:"回到顶部初级行动区", sub:"（新手引导）", k:"👆", run(){ try{ var z=document.getElementById('primaryActionZone'); if(z){z.scrollIntoView({behavior:'smooth',block:'start'});}else{window.scrollTo&&window.scrollTo({top:0,behavior:'smooth'});} }catch(_){} }},
   {cmd:"分享卡主题", label:"切换分享卡 3 主题", sub:"中/吴/阿三主题", k:"🎨", run(){ try{ var cur = window.__shareCardTheme || 'cn'; var next = cur==='cn'?'wu':cur==='wu'?'al':'cn'; window.setShareCardTheme&&window.setShareCardTheme(next); window.showToastBottom&&window.showToastBottom('已切换分享卡主题：'+(next==='cn'?'中式青绿':next==='wu'?'吴式神秘紫':'阿拉伯赭石')); }catch(_){} }},
   {cmd:"规律洞察", label:"打开我的规律图谱", sub:"历史 → 规律按钮", k:"🧠", run(){ try{ window.showMyPatterns&&window.showMyPatterns(); }catch(_){} }},
+  {cmd:"判断年报", label:"生成判断年报长图", sub:"占卜准确率×情绪睡眠×塔罗", k:"🧭", run(){ try{ window.showJudgmentYearPoster&&window.showJudgmentYearPoster(); }catch(_){} }},
   {cmd:"趋势",   label:"查看占卜趋势图",  sub:"历史 → 趋势按钮", k:"📈", run(){ try{ window.renderTrendCharts&&window.renderTrendCharts(); }catch(_){} }},
   {cmd:"排行榜", label:"占卜复盘排行榜",  sub:"历史 → 排行按钮", k:"🏆", run(){ try{ window.showAccuracyDashboard&&window.showAccuracyDashboard(); }catch(_){} }},
   {cmd:"反馈",   label:"反馈问题（复制错误信息）", sub:"帮助", k:"💡", run(){ try{ window.copyErrInfo&&window.copyErrInfo(); window.showToastBottom&&window.showToastBottom('已复制设备信息，粘贴给开发者即可'); }catch(_){} }},
@@ -10188,6 +10189,148 @@ function renderPersonalAlmanacHTML(){
   return html;
 }
 try{ window.renderPersonalAlmanacHTML = renderPersonalAlmanacHTML; }catch(_){}
+/* =========================================================
+ *  v2.170.0 · 判断年报：占卜准确率 × 12月 × 情绪睡眠 × 塔罗
+ *  与已有「能量年报」(成长打卡精力/五行)互补——这份讲"判断质量"。
+ *  纯读取现有数据(history.accuracy + diary.mood/bed)，零新增录入。
+ * =========================================================*/
+function analyzeJudgmentYear(year){
+  const y = year || new Date().getFullYear();
+  const out = {year:y, ok:false, total:0, hit:0, miss:0, pending:0, rate:0,
+               months:[], topType:null, topTarot:null, keyword:'', moodLine:'', bestMonth:null};
+  try{
+    const hist = (typeof getHistory==='function') ? getHistory() : [];
+    let diary = [];
+    try{ diary = (typeof window.getDiaryEntries==='function') ? window.getDiaryEntries() : []; }catch(_){}
+    if(!diary||!diary.length){ try{ diary = JSON.parse(localStorage.getItem('zhiming_v2_diary')||'[]'); }catch(_){ diary=[]; } }
+    const dmap = {}; diary.forEach(e=>{ if(e&&e.date) dmap[e.date]=e; });
+    const TYPE = {bazi:'八字',tarot:'塔罗',tarot_daily:'塔罗',qimen:'奇门',xiaoliuren:'六壬',zhouyi:'周易',cezi:'测字',zodiac:'星座',wuge:'五格',almanac:'黄历',shengxiao:'生肖',liqian:'卦签'};
+    const months = [];
+    let yTotal=0, yHit=0, yMiss=0, yPending=0;
+    const typeCount = {}, tarotCount = {};
+    for(let m=0;m<12;m++){
+      const rows = hist.filter(h=>{ const d=new Date(h.ts); return d.getFullYear()===y && d.getMonth()===m; });
+      const marked = rows.filter(h=>h.accuracy==='hit'||h.accuracy==='miss');
+      const hits = marked.filter(h=>h.accuracy==='hit').length;
+      months.push({m:m+1, total:rows.length, marked:marked.length, hit:hits,
+                   rate: marked.length? Math.round(hits*100/marked.length):null});
+      rows.forEach(h=>{
+        yTotal++;
+        if(h.accuracy==='hit'){ yHit++; } else if(h.accuracy==='miss'){ yMiss++; } else { yPending++; }
+        const t = TYPE[h.type]||h.type||'其他';
+        typeCount[t]=(typeCount[t]||0)+1;
+        if(h.accuracy==='hit' && (h.type==='tarot'||h.type==='tarot_daily')){
+          const c = (h.result&&(h.result.cardId)) || (h.result&&h.result.cards&&h.result.cards[0]);
+          const cid = typeof c==='object' ? (c&&c.cardId) : c;
+          if(typeof cid==='number') tarotCount[cid]=(tarotCount[cid]||0)+1;
+        }
+      });
+    }
+    out.months=months; out.total=yTotal; out.hit=yHit; out.miss=yMiss; out.pending=yPending;
+    out.rate = (yHit+yMiss)>0 ? Math.round(yHit*100/(yHit+yMiss)) : 0;
+    const tEntries = Object.entries(typeCount).sort((a,b)=>b[1]-a[1]);
+    out.topType = tEntries.length ? {name:tEntries[0][0], count:tEntries[0][1]} : null;
+    const tarotEntries = Object.entries(tarotCount).sort((a,b)=>b[1]-a[1]);
+    if(tarotEntries.length){
+      const cid=parseInt(tarotEntries[0][0]);
+      const t=(typeof TAROT_DATA!=='undefined')?TAROT_DATA[cid]:null;
+      out.topTarot={name:t?t.name:('牌'+cid), count:tarotEntries[0][1]};
+    }
+    // 最佳月份（有标记且命中率最高，样本>=2）
+    const bm = months.filter(x=>x.marked>=2).sort((a,b)=>b.rate-a.rate)[0];
+    out.bestMonth = bm || null;
+    // 状态洞察：复用决策质量洞察（它读全体历史，故作为"整体状态倾向"参考）
+    try{
+      const dq = (typeof window.analyzeDecisionQuality==='function')?window.analyzeDecisionQuality():null;
+      if(dq && dq.ok){
+        const good=dq.mood.good, bad=dq.mood.bad, early=dq.sleep.early, late=dq.sleep.late;
+        if(good.total>=2 && bad.total>=2 && good.rate-bad.rate>=15) out.moodLine='心情平稳时，你的判断更准（'+good.rate+'% vs '+bad.rate+'%）';
+        else if(late.total>=2 && early.total>=2 && early.rate-late.rate>=15) out.moodLine='睡够的日子，你更信得过自己的直觉（'+early.rate+'% vs '+late.rate+'%）';
+        else out.moodLine='状态与命中率的关系还在积累，继续记录会更清晰';
+      }
+    }catch(_){}
+    // 年度关键词
+    if(yTotal===0) out.keyword='这一年还没留下占卜记录';
+    else if(out.rate>=70) out.keyword='🎯 直觉渐入佳境';
+    else if(out.rate>=50) out.keyword='🧭 在试探中校准';
+    else if(yHit+yMiss>=5) out.keyword='🔍 学会与不确定相处';
+    else out.keyword='🌱 刚开始记录的一年';
+    out.ok = yTotal>0;
+  }catch(_e){ out.ok=false; }
+  return out;
+}
+try{ window.analyzeJudgmentYear = analyzeJudgmentYear; }catch(_){}
+function showJudgmentYearPoster(){
+  try{
+    const a = analyzeJudgmentYear();
+    if(!a.ok){ try{ window.showToast&&window.showToast('这一年还没有占卜记录，先去标记几次准不准吧','info',1800); }catch(_){ _alert2('这一年还没有占卜记录'); } return; }
+    const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    // 双柱图：柱=当月占卜次数，圆点=命中率
+    const CW=600, CH=200, padL=36, padB=30, padT=14;
+    const iw=CW-padL-14, ih=CH-padT-padB;
+    const maxTotal=Math.max(1,...a.months.map(x=>x.total));
+    const bars=a.months.map(x=>{
+      const bw=iw/12, bx=padL+(x.m-1)*bw+6, w=bw-12;
+      const h=x.total?Math.max(3,x.total/maxTotal*ih):3;
+      const dotY=(x.rate!=null)?padT+ih-(x.rate/100*ih):null;
+      return `<rect x="${bx.toFixed(1)}" y="${(padT+ih-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="#8B6F47" opacity="${x.total?0.85:0.25}"></rect>`
+        +(dotY!=null?`<circle cx="${(bx+w/2).toFixed(1)}" cy="${dotY.toFixed(1)}" r="3.5" fill="#C0392B"></circle>`:'')
+        +`<text x="${(bx+w/2).toFixed(1)}" y="${CH-10}" text-anchor="middle" font-size="9" fill="#8A8378">${x.m}</text>`;
+    }).join('');
+    const chart=`<svg xmlns="http://www.w3.org/2000/svg" width="${CW}" height="${CH}" viewBox="0 0 ${CW} ${CH}">
+      <line x1="${padL}" y1="${padT+ih}" x2="${CW-14}" y2="${padT+ih}" stroke="#D8D2C5"/>
+      <text x="${padL-6}" y="${padT+8}" text-anchor="end" font-size="9" fill="#A39C8F">多</text>
+      ${bars}</svg>`;
+    const stat=(k,v)=>`<div style="flex:1;background:#fff;border-radius:12px;padding:11px 6px;text-align:center;border:1px solid #ECE6DA;"><div style="font-size:20px;font-weight:800;color:#3A342B;">${v}</div><div style="font-size:10px;color:#8A8378;margin-top:3px;">${k}</div></div>`;
+    const poster=`<div style="font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;width:640px;background:#FBF8F2;padding:24px;box-sizing:border-box;color:#1F1A14;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:13px;color:#8A8378;letter-spacing:2px;">◆ 知命 · 判断年报</div>
+        <div style="font-size:11px;background:#EFE9DC;border-radius:99px;padding:4px 11px;color:#6B655B;">仅存本机</div>
+      </div>
+      <div style="font-size:32px;font-weight:900;margin:12px 0 2px;color:#2E2A22;">${a.year} 判断年报</div>
+      <div style="font-size:15px;color:#8B6F47;font-weight:700;margin-bottom:14px;">${esc(a.keyword.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu,'').trim())}</div>
+      <div style="background:#fff;border:1px solid #ECE6DA;border-radius:16px;padding:12px 8px 6px;">
+        <div style="font-size:11px;color:#8A8378;padding:0 8px 4px;">柱=当月占卜次数 · 红点=当月命中率</div>
+        ${chart}
+      </div>
+      <div style="display:flex;gap:9px;margin:14px 0;">
+        ${stat('占卜总数',a.total)}${stat('命中',a.hit)}${stat('命中率',a.rate+'%')}${stat('最佳月份',a.bestMonth?a.bestMonth.m+'月':'--')}
+      </div>
+      <div style="font-size:13px;line-height:1.8;color:#4A443A;background:#F3EEE2;border-radius:12px;padding:11px 14px;">
+        ◈ ${esc(a.moodLine||'继续记录，年报会越来越懂你')}${a.topType?' 本年最常问的是「'+esc(a.topType.name)+'」（'+a.topType.count+' 次）。':''}${a.topTarot?' 陪你最多的塔罗是「'+esc(a.topTarot.name)+'」。':''}
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:16px;font-size:11px;color:#A39C8F;">
+        <div>数据来自你的占卜标记与身心觉察 · 仅存于本机</div>
+        <div>知命V2 · ${new Date().getFullYear()}.${new Date().getMonth()+1}.${new Date().getDate()} 生成</div>
+      </div>
+    </div>`;
+    const W=680, H=860;
+    const svgStr=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml" style="margin:0;">${poster}</body></foreignObject></svg>`;
+    const url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svgStr);
+    const img=new Image();
+    img.onload=function(){
+      const canvas=document.createElement('canvas'), scale=2;
+      canvas.width=W*scale; canvas.height=H*scale;
+      const ctx=canvas.getContext('2d'); ctx.scale(scale,scale); ctx.drawImage(img,0,0,W,H);
+      try{
+        const link=document.createElement('a');
+        link.download=`知命_判断年报_${a.year}.png`; link.href=canvas.toDataURL('image/png');
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        try{ window.showToast&&window.showToast('🖼 判断年报长图已生成','success'); }catch(_){}
+      }catch(e){ _judgmentPosterFallback(poster); }
+    };
+    img.onerror=function(){ _judgmentPosterFallback(poster); };
+    img.src=url;
+  }catch(e){ try{ window.showToast&&window.showToast('生成失败：'+e.message,'warn'); }catch(_){ _alert2('生成失败：'+e.message); } }
+}
+function _judgmentPosterFallback(poster){
+  try{
+    const win=window.open('','_blank');
+    if(win){ win.document.write('<div style="padding:20px;"><h3>判断年报预览（右键图片另存）：</h3><div style="width:640px;margin:0 auto;">'+poster+'</div></div>'); win.document.close(); }
+    else _alert2('长图生成失败，请在桌面浏览器重试');
+  }catch(_){ _alert2('长图生成失败，请在桌面浏览器重试'); }
+}
+try{ window.showJudgmentYearPoster = showJudgmentYearPoster; }catch(_){}
 function showMyPatterns(){
   const list = document.getElementById("histList");
   const filter = document.getElementById("histFilter");
@@ -10317,6 +10460,12 @@ function renderMyPatternsHTML(){
   }catch(_dq){ /* 新功能永不破坏主报告 */ }
   // v2.169.0 · 我的私人黄历（纯读现有数据，零新增录入）
   try{ html += renderPersonalAlmanacHTML(); }catch(_pa){}
+  // v2.170.0 · 判断年报入口（与成长页『能量年报』互补：这份讲判断质量）
+  html += `<div class="pat-section" id="judgmentYearSection">
+    <div class="pat-section-t">🧭 判断年报</div>
+    <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">把这一年的占卜标记，揉成一张可分享的长图——命中率曲线、最常问的事、陪你最多的塔罗、什么状态下判断更准。</div>
+    <button class="btn-primary" style="width:100%;" onclick="window.showJudgmentYearPoster&&window.showJudgmentYearPoster()">🖼 生成《${new Date().getFullYear()} 判断年报》长图</button>
+  </div>`;
   const copyText = generatePatternTextReport(p);
   html += `<div class="pat-copy-bar">
     <button class="btn-secondary small" style="flex:1;" onclick="navigator.clipboard && navigator.clipboard.writeText(\`${copyText.replace(/`/g,'\\`').replace(/\n/g,'\\n')}\`).then(()=>{this.textContent='✅ 已复制';setTimeout(()=>this.textContent='📋 复制纯文本报告',1500);})">📋 复制纯文本报告</button>

@@ -22,6 +22,7 @@
   T12 性能预算守护 —— 首屏 DOM/FCP + 切重型页同步耗时（v2.168.1，DOM懒渲染调研后固化）
   T13 我的私人黄历 —— 35格日历热力图 + 状态宜忌分组 + 渲染结构（v2.169.0）
   T14 异常报告诊断准确性 —— 版本号自动派生+探针日志分类+噪声过滤+无害按钮不误报（v2.169.1）
+  T15 判断年报 —— 全年占卜聚合/命中率/年度关键词/入口与长图函数（v2.170.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -353,6 +354,51 @@ try:
         check('T14d 无DOM副作用按钮被识别为无害', h_ok,
               '复制=%s 导航=%s 占卜=%s(应False)' % (diag['harmlessCopy'],diag['harmlessNav'],diag['harmlessReal']))
         diag_ctx.close()
+        # ---------- T15: 判断年报（v2.170.0 新功能） ----------
+        # 独立 context 注入 mock: 今年 6准2不准(命中75%) + 去年2条(应被年份过滤掉)
+        # 断言: 全年聚合/12月数组/命中率/关键词/入口/长图函数存在且零报错。
+        jy_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        jy_pg = jy_ctx.new_page()
+        jy_errs = []
+        jy_pg.on('pageerror', lambda e: jy_errs.append(str(e)))
+        jy_pg.goto(f'http://localhost:{PORT}/index.html?v=jy'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        jy_pg.wait_for_timeout(1500)
+        jy = jy_pg.evaluate("""() => {
+          const y = new Date().getFullYear();
+          const tsIn = m => new Date(y, m, 15).getTime();
+          const hist = [
+            {id:'j1', ts:tsIn(0), type:'tarot', accuracy:'hit'},
+            {id:'j2', ts:tsIn(0), type:'tarot', accuracy:'hit'},
+            {id:'j3', ts:tsIn(1), type:'bazi', accuracy:'hit'},
+            {id:'j4', ts:tsIn(2), type:'qimen', accuracy:'hit'},
+            {id:'j5', ts:tsIn(2), type:'tarot', accuracy:'hit'},
+            {id:'j6', ts:tsIn(3), type:'tarot', accuracy:'hit'},
+            {id:'j7', ts:tsIn(3), type:'bazi', accuracy:'miss'},
+            {id:'j8', ts:tsIn(4), type:'qimen', accuracy:'miss'},
+            {id:'old1', ts:new Date(y-1,5,15).getTime(), type:'tarot', accuracy:'hit'},
+            {id:'old2', ts:new Date(y-1,6,15).getTime(), type:'tarot', accuracy:'miss'}
+          ];
+          localStorage.setItem('zhiming_v2_history', JSON.stringify(hist));
+          if(typeof window.analyzeJudgmentYear!=='function') return {err:'fn missing'};
+          const a = window.analyzeJudgmentYear();
+          let html=''; try{ html = window.renderMyPatternsHTML ? window.renderMyPatternsHTML() : ''; }catch(e){ html='H_ERR:'+e.message; }
+          return {a, html, hasPoster: typeof window.showJudgmentYearPoster==='function'};
+        }""")
+        if jy.get('err'):
+            check('T15 判断年报函数存在', False, jy['err'])
+        else:
+            a = jy['a']; html = jy.get('html','')
+            ok = (a['ok'] and len(a['months'])==12 and a['total']==8 and a['hit']==6
+                  and a['miss']==2 and a['rate']==75 and a['topType'] and a['topType']['name']=='塔罗'
+                  and len(a['keyword'])>0 and 'judgmentYearSection' in html
+                  and 'H_ERR' not in html and jy.get('hasPoster'))
+            check('T15 判断年报全年聚合+入口+长图函数', ok,
+                  'total=%d hit=%d miss=%d rate=%d%% topType=%s keyword=%s entry=%s poster=%s' % (
+                    a['total'],a['hit'],a['miss'],a['rate'],
+                    (a['topType'] or {}).get('name'),a['keyword'],
+                    'judgmentYearSection' in html, jy.get('hasPoster')))
+        check('T15 判断年报零报错', len(jy_errs)==0, ' || '.join(jy_errs[:2]))
+        jy_ctx.close()
         errs2=[e for e in errs if not e.startswith('MARK')]
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
