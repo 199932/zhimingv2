@@ -17,6 +17,7 @@
      T8c 切页零报错（合并无副作用）
      T8d 有档案用户也能看到盖印册（v2.167.1 修复：挂载兼容 g-p-today）
   T9 SW 缓存失效覆盖模块改动 —— CACHE 名必须含所有模块 hash，纯 mod 更新也能换缓存（v2.167.2 修复）
+  T10 localStorage 防护层 —— 配额超限不抛异常+内存降级可读回+计数生效，正常读写语义不变（v2.167.3）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -283,6 +284,51 @@ try:
               'profile=%s mounted=%s visible=%s inToday=%s err=%s' % (
                 prof['hasProfile'], prof['sealMounted'], prof['sealVisible'], prof['boxInToday'], (prof_errs[:1] or 'none')))
         prof_ctx.close()
+        # ---------- T10: localStorage 非侵入式防护层（v2.167.3） ----------
+        # 独立 context：在页面脚本前 mock 原生 setItem 对特定 key 抛 QuotaExceededError，
+        # 验证防护层包裹后「不抛异常 + 内存降级可读回 + 计数生效」，且不改变正常读写语义。
+        t10_ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        t10_ctx.add_init_script("""(function(){
+          var _o=Storage.prototype.setItem;
+          Storage.prototype.setItem=function(k,v){
+            if(k==='__T10_QUOTA__'){var e=new Error('mock quota');e.name='QuotaExceededError';throw e;}
+            return _o.call(this,k,v);
+          };
+        })();""")
+        t10_pg = t10_ctx.new_page()
+        t10_errs=[]
+        t10_pg.on('pageerror', lambda e: t10_errs.append(str(e)))
+        t10_pg.goto('http://localhost:8899/index.html?v=t10'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        t10_pg.wait_for_timeout(1200)
+        guard = t10_pg.evaluate("""() => {
+          const g=window.__storeGuard||{};
+          const out={on:g.on===true,hasCounters:typeof g.reads==='number'&&typeof g.writes==='number'};
+          try{
+            localStorage.setItem('__T10_NORMAL__','ok123');
+            out.normalWrite=localStorage.getItem('__T10_NORMAL__')==='ok123';
+            localStorage.removeItem('__T10_NORMAL__');
+            out.normalRemove=localStorage.getItem('__T10_NORMAL__')===null;
+          }catch(e){out.normalErr=String(e);}
+          const bq=g.quotaHits||0;
+          try{localStorage.setItem('__T10_QUOTA__','fallbackVal');out.quotaNoThrow=true;}
+          catch(e){out.quotaNoThrow=false;out.quotaThrowMsg=String(e);}
+          out.quotaReadback=localStorage.getItem('__T10_QUOTA__')==='fallbackVal';
+          out.quotaHitInc=(window.__storeGuard.quotaHits||0)>bq;
+          out.deniedPos=(window.__storeGuard.denied||0)>0;
+          out.wrapWorks=(window.__storeGuard.writes||0)>0;
+          return out;
+        }""")
+        check('T10a 防护层激活且计数器就位', guard['on'] and guard['hasCounters'], json.dumps(guard,ensure_ascii=False)[:200])
+        check('T10b 正常读写语义不变（set/get/remove）',
+              guard.get('normalWrite') and guard.get('normalRemove'),
+              'w=%s r=%s err=%s' % (guard.get('normalWrite'),guard.get('normalRemove'),guard.get('normalErr')))
+        check('T10c 配额超限不抛异常+内存降级可读回',
+              guard.get('quotaNoThrow') and guard.get('quotaReadback') and guard.get('quotaHitInc'),
+              'noThrow=%s readback=%s hitInc=%s err=%s' % (guard.get('quotaNoThrow'),guard.get('quotaReadback'),guard.get('quotaHitInc'),guard.get('quotaThrowMsg')))
+        check('T10d 计数统计生效+零 pageerror',
+              guard.get('wrapWorks') and guard.get('deniedPos') and len(t10_errs)==0,
+              'wrap=%s denied=%s err=%s' % (guard.get('wrapWorks'),guard.get('deniedPos'),(t10_errs[:1] or 'none')))
+        t10_ctx.close()
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()
