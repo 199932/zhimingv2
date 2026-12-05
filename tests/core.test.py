@@ -15,6 +15,7 @@
      T8a 底部 7 导航图标均为内联 SVG（我方 v2.166.0）
      T8b 成长 tab 盖印册 lazy 挂载成功（对方并发 v2.167.0）
      T8c 切页零报错（合并无副作用）
+     T8d 有档案用户也能看到盖印册（v2.167.1 修复：挂载兼容 g-p-today）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -203,8 +204,7 @@ try:
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
         # 断言合并产物两边都在：7 个 SVG 图标 + 成长页盖印册挂载 + 零报错，
         # 防止将来某次合并/重建把一方覆盖掉。
-        # 注意: 盖印册 g-n-tools 容器只在「无档案」分支渲染（有档案分支结构不同），
-        # 故 T8 用独立无 profile 的 context，避免继承上面 pg 注入的档案导致容器缺失。
+        # 覆盖两种档案状态: 无档案容器=g-n-tools（T8b），有档案容器=g-p-today（T8d，v2.167.1 修复）。
         merge_ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
         merge_pg = merge_ctx.new_page()
         merge_errs = []
@@ -231,6 +231,30 @@ try:
               'mounted=%s content=%s' % (merge['sealMounted'], merge['sealHasContent']))
         check('T8c 合并后切页零报错', len(merge_errs)==0, ' || '.join(merge_errs[:2]))
         merge_ctx.close()
+        # T8d: 有档案用户也能看到盖印册（v2.167.1 用户真实反馈 bug 固化）
+        # 有档案分支 renderGrow 用 g-p-today/g-p-pan/g-p-tools 三子页，原 _sealMount 只找 g-n-tools → 静默 return。
+        prof_ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        prof_ctx.add_init_script("window.addEventListener('DOMContentLoaded',()=>{localStorage.setItem('zhiming_v2_active_profile','pa');localStorage.setItem('zhiming_v2_profiles', JSON.stringify([{id:'pa',emoji:'👨',name:'甲',gender:'男',year:1995,month:3,day:21,hour:14,minute:30,cityName:'北京',cityLng:116.407,note:''}]));});")
+        prof_pg = prof_ctx.new_page()
+        prof_errs = []
+        prof_pg.on('pageerror', lambda e: prof_errs.append(str(e)))
+        prof_pg.goto(f'http://localhost:{PORT}/index.html?v=sealprof' + str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        prof_pg.wait_for_timeout(1800)
+        prof = prof_pg.evaluate("""(async () => {
+          const p=window.getActiveProfile?window.getActiveProfile():null;
+          try{ window.switchTab('grow'); }catch(e){}
+          await new Promise(r=>setTimeout(r,1800));
+          const box=document.getElementById('sealBox');
+          const today=document.getElementById('g-p-today');
+          let visible=false;
+          if(box){ const r=box.getBoundingClientRect(); const cs=getComputedStyle(box); visible=cs.display!=='none'&&r.height>0&&(!today||getComputedStyle(today).display!=='none'); }
+          return {hasProfile:!!p, sealMounted:!!box, sealVisible:visible, boxInToday:!!(today&&box&&today.contains(box))};
+        })()""")
+        check('T8d 有档案用户也能看到盖印册（v2.167.1 修复）',
+              prof['hasProfile'] and prof['sealMounted'] and prof['sealVisible'] and prof['boxInToday'] and len(prof_errs)==0,
+              'profile=%s mounted=%s visible=%s inToday=%s err=%s' % (
+                prof['hasProfile'], prof['sealMounted'], prof['sealVisible'], prof['boxInToday'], (prof_errs[:1] or 'none')))
+        prof_ctx.close()
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()
