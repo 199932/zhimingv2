@@ -1650,7 +1650,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.170.1</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.171.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2730,7 +2730,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.170.1-20261206'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.171.0-20261207'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -6243,6 +6243,7 @@ const QC_CMDS = [
   {cmd:"分享卡主题", label:"切换分享卡 3 主题", sub:"中/吴/阿三主题", k:"🎨", run(){ try{ var cur = window.__shareCardTheme || 'cn'; var next = cur==='cn'?'wu':cur==='wu'?'al':'cn'; window.setShareCardTheme&&window.setShareCardTheme(next); window.showToastBottom&&window.showToastBottom('已切换分享卡主题：'+(next==='cn'?'中式青绿':next==='wu'?'吴式神秘紫':'阿拉伯赭石')); }catch(_){} }},
   {cmd:"规律洞察", label:"打开我的规律图谱", sub:"历史 → 规律按钮", k:"🧠", run(){ try{ window.showMyPatterns&&window.showMyPatterns(); }catch(_){} }},
   {cmd:"判断年报", label:"生成判断年报长图", sub:"占卜准确率×情绪睡眠×塔罗", k:"🧭", run(){ try{ window.showJudgmentYearPoster&&window.showJudgmentYearPoster(); }catch(_){} }},
+  {cmd:"年度一字", label:"生成年度一字长图", sub:"全年今日一字×亲笔书写", k:"✒️", run(){ try{ window.showYearWordPoster&&window.showYearWordPoster(); }catch(_){} }},
   {cmd:"趋势",   label:"查看占卜趋势图",  sub:"历史 → 趋势按钮", k:"📈", run(){ try{ window.renderTrendCharts&&window.renderTrendCharts(); }catch(_){} }},
   {cmd:"排行榜", label:"占卜复盘排行榜",  sub:"历史 → 排行按钮", k:"🏆", run(){ try{ window.showAccuracyDashboard&&window.showAccuracyDashboard(); }catch(_){} }},
   {cmd:"反馈",   label:"反馈问题（复制错误信息）", sub:"帮助", k:"💡", run(){ try{ window.copyErrInfo&&window.copyErrInfo(); window.showToastBottom&&window.showToastBottom('已复制设备信息，粘贴给开发者即可'); }catch(_){} }},
@@ -10331,6 +10332,161 @@ function _judgmentPosterFallback(poster){
   }catch(_){ _alert2('长图生成失败，请在桌面浏览器重试'); }
 }
 try{ window.showJudgmentYearPoster = showJudgmentYearPoster; }catch(_){}
+/* =========================================================
+ *  v2.171.0 · 年度一字
+ *  今日一字=确定性算法（日干支→五行→天种子取 INK_CHARS 字），可反推全年每日荐字；
+ *  叠加 zhiming_ink_v1 实际书写记录加权（写过的字×3），选出「这一年的字」。零新增录入。
+ * ========================================================= */
+const YEAR_WORD_MEAN={
+  '生':'生生不息——这一年你在扎根、往外长','舒':'舒展——慢慢松开紧绷，把自己摊开',
+  '萌':'萌芽——念头冒头了，别急着否定它','达':'通达——路走开了，拐点已经到了',
+  '直':'直率——不绕弯，反而走得更远','青':'青色——回来的都是生机',
+  '明':'明亮——看得清楚了，不用再猜','暖':'温暖——热度回来了，敢靠近人',
+  '照':'照亮——照见自己，也照见别人','心':'本心——回到心里那个答案',
+  '昭':'昭然——藏不住了，该摊开来说','炎':'热烈——烧得旺，别烧过了头',
+  '安':'安稳——落地了，不再飘着','稳':'稳当——一步一个脚印',
+  '厚':'厚实——攒下的都在底下托着你','信':'信任——信自己，也信值得的人',
+  '容':'包容——装得下，才走得远','坦':'坦荡——心里没鬼，脚下就平',
+  '清':'清明——浊的都沉下去了','断':'果决——该断的终于断了',
+  '收':'收成——该收的收进来','白':'空白——留白不是浪费',
+  '毅':'坚毅——咬住不放的那股劲','静':'安静——静下来才听得见',
+  '润':'滋润——慢慢渗透的力气','智':'智慧——想通了，就不纠结了',
+  '流':'流动——别停在原地','墨':'墨迹——写下过的都留着',
+  '藏':'收藏——收着，等对的时机','涵':'涵养——肚子里有东西'
+};
+const YEAR_WX_THEME={'木':'生长','火':'明朗','土':'安稳','金':'清明','水':'流动'};
+function analyzeYearWord(year){
+  const y = year || new Date().getFullYear();
+  const out={year:y, ok:false, char:'', wx:'', theme:'', meaning:'', days:0, distinct:0,
+             written:0, writtenDays:0, charCount:{}, wxDist:[], topChars:[], monthly:[], keyword:'', line:''};
+  try{
+    const WX=['木','木','火','火','土','土','金','金','水','水'];
+    const today=new Date();
+    const last=(y===today.getFullYear())?today:new Date(y,11,31,23,59,59);
+    const charCount={}, wxCount={}, monthly=[];
+    for(let m=0;m<12;m++){
+      const monthCount={};
+      const dim=new Date(y,m+1,0).getDate();
+      for(let dd=1;dd<=dim;dd++){
+        const dt=new Date(y,m,dd);
+        if(dt>last) break;
+        let idx=0;
+        try{ idx=dayGanZhiIdxFromDate(y,m+1,dd,12)||0; }catch(_){ idx=(y*372+m*31+dd)%10; }
+        const wx=WX[idx%10];
+        const grp=INK_CHARS[wx]||['安'];
+        const seed=Math.floor(dt.getTime()/86400000);
+        const ch=grp[((seed%grp.length)+grp.length)%grp.length];
+        charCount[ch]=(charCount[ch]||0)+1;
+        wxCount[wx]=(wxCount[wx]||0)+1;
+        monthCount[ch]=(monthCount[ch]||0)+1;
+        out.days++;
+      }
+      const tm=Object.keys(monthCount).sort((a,b)=>monthCount[b]-monthCount[a])[0];
+      monthly.push({m:m+1, ch:tm||'', count:tm?monthCount[tm]:0});
+    }
+    // 实际书写加权：写过的字权重 ×3（这一年真正投入过的字更能代表你）
+    let inks=[]; try{ inks=JSON.parse(localStorage.getItem('zhiming_ink_v1')||'[]'); }catch(_){ inks=[]; }
+    const writtenCount={}; let totalWritten=0;
+    inks.forEach(k=>{
+      if(!k||!k.d||String(k.d).indexOf(String(y))!==0) return;
+      out.writtenDays++;
+      if(k.c){ writtenCount[k.c]=(writtenCount[k.c]||0)+1; totalWritten++; }
+    });
+    const weight={};
+    Object.keys(charCount).forEach(c=>{ weight[c]=charCount[c]+(writtenCount[c]||0)*3; });
+    Object.keys(writtenCount).forEach(c=>{ if(!(c in weight)) weight[c]=writtenCount[c]*3; });
+    const byWeight=Object.keys(weight).sort((a,b)=>weight[b]-weight[a]);
+    out.char=byWeight[0]||'安';
+    out.written=writtenCount[out.char]||0;
+    for(const w in INK_CHARS){ if(INK_CHARS[w].indexOf(out.char)>=0){ out.wx=w; break; } }
+    out.theme=YEAR_WX_THEME[out.wx]||'如常';
+    out.meaning=YEAR_WORD_MEAN[out.char]||('「'+out.char+'」——这一年的注脚');
+    out.distinct=Object.keys(charCount).length;
+    out.wxDist=Object.keys(wxCount).map(w=>({wx:w,count:wxCount[w],pct:Math.round(wxCount[w]*100/Math.max(1,out.days))})).sort((a,b)=>b.count-a.count);
+    out.topChars=Object.keys(charCount).sort((a,b)=>charCount[b]-charCount[a]).slice(0,5).map(c=>({ch:c,count:charCount[c],written:writtenCount[c]||0}));
+    out.monthly=monthly;
+    out.keyword=out.written>0 ? ('你真正写下的，是「'+out.char+'」') : ('这一年，「'+out.char+'」陪你最多');
+    out.line='全年 '+out.days+' 天里，「'+out.char+'」出现 '+(charCount[out.char]||0)+' 次'
+      +(out.written>0?'，你亲手写过 '+out.written+' 次':'')
+      +'；这一年的底色是「'+out.wx+'」，主题——'+out.theme+'。'
+      +(totalWritten===0?' 字迹年轮还空着，动笔写几次，明年这页会更像你。':'');
+    out.ok=out.days>0;
+  }catch(_e){ out.ok=false; }
+  return out;
+}
+try{ window.analyzeYearWord = analyzeYearWord; }catch(_){}
+function showYearWordPoster(){
+  try{
+    const a=analyzeYearWord();
+    if(!a.ok){ try{ window.showToast&&window.showToast('还没到能生成年度一字的日子','info',1800); }catch(_){ _alert2('暂无数据'); } return; }
+    const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const WX_C={'木':'#5E8B4F','火':'#D65637','土':'#B8913E','金':'#8593A3','水':'#4E6E8E'};
+    const col=WX_C[a.wx]||'#8B6F47';
+    const maxWx=Math.max(1,...a.wxDist.map(x=>x.count));
+    const wxBars=a.wxDist.map(x=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;">
+      <div style="width:16px;font-size:12px;color:${WX_C[x.wx]||'#666'};font-weight:700;">${x.wx}</div>
+      <div style="flex:1;background:#EFE9DC;border-radius:99px;height:8px;overflow:hidden;"><div style="width:${(x.count/maxWx*100).toFixed(1)}%;height:100%;background:${WX_C[x.wx]||'#999'};border-radius:99px;"></div></div>
+      <div style="width:34px;text-align:right;font-size:10px;color:#8A8378;">${x.pct}%</div></div>`).join('');
+    const mCells=a.monthly.map(x=>`<div style="flex:1;text-align:center;background:#fff;border:1px solid #ECE6DA;border-radius:8px;padding:5px 0;">
+      <div style="font-size:9px;color:#A39C8F;">${x.m}月</div><div style="font-size:15px;font-weight:700;color:#3A342B;">${esc(x.ch||'—')}</div></div>`).join('');
+    const stat=(k,v)=>`<div style="flex:1;background:#fff;border-radius:12px;padding:11px 6px;text-align:center;border:1px solid #ECE6DA;"><div style="font-size:19px;font-weight:800;color:#3A342B;">${v}</div><div style="font-size:10px;color:#8A8378;margin-top:3px;">${k}</div></div>`;
+    const poster=`<div style="font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;width:640px;background:#FBF8F2;padding:24px;box-sizing:border-box;color:#1F1A14;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:13px;color:#8A8378;letter-spacing:2px;">◆ 知命 · 年度一字</div>
+        <div style="font-size:11px;background:#EFE9DC;border-radius:99px;padding:4px 11px;color:#6B655B;">仅存本机</div>
+      </div>
+      <div style="font-size:30px;font-weight:900;margin:12px 0 4px;color:#2E2A22;">${a.year} · 你的年度一字</div>
+      <div style="text-align:center;margin:14px 0 8px;">
+        <div style="width:150px;height:150px;margin:0 auto;border-radius:50%;background:${col}14;border:2px solid ${col}55;display:flex;align-items:center;justify-content:center;">
+          <span style="font-family:'Kaiti SC','STKaiti',KaiTi,serif;font-size:96px;color:${col};line-height:1;">${esc(a.char)}</span>
+        </div>
+        <div style="font-size:12px;color:${col};font-weight:700;margin-top:8px;">${esc(a.wx)} · ${esc(a.theme)}</div>
+      </div>
+      <div style="text-align:center;font-size:14px;color:#8B6F47;font-weight:700;margin-bottom:14px;">${esc(a.keyword)}</div>
+      <div style="font-size:13px;line-height:1.8;color:#4A443A;background:#F3EEE2;border-radius:12px;padding:11px 14px;">◈ ${esc(a.meaning)}</div>
+      <div style="display:flex;gap:9px;margin:14px 0;">
+        ${stat('走过天数',a.days)}${stat('不同的字',a.distinct)}${stat('亲笔写过',a.written+'次')}${stat('年度五行',a.wx)}
+      </div>
+      <div style="background:#fff;border:1px solid #ECE6DA;border-radius:14px;padding:12px 14px;">
+        <div style="font-size:11px;color:#8A8378;margin-bottom:8px;">全年的五行底色</div>${wxBars}
+      </div>
+      <div style="margin-top:12px;">
+        <div style="font-size:11px;color:#8A8378;margin-bottom:6px;">每个月的代表字</div>
+        <div style="display:flex;gap:4px;">${mCells}</div>
+      </div>
+      <div style="font-size:12px;line-height:1.7;color:#6B655B;background:#F3EEE2;border-radius:12px;padding:10px 14px;margin-top:12px;">${esc(a.line)}</div>
+      <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:11px;color:#A39C8F;">
+        <div>数据来自你的今日一字与字迹年轮 · 仅存于本机</div>
+        <div>知命V2 · ${new Date().getFullYear()}.${new Date().getMonth()+1}.${new Date().getDate()} 生成</div>
+      </div>
+    </div>`;
+    const W2=680,H2=950;
+    const svgStr=`<svg xmlns="http://www.w3.org/2000/svg" width="${W2}" height="${H2}"><foreignObject width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml" style="margin:0;">${poster}</body></foreignObject></svg>`;
+    const url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svgStr);
+    const img=new Image();
+    img.onload=function(){
+      const canvas=document.createElement('canvas'), scale=2;
+      canvas.width=W2*scale; canvas.height=H2*scale;
+      const ctx=canvas.getContext('2d'); ctx.scale(scale,scale); ctx.drawImage(img,0,0,W2,H2);
+      try{
+        const link=document.createElement('a');
+        link.download=`知命_年度一字_${a.year}.png`; link.href=canvas.toDataURL('image/png');
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        try{ window.showToast&&window.showToast('🖼 年度一字长图已生成','success'); }catch(_){}
+      }catch(e){ _yearWordFallback(poster); }
+    };
+    img.onerror=function(){ _yearWordFallback(poster); };
+    img.src=url;
+  }catch(e){ try{ window.showToast&&window.showToast('生成失败：'+e.message,'warn'); }catch(_){ _alert2('生成失败：'+e.message); } }
+}
+function _yearWordFallback(poster){
+  try{
+    const win=window.open('','_blank');
+    if(win){ win.document.write('<div style="padding:20px;"><h3>年度一字预览（右键图片另存）：</h3><div style="width:640px;margin:0 auto;">'+poster+'</div></div>'); win.document.close(); }
+    else _alert2('长图生成失败，请在桌面浏览器重试');
+  }catch(_){ _alert2('长图生成失败，请在桌面浏览器重试'); }
+}
+try{ window.showYearWordPoster = showYearWordPoster; }catch(_){}
 function showMyPatterns(){
   const list = document.getElementById("histList");
   const filter = document.getElementById("histFilter");
@@ -10465,6 +10621,12 @@ function renderMyPatternsHTML(){
     <div class="pat-section-t">🧭 判断年报</div>
     <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">把这一年的占卜标记，揉成一张可分享的长图——命中率曲线、最常问的事、陪你最多的塔罗、什么状态下判断更准。</div>
     <button class="btn-primary" style="width:100%;" onclick="window.showJudgmentYearPoster&&window.showJudgmentYearPoster()">🖼 生成《${new Date().getFullYear()} 判断年报》长图</button>
+  </div>`;
+  // v2.171.0 · 年度一字（今日一字确定性算法反推全年 + 字迹年轮实际书写加权，零新增录入）
+  html += `<div class="pat-section" id="yearWordSection">
+    <div class="pat-section-t">✒️ 年度一字</div>
+    <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">从这一年的「今日一字」里，选出属于你的那一个字——你亲笔写过的字权重更高。一张可分享的长图，给这一年落个注脚。</div>
+    <button class="btn-primary" style="width:100%;" onclick="window.showYearWordPoster&&window.showYearWordPoster()">🖼 生成《${new Date().getFullYear()} 年度一字》长图</button>
   </div>`;
   const copyText = generatePatternTextReport(p);
   html += `<div class="pat-copy-bar">

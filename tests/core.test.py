@@ -23,6 +23,7 @@
   T13 我的私人黄历 —— 35格日历热力图 + 状态宜忌分组 + 渲染结构（v2.169.0）
   T14 异常报告诊断准确性 —— 版本号自动派生+探针日志分类+噪声过滤+无害按钮不误报（v2.169.1）
   T15 判断年报 —— 全年占卜聚合/命中率/年度关键词/入口与长图函数（v2.170.0）
+  T16 年度一字 —— 全年今日一字反推/亲笔书写加权/五行分布/入口与长图函数（v2.171.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -399,6 +400,42 @@ try:
                     'judgmentYearSection' in html, jy.get('hasPoster')))
         check('T15 判断年报零报错', len(jy_errs)==0, ' || '.join(jy_errs[:2]))
         jy_ctx.close()
+        # ---------- T16: 年度一字（v2.171.0 新功能） ----------
+        # 独立 context 注入今年 30 条手写字(全为「安」,属土) → 亲笔加权×3 应压过算法频次,年度字=安。
+        # 断言: 全年反推/加权选中/12月数组/五行5项/入口/长图函数存在且零报错。
+        yw_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        yw_pg = yw_ctx.new_page()
+        yw_errs = []
+        yw_pg.on('pageerror', lambda e: yw_errs.append(str(e)))
+        yw_pg.goto(f'http://localhost:{PORT}/index.html?v=yw'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        yw_pg.wait_for_timeout(1500)
+        yw = yw_pg.evaluate("""() => {
+          if(typeof window.analyzeYearWord!=='function') return {err:'fn missing'};
+          const y = new Date().getFullYear();
+          const inks = [];
+          for(let i=0;i<30;i++){
+            const m = Math.floor(i/3), d = (i%3)*8+1;
+            inks.push({d:y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'), w:'土', c:'安', t:'data:image/png;base64,'});
+          }
+          localStorage.setItem('zhiming_ink_v1', JSON.stringify(inks));
+          const a = window.analyzeYearWord();
+          let html=''; try{ html = window.renderMyPatternsHTML ? window.renderMyPatternsHTML() : ''; }catch(e){ html='H_ERR:'+e.message; }
+          return {a, html, hasPoster: typeof window.showYearWordPoster==='function'};
+        }""")
+        if yw.get('err'):
+            check('T16 年度一字函数存在', False, yw['err'])
+        else:
+            a = yw['a']; html = yw.get('html','')
+            ok = (a['ok'] and a['days']>0 and a['char']=='安' and a['wx']=='土'
+                  and a['written']==30 and len(a['monthly'])==12 and len(a['wxDist'])==5
+                  and len(a['topChars'])==5 and len(a['keyword'])>0 and len(a['meaning'])>0
+                  and 'yearWordSection' in html and 'H_ERR' not in html and yw.get('hasPoster'))
+            check('T16 年度一字反推+亲笔加权+入口+长图函数', ok,
+                  'days=%d char=%s wx=%s written=%d months=%d wxDist=%d topChars=%d keyword=%s entry=%s poster=%s' % (
+                    a['days'],a['char'],a['wx'],a['written'],len(a['monthly']),len(a['wxDist']),len(a['topChars']),
+                    a['keyword'],'yearWordSection' in html, yw.get('hasPoster')))
+        check('T16 年度一字零报错', len(yw_errs)==0, ' || '.join(yw_errs[:2]))
+        yw_ctx.close()
         errs2=[e for e in errs if not e.startswith('MARK')]
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
