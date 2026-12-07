@@ -1650,7 +1650,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.172.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.173.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2730,7 +2730,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.172.0-20261207'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.173.0-20261207'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -6245,6 +6245,8 @@ const QC_CMDS = [
   {cmd:"判断年报", label:"生成判断年报长图", sub:"占卜准确率×情绪睡眠×塔罗", k:"🧭", run(){ try{ window.showJudgmentYearPoster&&window.showJudgmentYearPoster(); }catch(_){} }},
   {cmd:"年度一字", label:"生成年度一字长图", sub:"全年今日一字×亲笔书写", k:"✒️", run(){ try{ window.showYearWordPoster&&window.showYearWordPoster(); }catch(_){} }},
   {cmd:"命理全档案", label:"生成命理全档案长图", sub:"八字塔罗周易灵数一页看全", k:"🪪", run(){ try{ window.showDestinyArchivePoster&&window.showDestinyArchivePoster(); }catch(_){} }},
+  {cmd:"陪伴天数", label:"生成陪伴天数长图", sub:"从第一次记录到今天", k:"💛", run(){ try{ window.showCompanionPoster&&window.showCompanionPoster(); }catch(_){} }},
+  {cmd:"那一天", label:"拆开过去某一天的记录", sub:"随机时间胶囊", k:"🕰", run(){ try{ window.showDayArchaeology&&window.showDayArchaeology(); }catch(_){} }},
   {cmd:"趋势",   label:"查看占卜趋势图",  sub:"历史 → 趋势按钮", k:"📈", run(){ try{ window.renderTrendCharts&&window.renderTrendCharts(); }catch(_){} }},
   {cmd:"排行榜", label:"占卜复盘排行榜",  sub:"历史 → 排行按钮", k:"🏆", run(){ try{ window.showAccuracyDashboard&&window.showAccuracyDashboard(); }catch(_){} }},
   {cmd:"反馈",   label:"反馈问题（复制错误信息）", sub:"帮助", k:"💡", run(){ try{ window.copyErrInfo&&window.copyErrInfo(); window.showToastBottom&&window.showToastBottom('已复制设备信息，粘贴给开发者即可'); }catch(_){} }},
@@ -10617,6 +10619,182 @@ function _destinyPosterFallback(poster){
   }catch(_){ _alert2('长图生成失败，请在桌面浏览器重试'); }
 }
 try{ window.showDestinyArchivePoster = showDestinyArchivePoster; }catch(_){}
+
+/* =========================================================
+ *  v2.173.0 · 陪伴天数（从 history.ts / diary.date 推算首次使用，零新增录入）
+ * ========================================================= */
+function analyzeCompanion(){
+  const out={ok:false, first:'', days:0, activeDays:0, total:0, longest:0, last:'', generated:''};
+  try{
+    let hist=[]; try{ hist=(typeof getHistory==='function')?getHistory():[]; }catch(_){}
+    let diary=[]; try{ diary=JSON.parse(localStorage.getItem('zhiming_v2_diary')||'[]'); }catch(_){}
+    const dateOf=ts=>{ try{ const d=new Date(ts); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }catch(_){ return ''; } };
+    const active={};
+    hist.forEach(h=>{ if(!h) return; out.total++; const d=h.ts?dateOf(h.ts):(h.input&&h.input.date)||''; if(d) active[d]=1; });
+    diary.forEach(e=>{ if(e&&e.date) active[e.date]=1; });
+    const dates=Object.keys(active).sort();
+    if(!dates.length){ return out; }
+    out.first=dates[0]; out.last=dates[dates.length-1]; out.activeDays=dates.length;
+    // 陪伴天数：从首次记录到今天（含今天）
+    const f=new Date(out.first+'T00:00:00'), today=new Date(); today.setHours(0,0,0,0);
+    out.days=Math.max(1, Math.round((today-f)/86400000)+1);
+    // 最长连续活跃
+    let cur=0, prev=null, max=0;
+    dates.forEach(d=>{
+      const t=new Date(d+'T00:00:00').getTime();
+      if(prev!==null && t-prev<=86400000+1000) cur++; else cur=1;
+      if(cur>max) max=cur; prev=t;
+    });
+    out.longest=max;
+    out.generated=dateOf(Date.now());
+    out.ok=true;
+  }catch(_){}
+  return out;
+}
+function showCompanionPoster(){
+  try{
+    const a=analyzeCompanion();
+    if(!a.ok){ try{ window.showToast&&window.showToast('还没有记录，先算一次或记一篇日记吧','info',1800); }catch(_){ _alert2('暂无记录'); } return; }
+    const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const stat=(k,v)=>`<div style="flex:1;background:#fff;border-radius:12px;padding:12px 6px;text-align:center;border:1px solid #ECE6DA;"><div style="font-size:22px;font-weight:800;color:#3A342B;">${v}</div><div style="font-size:10px;color:#8A8378;margin-top:3px;">${k}</div></div>`;
+    // 里程碑文案（软性留存，不做中断惩罚）
+    let mile='';
+    if(a.days>=365) mile='一整年，你都在这里留下过痕迹。';
+    else if(a.days>=100) mile='上百天了——你把知命活成了一种习惯。';
+    else if(a.days>=30) mile='一个月，从好奇到默契。';
+    else if(a.days>=7) mile='第一周，我们算是认识了。';
+    else mile='故事才刚开始，往后的日子慢慢写。';
+    const poster=`<div style="font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;width:640px;background:#FBF8F2;padding:26px 24px;box-sizing:border-box;color:#1F1A14;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:13px;color:#8A8378;letter-spacing:2px;">◆ 知命 · 陪伴天数</div>
+        <div style="font-size:11px;background:#EFE9DC;border-radius:99px;padding:4px 11px;color:#6B655B;">仅存本机</div>
+      </div>
+      <div style="text-align:center;padding:22px 0 16px;">
+        <div style="font-size:13px;color:#8A8378;letter-spacing:3px;">我们已经一起走过</div>
+        <div style="font-size:74px;font-weight:900;color:#8B6F47;line-height:1.1;margin:6px 0;">${a.days}</div>
+        <div style="font-size:15px;color:#3A342B;font-weight:700;">天</div>
+      </div>
+      <div style="background:#fff;border:1px solid #ECE6DA;border-radius:14px;padding:13px 15px;margin-bottom:14px;text-align:center;font-size:13px;color:#6B655B;line-height:1.6;">${esc(mile)}</div>
+      <div style="display:flex;gap:9px;margin-bottom:12px;">${stat('活跃天数',a.activeDays)}${stat('存档次数',a.total)}${stat('最长连续',a.longest+'天')}</div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#8A8378;padding:0 2px;margin-bottom:4px;"><span>初次相遇</span><span>${esc(a.first)}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#8A8378;padding:0 2px;"><span>最近一次</span><span>${esc(a.last)}</span></div>
+      <div style="display:flex;justify-content:space-between;margin-top:18px;font-size:11px;color:#A39C8F;">
+        <div>数据来自你的本地存档 · 仅存于本机</div>
+        <div>知命V2 · ${esc(a.generated)} 生成</div>
+      </div>
+    </div>`;
+    const W=680,H=650;
+    const svgStr=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml" style="margin:0;">${poster}</body></foreignObject></svg>`;
+    const url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svgStr);
+    const img=new Image();
+    img.onload=function(){
+      const canvas=document.createElement('canvas'), scale=2;
+      canvas.width=W*scale; canvas.height=H*scale;
+      const ctx=canvas.getContext('2d'); ctx.scale(scale,scale); ctx.drawImage(img,0,0,W,H);
+      try{
+        const link=document.createElement('a');
+        link.download=`知命_陪伴天数_${new Date().getFullYear()}.png`; link.href=canvas.toDataURL('image/png');
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        try{ window.showToast&&window.showToast('🖼 陪伴天数长图已生成','success'); }catch(_){}
+      }catch(e){ _companionFallback(poster); }
+    };
+    img.onerror=function(){ _companionFallback(poster); };
+    img.src=url;
+  }catch(e){ try{ window.showToast&&window.showToast('生成失败：'+e.message,'warn'); }catch(_){ _alert2('生成失败：'+e.message); } }
+}
+function _companionFallback(poster){
+  try{ const win=window.open('','_blank');
+    if(win){ win.document.write('<div style="padding:20px;"><h3>陪伴天数预览（右键图片另存）：</h3><div style="width:640px;margin:0 auto;">'+poster+'</div></div>'); win.document.close(); }
+    else _alert2('长图生成失败，请在桌面浏览器重试');
+  }catch(_){ _alert2('长图生成失败，请在桌面浏览器重试'); }
+}
+try{ window.analyzeCompanion = analyzeCompanion; }catch(_){}
+try{ window.showCompanionPoster = showCompanionPoster; }catch(_){}
+
+/* =========================================================
+ *  v2.173.0 · 那一天数据考古（随机挖出过去某天的全部记录，零新增录入）
+ * ========================================================= */
+function analyzeDayArchaeology(seed){
+  const out={ok:false, date:'', items:[], mood:'', bed:'', note:'', word:'', checkin:false, generated:''};
+  try{
+    let hist=[]; try{ hist=(typeof getHistory==='function')?getHistory():[]; }catch(_){}
+    let diary=[]; try{ diary=JSON.parse(localStorage.getItem('zhiming_v2_diary')||'[]'); }catch(_){}
+    let inks=[]; try{ inks=JSON.parse(localStorage.getItem('zhiming_ink_v1')||'[]'); }catch(_){}
+    let ck={}; try{ ck=JSON.parse(localStorage.getItem('zhiming_grow_ck_v1')||'{}'); }catch(_){}
+    const dateOf=ts=>{ try{ const d=new Date(ts); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }catch(_){ return ''; } };
+    const byDate={};
+    hist.forEach(h=>{ if(!h) return; const d=h.ts?dateOf(h.ts):(h.input&&h.input.date)||''; if(!d) return; (byDate[d]=byDate[d]||[]).push(h); });
+    diary.forEach(e=>{ if(e&&e.date){ (byDate[e.date]=byDate[e.date]||[]); } });
+    inks.forEach(e=>{ if(e&&e.d){ (byDate[e.d]=byDate[e.d]||[]); } });
+    Object.keys(ck).forEach(d=>{ if(/^\d{4}-\d{2}-\d{2}$/.test(d)){ (byDate[d]=byDate[d]||[]); } });
+    const dates=Object.keys(byDate).sort();
+    if(!dates.length) return out;
+    // seed 决定翻到哪天；不传则随机
+    let idx;
+    if(typeof seed==='number' && isFinite(seed)) idx=((seed%dates.length)+dates.length)%dates.length;
+    else if(typeof seed==='string' && dates.indexOf(seed)>=0) idx=dates.indexOf(seed);
+    else idx=Math.floor(Math.random()*dates.length);
+    const d=dates[idx]; out.date=d;
+    // 当天占卜
+    (byDate[d]||[]).forEach(h=>{
+      if(h && h.ts) out.items.push({type:h.type, label:(typeof TYPE_LABEL!=='undefined'&&TYPE_LABEL[h.type])||h.type, note:h.note||''});
+    });
+    // 当天日记
+    const de=diary.filter(e=>e&&e.date===d)[0];
+    if(de){ out.mood=de.mood?String(de.mood):''; out.bed=de.bed||''; out.note=de.note||''; }
+    // 当天手写字
+    const ie=inks.filter(e=>e&&e.d===d)[0];
+    if(ie&&ie.c) out.word=ie.c;
+    out.checkin=!!ck[d];
+    out.generated=dateOf(Date.now());
+    out.ok=true;
+  }catch(_){}
+  return out;
+}
+function showDayArchaeology(seed){
+  const a=analyzeDayArchaeology(seed);
+  if(!a.ok){ try{ window.showToast&&window.showToast('还没有可考古的记录，先去算一卦或记篇日记','info',1800); }catch(_){ _alert2('暂无记录'); } return; }
+  const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const MOOD={1:'😄 开心',2:'🙂 不错',3:'😐 平静',4:'😕 低落',5:'😣 糟糕'};
+  const moodText=a.mood?(MOOD[a.mood]||('心情 '+a.mood)):'未记录心情';
+  const itemsHtml=a.items.length
+    ? a.items.map(it=>`<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed rgba(139,111,71,.18);font-size:13px;"><span style="color:#3A342B;">${esc(it.label)}</span><span style="color:#8A8378;font-size:11px;">${esc(it.note||'已存档')}</span></div>`).join('')
+    : '<div style="font-size:12px;color:#A39C8F;padding:8px 0;">那天没有占卜记录</div>';
+  const html=`<div style="font-family:-apple-system,'PingFang SC',sans-serif;font-size:13px;color:#3A342B;line-height:1.7;">
+    <div style="text-align:center;padding:6px 0 12px;">
+      <div style="font-size:12px;color:#8A8378;letter-spacing:2px;">时光胶囊 · 拆开那一天</div>
+      <div style="font-size:26px;font-weight:900;color:#8B6F47;margin-top:4px;">${esc(a.date)}</div>
+    </div>
+    <div style="background:#FBF8F2;border:1px solid #ECE6DA;border-radius:12px;padding:12px 14px;margin-bottom:10px;">
+      <div style="font-size:12px;color:#8A8378;margin-bottom:6px;">那天的你</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <span style="background:#fff;border-radius:99px;padding:4px 11px;font-size:12px;">${esc(moodText)}</span>
+        ${a.bed?`<span style="background:#fff;border-radius:99px;padding:4px 11px;font-size:12px;">😴 ${esc(a.bed)} 就寝</span>`:''}
+        ${a.word?`<span style="background:#fff;border-radius:99px;padding:4px 11px;font-size:12px;">✒️ 写了「${esc(a.word)}」</span>`:''}
+        ${a.checkin?'<span style="background:#fff;border-radius:99px;padding:4px 11px;font-size:12px;">🌱 有打卡</span>':''}
+      </div>
+      ${a.note?`<div style="background:#fff;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:12px;color:#6B655B;">${esc(a.note)}</div>`:''}
+    </div>
+    <div style="background:#FBF8F2;border:1px solid #ECE6DA;border-radius:12px;padding:12px 14px;">
+      <div style="font-size:12px;color:#8A8378;margin-bottom:4px;">那天算过的卦</div>
+      ${itemsHtml}
+    </div>
+    <button class="btn-primary" style="width:100%;margin-top:12px;" onclick="window.showDayArchaeology()">⟳ 再翻一天</button>
+  </div>`;
+  // 复用动态弹窗
+  let mask=document.getElementById('archaeologyModal');
+  if(!mask){
+    mask=document.createElement('div'); mask.className='modal-mask'; mask.id='archaeologyModal';
+    mask.onclick=function(ev){ if(ev.target===this) this.style.display='none'; };
+    mask.innerHTML='<div class="modal"><div class="modal-head"><h3>◷ 那一天</h3><button class="modal-close" onclick="document.getElementById(\'archaeologyModal\').style.display=\'none\'">✕</button></div><div class="modal-body" id="archaeologyBody"></div></div>';
+    document.body.appendChild(mask);
+  }
+  const body=document.getElementById('archaeologyBody'); if(body) body.innerHTML=html;
+  mask.style.display='flex';
+}
+try{ window.analyzeDayArchaeology = analyzeDayArchaeology; }catch(_){}
+try{ window.showDayArchaeology = showDayArchaeology; }catch(_){}
+
 function showMyPatterns(){
   const list = document.getElementById("histList");
   const filter = document.getElementById("histFilter");
@@ -10763,6 +10941,17 @@ function renderMyPatternsHTML(){
     <div class="pat-section-t">🪪 命理全档案</div>
     <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">一张纸看全自己——把你算过的八字、塔罗、周易、灵数……所有命理线索，聚成一张可分享的全档案长图。</div>
     <button class="btn-primary" style="width:100%;" onclick="window.showDestinyArchivePoster&&window.showDestinyArchivePoster()">🖼 生成《命理全档案》长图</button>
+  </div>`;
+  // v2.173.0 · 陪伴天数 + 那一天数据考古（纯读现有数据，零新增录入）
+  html += `<div class="pat-section" id="companionSection">
+    <div class="pat-section-t">💛 陪伴天数</div>
+    <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">从你第一次记录算起，我们已经一起走过多少天——一张可分享的长图，纪念这段默契。</div>
+    <button class="btn-primary" style="width:100%;" onclick="window.showCompanionPoster&&window.showCompanionPoster()">🖼 生成《陪伴天数》长图</button>
+  </div>`;
+  html += `<div class="pat-section" id="dayArchaeologySection">
+    <div class="pat-section-t">🕰 那一天</div>
+    <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">随机拆开过去的某一天——那天的卦、心情、睡眠、手写的字，像拆一颗时间胶囊。</div>
+    <button class="btn-primary" style="width:100%;" onclick="window.showDayArchaeology&&window.showDayArchaeology()">🎲 翻一天看看</button>
   </div>`;
   const copyText = generatePatternTextReport(p);
   html += `<div class="pat-copy-bar">

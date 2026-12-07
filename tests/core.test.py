@@ -25,6 +25,7 @@
   T15 判断年报 —— 全年占卜聚合/命中率/年度关键词/入口与长图函数（v2.170.0）
   T16 年度一字 —— 全年今日一字反推/亲笔书写加权/五行分布/入口与长图函数（v2.171.0）
   T17 命理全档案 —— 13类命理结果聚合/每类取最新/摘要提取/基础档案/入口与长图函数（v2.172.0）
+  T18 陪伴天数+那一天考古 —— 首次记录推算陪伴天数/最长连续 + 指定日聚合占卜心情手写字/入口与函数（v2.173.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -485,6 +486,67 @@ try:
                     'destinyArchiveSection' in html, da.get('hasPoster')))
         check('T17 命理全档案零报错', len(da_errs)==0, ' || '.join(da_errs[:2]))
         da_ctx.close()
+        # ---------- T18: 陪伴天数 + 那一天考古（v2.173.0 新功能） ----------
+        # 独立 context 注入固定相对日期的 history/diary/ink/checkin。
+        # 断言: 首次推算陪伴天数/活跃天数/最长连续 + 指定日聚合占卜/心情/手写字/打卡 + 入口/函数/零报错。
+        cp_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        cp_pg = cp_ctx.new_page()
+        cp_errs = []
+        cp_pg.on('pageerror', lambda e: cp_errs.append(str(e)))
+        cp_pg.goto(f'http://localhost:{PORT}/index.html?v=cp'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        cp_pg.wait_for_timeout(1500)
+        cp = cp_pg.evaluate("""() => {
+          if(typeof window.analyzeCompanion!=='function' || typeof window.analyzeDayArchaeology!=='function') return {err:'fn missing'};
+          const fmt=dt=>{const y=dt.getFullYear(),m=dt.getMonth()+1,d=dt.getDate();return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');};
+          const dayAgo=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-n);return d;};
+          const ds=n=>fmt(dayAgo(n)), ts=n=>dayAgo(n).getTime();
+          const hist=[
+            {id:'h1',ts:ts(9),type:'tarot',input:{},result:{},note:'九天前'},
+            {id:'h2',ts:ts(9),type:'bazi',input:{},result:{},note:'同日第二卦'},
+            {id:'h3',ts:ts(2),type:'zhouyi',input:{},result:{},note:'问事业'},
+            {id:'h4',ts:ts(1),type:'tarot',input:{},result:{},note:'问感情'},
+            {id:'h5',ts:ts(0),type:'cezi',input:{},result:{},note:'测字'}
+          ];
+          localStorage.setItem('zhiming_v2_history', JSON.stringify(hist));
+          localStorage.setItem('zhiming_v2_diary', JSON.stringify([
+            {date:ds(9),mood:2,note:'九天前日记'},
+            {date:ds(8),mood:3,note:'八天前'},
+            {date:ds(2),mood:2,bed:'23:30',note:'今天还不错'},
+            {date:ds(1),mood:1,note:'昨天很好'},
+            {date:ds(0),mood:3,note:'今天平静'}
+          ]));
+          localStorage.setItem('zhiming_ink_v1', JSON.stringify([
+            {d:ds(2),c:'安',t:'data:image/png;base64,'},
+            {d:ds(0),c:'静',t:'data:image/png;base64,'}
+          ]));
+          const ck={}; ck[ds(2)]={done:true};
+          localStorage.setItem('zhiming_grow_ck_v1', JSON.stringify(ck));
+          const c=window.analyzeCompanion();
+          const day=window.analyzeDayArchaeology(ds(2));
+          let html=''; try{ html=window.renderMyPatternsHTML?window.renderMyPatternsHTML():''; }catch(e){ html='H_ERR:'+e.message; }
+          return {c, day, html, expectFirst:ds(9), expectDay:ds(2),
+            hasCompanionPoster: typeof window.showCompanionPoster==='function',
+            hasArchFn: typeof window.showDayArchaeology==='function'};
+        }""")
+        if cp.get('err'):
+            check('T18 陪伴/考古函数存在', False, cp['err'])
+        else:
+            c=cp['c']; day=cp['day']; html=cp.get('html','')
+            ok=(c['ok'] and c['first']==cp['expectFirst'] and c['days']>=10
+                and c['activeDays']==5 and c['longest']==3 and c['total']==5
+                and day['ok'] and day['date']==cp['expectDay']
+                and any(x['type']=='zhouyi' for x in day['items'])
+                and day['mood']=='2' and day['bed']=='23:30' and day['word']=='安'
+                and day['checkin'] is True and '今天还不错' in day['note']
+                and 'companionSection' in html and 'dayArchaeologySection' in html
+                and 'H_ERR' not in html and cp.get('hasCompanionPoster') and cp.get('hasArchFn'))
+            check('T18 陪伴天数+那一天考古', ok,
+                  'first=%s days=%s active=%s longest=%s | day=%s items=%s mood=%s word=%s ck=%s | entry=%s/%s poster=%s arch=%s' % (
+                    c['first'],c['days'],c['activeDays'],c['longest'],day['date'],
+                    [x['type'] for x in day['items']],day['mood'],day['word'],day['checkin'],
+                    'companionSection' in html,'dayArchaeologySection' in html,cp.get('hasCompanionPoster'),cp.get('hasArchFn')))
+        check('T18 陪伴/考古零报错', len(cp_errs)==0, ' || '.join(cp_errs[:2]))
+        cp_ctx.close()
         errs2=[e for e in errs if not e.startswith('MARK')]
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
