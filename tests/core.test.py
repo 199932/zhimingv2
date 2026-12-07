@@ -26,6 +26,7 @@
   T16 年度一字 —— 全年今日一字反推/亲笔书写加权/五行分布/入口与长图函数（v2.171.0）
   T17 命理全档案 —— 13类命理结果聚合/每类取最新/摘要提取/基础档案/入口与长图函数（v2.172.0）
   T18 陪伴天数+那一天考古 —— 首次记录推算陪伴天数/最长连续 + 指定日聚合占卜心情手写字/入口与函数（v2.173.0）
+  T19 知命回应 —— 本地规则引擎8意图识别/数据源综合/零网络/入口与对话函数（v2.174.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -547,6 +548,53 @@ try:
                     'companionSection' in html,'dayArchaeologySection' in html,cp.get('hasCompanionPoster'),cp.get('hasArchFn')))
         check('T18 陪伴/考古零报错', len(cp_errs)==0, ' || '.join(cp_errs[:2]))
         cp_ctx.close()
+        # ---------- T19: 知命回应（v2.174.0 新功能） ----------
+        # 独立 context 注入 mock: 标记准/不准的 history + 今日日记 + 陪伴记录。
+        # 断言: 8 类意图正确识别、回答综合了真实数据、零网络请求、入口/对话函数存在、零报错。
+        zm_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        zm_pg = zm_ctx.new_page()
+        zm_errs = []
+        zm_pg.on('pageerror', lambda e: zm_errs.append(str(e)))
+        net_calls = []
+        zm_pg.on('request', lambda r: net_calls.append(r.url) if ('api' in r.url.lower() and 'localhost' not in r.url) else None)
+        zm_pg.goto(f'http://localhost:{PORT}/index.html?v=zm'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        zm_pg.wait_for_timeout(1500)
+        zm = zm_pg.evaluate("""() => {
+          if(typeof window.zhimingRespond!=='function') return {err:'fn missing'};
+          const now=Date.now(), day=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+          const hist=[];
+          for(let i=20;i>=0;i-=2) hist.push({id:'z'+i,ts:now-i*86400000,type:'tarot',accuracy:(i%4===0?'hit':'miss'),input:{},result:{},note:''});
+          localStorage.setItem('zhiming_v2_history', JSON.stringify(hist));
+          const today=day(0);
+          localStorage.setItem('zhiming_v2_diary', JSON.stringify([{date:today,mood:2,bed:'23:30',note:'今天不错'}]));
+          const Q=['我们认识多久了','我判断准不准','我今天怎么样','我最近心情如何','最近算的卦','下一个节气','这一年的字','你好'];
+          const rs=Q.map(q=>window.zhimingRespond(q));
+          let html=''; try{ html=window.renderMyPatternsHTML?window.renderMyPatternsHTML():''; }catch(e){ html='H_ERR:'+e.message; }
+          return {rs, html,
+            hasChat: typeof window.openZhiMingChat==='function',
+            hasSend: typeof window.sendZhiMingChat==='function'};
+        }""")
+        if zm.get('err'):
+            check('T19 知命回应函数存在', False, zm['err'])
+        else:
+            rs=zm['rs']; html=zm.get('html','')
+            intents=[r['intent'] for r in rs]
+            expect=['companion','judgment','today','mood','divination','jieqi','yearword','hello']
+            all_nonempty=all(r['text'] and len(r['text'])>4 for r in rs)
+            intent_ok=(intents==expect)
+            companion_has_days=any(c.isdigit() for c in (rs[0]['text']+''.join(rs[0]['tags'])))
+            judgment_has_data=('判断' in rs[1]['text'] or '准' in rs[1]['text']) and len(rs[1]['tags'])>0
+            ok=(intent_ok and all_nonempty and companion_has_days and judgment_has_data
+                and 'zhiMingChatSection' in html and 'H_ERR' not in html
+                and zm.get('hasChat') and zm.get('hasSend'))
+            check('T19 知命回应8意图+数据综合+入口+对话函数', ok,
+                  'intents=%s nonempty=%s companion=%s judgment=%s entry=%s chat=%s/%s' % (
+                    intents,all_nonempty,companion_has_days,judgment_has_data,
+                    'zhiMingChatSection' in html,zm.get('hasChat'),zm.get('hasSend')))
+        external=[u for u in net_calls if 'localhost' not in u]
+        check('T19 知命回应零网络请求', len(external)==0, ' || '.join(external[:2]))
+        check('T19 知命回应零报错', len(zm_errs)==0, ' || '.join(zm_errs[:2]))
+        zm_ctx.close()
         errs2=[e for e in errs if not e.startswith('MARK')]
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。

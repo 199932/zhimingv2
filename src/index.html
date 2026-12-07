@@ -1650,7 +1650,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.173.1</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.174.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2730,7 +2730,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.173.1-20261207'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.174.0-20261207'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -6247,6 +6247,7 @@ const QC_CMDS = [
   {cmd:"命理全档案", label:"生成命理全档案长图", sub:"八字塔罗周易灵数一页看全", k:"🪪", run(){ try{ window.showDestinyArchivePoster&&window.showDestinyArchivePoster(); }catch(_){} }},
   {cmd:"陪伴天数", label:"生成陪伴天数长图", sub:"从第一次记录到今天", k:"💛", run(){ try{ window.showCompanionPoster&&window.showCompanionPoster(); }catch(_){} }},
   {cmd:"那一天", label:"拆开过去某一天的记录", sub:"随机时间胶囊", k:"🕰", run(){ try{ window.showDayArchaeology&&window.showDayArchaeology(); }catch(_){} }},
+  {cmd:"知命回应", label:"和我聊聊你记下的数据", sub:"本地对话·不联网", k:"💬", run(){ try{ window.openZhiMingChat&&window.openZhiMingChat(); }catch(_){} }},
   {cmd:"趋势",   label:"查看占卜趋势图",  sub:"历史 → 趋势按钮", k:"📈", run(){ try{ window.renderTrendCharts&&window.renderTrendCharts(); }catch(_){} }},
   {cmd:"排行榜", label:"占卜复盘排行榜",  sub:"历史 → 排行按钮", k:"🏆", run(){ try{ window.showAccuracyDashboard&&window.showAccuracyDashboard(); }catch(_){} }},
   {cmd:"反馈",   label:"反馈问题（复制错误信息）", sub:"帮助", k:"💡", run(){ try{ window.copyErrInfo&&window.copyErrInfo(); window.showToastBottom&&window.showToastBottom('已复制设备信息，粘贴给开发者即可'); }catch(_){} }},
@@ -10795,6 +10796,185 @@ function showDayArchaeology(seed){
 try{ window.analyzeDayArchaeology = analyzeDayArchaeology; }catch(_){}
 try{ window.showDayArchaeology = showDayArchaeology; }catch(_){}
 
+/* =========================================================
+ *  v2.174.0 · 知命回应：本地规则引擎对话入口
+ *  不接 AI 后端——把散落的数据（今日状态/节气/黄历/判断质量/陪伴/卦/年字）
+ *  用规则引擎综合成一段有温度的回答。零新增录入、零网络请求、零隐私外泄。
+ *  zhimingRespond(q) -> {text, tags, intent}
+ * ========================================================= */
+function _zmTodayDiary(){
+  try{ let d=(typeof window.getDiaryEntries==='function')?window.getDiaryEntries():[]; if(!d||!d.length) d=JSON.parse(localStorage.getItem('zhiming_v2_diary')||'[]');
+    if(!d||!d.length) return null;
+    const today=new Date(), key=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+    return d.filter(e=>e&&e.date===key).slice(-1)[0] || d.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0] || null;
+  }catch(_){ return null; }
+}
+function zhimingRespond(query){
+  const q=String(query||'').trim();
+  const R={text:'', tags:[], intent:'default'};
+  const pick=(arr)=>arr[Math.floor(Math.random()*arr.length)];
+  const has=(re)=>re.test(q);
+  try{
+    // 意图1：陪伴 / 多久 / 认识多久
+    if(has(/陪伴|多久|认识.*久|一起.*久|几个?月|几天了|陪我/)){
+      R.intent='companion';
+      try{ const a=(typeof analyzeCompanion==='function')?analyzeCompanion():null;
+        if(a&&a.ok){ R.text=pick([
+          '我们已经一起走过 '+a.days+' 天了。从 '+a.first+' 那天第一次记录开始，你每次算卦、每次写日记，我都替你记着。',
+          a.days+' 天——不算短了。你在这段日子里留下 '+a.total+' 次存档，最长连续 '+a.longest+' 天。慢慢来，我一直在。'
+        ]); R.tags=['陪伴 '+a.days+' 天','最早 '+a.first]; }
+        else { R.text='我们才刚认识呢——去算一卦或记篇日记，我们的故事就开始了。'; R.tags=['尚未开始']; }
+      }catch(_){ R.text='我们才刚认识呢——去算一卦或记篇日记，我们的故事就开始了。'; }
+      return R;
+    }
+    // 意图2：判断准不准 / 该不该信 / 状态
+    if(has(/准不准|准吗|信不信|该不该信|判断|直觉|状态|准率|命中/)){
+      R.intent='judgment';
+      try{ const d=(typeof analyzeDecisionQuality==='function')?analyzeDecisionQuality():null;
+        if(d&&d.ok){
+          const mb=d.mood||{}, sb=d.sleep||{};
+          const bestMood=Object.keys(mb).map(k=>mb[k]).sort((a,b)=>b.rate-a.rate)[0];
+          const bestSleep=Object.keys(sb).map(k=>sb[k]).sort((a,b)=>b.rate-a.rate)[0];
+          let t='我翻了翻你标记过的 '+d.total+' 次判断。';
+          if(bestMood&&bestMood.rate>0) t+='你在「'+bestMood.name+'」时最准（'+bestMood.rate+'%）';
+          if(bestSleep&&bestSleep.rate>0&&bestSleep.name) t+='，'+bestSleep.name+'也更容易判对。';
+          t+='\n\n所以别笼统问"我准不准"——你的准头是有条件的。状态对了，你的直觉比任何卦都灵。';
+          R.text=t; R.tags=[bestMood?(bestMood.name+' '+bestMood.rate+'%'):'样本不足', bestSleep?(bestSleep.name+' '+bestSleep.rate+'%'):'样本不足'];
+        } else { R.text='你标记的占卜还太少，我还看不出你的"准头规律"。去几次占卜后点个「准/不准」，我就能告诉你——你在什么状态下判断最灵。'; R.tags=['需要更多标记']; }
+      }catch(_){ R.text='你标记的占卜还太少，我还看不出规律。多记几次，我就能告诉你什么时候的你最准。'; }
+      return R;
+    }
+    // 意图3：今日 / 现在 / 该做什么 / 怎么样（含情绪词时让给心情意图）
+    if(has(/今天|现在|此刻|该做|怎么办|如何|怎么样|今日/) && !has(/心情|情绪|累|疲|困|睡|烦|难过|焦虑|低落|emo/)){
+      R.intent='today';
+      const parts=[];
+      try{ const a=(typeof window.buildAlmanac==='function')?window.buildAlmanac(new Date()):null;
+        if(a&&a.nearest){ parts.push(a.nearest.isToday?('今日'+a.nearest.name):('下一个节气「'+a.nearest.name+'」还有 '+a.nearest.days+' 天')); }
+      }catch(_){}
+      try{ const s=(typeof analyzeYearWord==='function')?analyzeYearWord(new Date().getFullYear()):null;
+        if(s&&s.ok&&s.char) parts.push('这一年的字是「'+s.char+'」，'+s.wx+'的主题');
+      }catch(_){}
+      const de=_zmTodayDiary();
+      if(de){ const moodMap={1:'开心',2:'不错',3:'平静',4:'低落',5:'糟糕'}; if(de.mood) parts.push('你今天'+(moodMap[de.mood]||'')); if(de.bed) parts.push('昨晚 '+de.bed+' 睡的'); }
+      if(parts.length){ R.text='今天啊——'+parts.join('，')+'。\n\n'+pick([
+        '慢一点没关系，你已经在自己的节奏里了。','把最重要的一件事做好，今天就算赢了。','状态是流动的，别跟一时的情绪较劲。'
+      ]); R.tags=parts.slice(0,3); }
+      else { R.text='今天是新的一页。去今日页看看，那里有属于你的一字和节奏——我先把位置留着。'; R.tags=['今日']; }
+      return R;
+    }
+    // 意图4：心情 / 累 / 睡眠 / 情绪
+    if(has(/心情|累|疲|困|睡|失眠|情绪|烦|难过|焦虑|emo|低落/)){
+      R.intent='mood';
+      const de=_zmTodayDiary();
+      if(de&&(de.mood||de.bed)){
+        const moodMap={1:'挺开心',2:'状态不错',3:'平平淡淡的',4:'有点低落',5:'确实辛苦'};
+        let t='你最近'+(de.mood?(moodMap[de.mood]||''):'')+'。';
+        if(de.bed){ const h=parseInt(String(de.bed).slice(0,2),10); if(!isNaN(h)&&(h<6||h>=24)) t+='昨晚 '+de.bed+' 才睡——熬夜会让情绪放大，今天对自己宽松点。'; else t+='睡眠还算规律，这是好事。'; }
+        t+='\n\n'+pick(['累的时候不用硬撑，做件小事也算前进。','情绪没有对错，它只是提醒你该照顾自己了。','今晚早点睡，很多事明天看会不一样。']);
+        R.text=t; R.tags=[de.mood?(moodMap[de.mood]||''):'',de.bed?('睡 '+de.bed):''].filter(Boolean);
+      } else { R.text='你还没记心情和睡眠呢。去今日页点一下打卡，我就能读懂你今天的状态——在那之前，先照顾好自己。'; R.tags=['未记录']; }
+      return R;
+    }
+    // 意图5：卦 / 塔罗 / 占卜 / 最近
+    if(has(/卦|塔罗|占卜|算.*什么|最近.*算|抽/)){
+      R.intent='divination';
+      try{ const h=(typeof getHistory==='function')?getHistory():[];
+        if(h&&h.length){ const last=h.slice().sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
+          const label=(typeof TYPE_LABEL!=='undefined'&&TYPE_LABEL[last.type])||last.type;
+          R.text='你最近一次算的是「'+label+'」。\n\n'+pick([
+            '卦是镜子，照的是你当下最在意的那件事——答案其实常在你心里。','别把一次占卜当判决，它更像一次和自己对话的邀请。','记得回头标记准不准，日子久了，你会拥有属于自己的"私人黄历"。'
+          ]); R.tags=[label];
+        } else { R.text='你还没算过卦呢。去今日页选一个工具，抽一卦——算完记得回来跟我说说。'; R.tags=['尚无记录']; }
+      }catch(_){ R.text='去今日页算一卦吧，算完回来问我。'; }
+      return R;
+    }
+    // 意图6：节气
+    if(has(/节气|立.*夏|交节|候/)){
+      R.intent='jieqi';
+      try{ const a=(typeof window.buildAlmanac==='function')?window.buildAlmanac(new Date()):null;
+        if(a&&a.nearest){ R.text=(a.nearest.isToday?'今天正是「'+a.nearest.name+'」。':'下一个节气是「'+a.nearest.name+'」，还有 '+a.nearest.days+' 天。')+'\n\n节气是天地换季的节拍——顺着它调整作息，比硬扛舒服得多。'; R.tags=[a.nearest.name]; }
+        else { R.text='节气是天地换季的节拍，顺时作息，身体会舒服些。'; R.tags=['节气']; }
+      }catch(_){ R.text='节气是天地换季的节拍，顺时作息，身体会舒服些。'; }
+      return R;
+    }
+    // 意图7：年字
+    if(has(/年字|年度.*字|这一年的字|一字/)){
+      R.intent='yearword';
+      try{ const s=(typeof analyzeYearWord==='function')?analyzeYearWord(new Date().getFullYear()):null;
+        if(s&&s.ok){ R.text='你这一年的字是「'+s.char+'」。'+s.wx+'的主题，走过 '+s.days+' 天。\n\n'+pick(['一个字，抵得过千言万语——这一年，你就慢慢活这个字。','字是选出来的，也是走出来的。你写下的每一笔都算数。']); R.tags=[s.char,s.wx]; }
+        else { R.text='去规律报告里看看「年度一字」，那里给你选好了这一年的注脚。'; R.tags=['年度一字']; }
+      }catch(_){ R.text='去规律报告里看看「年度一字」吧。'; }
+      return R;
+    }
+    // 意图8：你好 / 你是谁
+    if(has(/你好|嗨|hi|hello|你是谁|在吗|能做什么|帮我/)){
+      R.intent='hello';
+      R.text='我是知命里的"回应"——不算命，只帮你把已经记下的东西读出来。\n\n问我"我今天怎么样""我判断准不准""我们认识多久了"，我都答得上来。试着点下面的问题，或直接打出来。';
+      R.tags=['今日','判断','陪伴']; return R;
+    }
+    // 默认：引导
+    R.intent='default';
+    R.text=pick([
+      '我可以帮你读懂你记下的数据——试试问我"我今天怎么样"或"我判断准不准"。',
+      '你问的我可以想想，不过我最懂的是你自己记下的东西。问我状态、判断、陪伴、卦象试试。'
+    ]);
+    R.tags=['我今天怎么样','我判断准不准','我们认识多久了'];
+  }catch(_){ R.text='我这边走神了一下，再说一遍？'; R.tags=[]; }
+  return R;
+}
+function _zmChatScroll(){
+  try{ const b=document.getElementById('zmChatBody'); if(b) b.scrollTop=b.scrollHeight; }catch(_){}
+}
+function _zmAddMsg(role, text, tags){
+  try{
+    const body=document.getElementById('zmChatBody'); if(!body) return;
+    const wrap=document.createElement('div'); wrap.style.cssText='margin-bottom:12px;display:block;';
+    const bubble=document.createElement('div');
+    bubble.style.cssText='max-width:84%;padding:10px 13px;border-radius:14px;font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word;'+(role==='me'?'background:var(--pri);color:#fff;border-bottom-right-radius:4px;margin-left:auto;':'background:var(--card);border:1px solid var(--card-border);border-bottom-left-radius:4px;margin-right:auto;');
+    bubble.textContent=text;
+    wrap.appendChild(bubble);
+    if(tags&&tags.length){
+      const tr=document.createElement('div'); tr.style.cssText='display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;'+(role==='me'?'justify-content:flex-end;':'justify-content:flex-start;');
+      tags.forEach(t=>{ const s=document.createElement('span'); s.style.cssText='font-size:10px;background:rgba(139,111,71,.12);color:#8B6F47;border-radius:99px;padding:2px 8px;'; s.textContent=t; tr.appendChild(s); });
+      wrap.appendChild(tr);
+    }
+    body.appendChild(wrap); _zmChatScroll();
+  }catch(_){}
+}
+function sendZhiMingChat(){
+  try{
+    const inp=document.getElementById('zmChatInput'); if(!inp) return;
+    const q=String(inp.value||'').trim(); if(!q) return;
+    inp.value=''; _zmAddMsg('me',q);
+    const r=zhimingRespond(q);
+    setTimeout(()=>{ _zmAddMsg('zm',r.text,r.tags); }, 260);
+  }catch(_){}
+}
+function openZhiMingChat(){
+  let mask=document.getElementById('zmChatModal');
+  if(!mask){
+    mask=document.createElement('div'); mask.className='modal-mask'; mask.id='zmChatModal';
+    mask.onclick=function(ev){ if(ev.target===this) this.style.display='none'; };
+    mask.innerHTML='<div class="modal" style="max-height:86vh;display:flex;flex-direction:column;">'
+      +'<div class="modal-head"><h3>💬 知命回应</h3><button class="modal-close" onclick="document.getElementById(\'zmChatModal\').style.display=\'none\'">✕</button></div>'
+      +'<div style="padding:10px 14px 0;font-size:11px;color:var(--text-hint);line-height:1.6;">不联网、不算命，只帮你读懂自己记下的数据。所有回答都在本机生成。</div>'
+      +'<div id="zmChatBody" style="flex:1;overflow-y:auto;padding:14px;min-height:180px;">'
+      +'<div style="text-align:center;font-size:12px;color:var(--text-hint);padding:8px;">— 想问什么？点个问题或自己打字 —</div></div>'
+      +'<div style="padding:0 14px 8px;display:flex;flex-wrap:wrap;gap:6px;">'
+      +['我今天怎么样','我判断准不准','我们认识多久了','我最近心情如何'].map(x=>'<button class="btn-secondary small" style="font-size:11px;" onclick="document.getElementById(\'zmChatInput\').value=\''+x+'\';sendZhiMingChat()">'+x+'</button>').join('')
+      +'</div>'
+      +'<div style="padding:8px 14px 14px;display:flex;gap:8px;">'
+      +'<input id="zmChatInput" type="text" placeholder="问我一点关于你的事…" style="flex:1;min-width:0;width:100%;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:13px;outline:none;" onkeydown="if(event.key===\'Enter\')sendZhiMingChat()">'
+      +'<button class="btn-primary" onclick="sendZhiMingChat()" style="width:auto;flex:0 0 76px;height:40px;font-size:14px;letter-spacing:0;margin-top:0;">发送</button></div>'
+      +'</div>';
+    document.body.appendChild(mask);
+  }
+  mask.style.display='flex'; _zmChatScroll();
+}
+try{ window.zhimingRespond = zhimingRespond; }catch(_){}
+try{ window.openZhiMingChat = openZhiMingChat; }catch(_){}
+try{ window.sendZhiMingChat = sendZhiMingChat; }catch(_){}
+
 function showMyPatterns(){
   const list = document.getElementById("histList");
   const filter = document.getElementById("histFilter");
@@ -10952,6 +11132,12 @@ function renderMyPatternsHTML(){
     <div class="pat-section-t">🕰 那一天</div>
     <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">随机拆开过去的某一天——那天的卦、心情、睡眠、手写的字，像拆一颗时间胶囊。</div>
     <button class="btn-primary" style="width:100%;" onclick="window.showDayArchaeology&&window.showDayArchaeology()">🎲 翻一天看看</button>
+  </div>`;
+  // v2.174.0 · 知命回应（本地规则引擎对话，零录入零联网）
+  html += `<div class="pat-section" id="zhiMingChatSection">
+    <div class="pat-section-t">💬 知命回应</div>
+    <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">不算命，只帮你读懂自己记下的数据——问我"今天怎么样""判断准不准""认识多久了"，答案都从这里来。不联网、不上云。</div>
+    <button class="btn-primary" style="width:100%;" onclick="window.openZhiMingChat&&window.openZhiMingChat()">💬 问问我</button>
   </div>`;
   const copyText = generatePatternTextReport(p);
   html += `<div class="pat-copy-bar">
