@@ -1650,7 +1650,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.171.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.172.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2730,7 +2730,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.171.0-20261207'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.172.0-20261207'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -6244,6 +6244,7 @@ const QC_CMDS = [
   {cmd:"规律洞察", label:"打开我的规律图谱", sub:"历史 → 规律按钮", k:"🧠", run(){ try{ window.showMyPatterns&&window.showMyPatterns(); }catch(_){} }},
   {cmd:"判断年报", label:"生成判断年报长图", sub:"占卜准确率×情绪睡眠×塔罗", k:"🧭", run(){ try{ window.showJudgmentYearPoster&&window.showJudgmentYearPoster(); }catch(_){} }},
   {cmd:"年度一字", label:"生成年度一字长图", sub:"全年今日一字×亲笔书写", k:"✒️", run(){ try{ window.showYearWordPoster&&window.showYearWordPoster(); }catch(_){} }},
+  {cmd:"命理全档案", label:"生成命理全档案长图", sub:"八字塔罗周易灵数一页看全", k:"🪪", run(){ try{ window.showDestinyArchivePoster&&window.showDestinyArchivePoster(); }catch(_){} }},
   {cmd:"趋势",   label:"查看占卜趋势图",  sub:"历史 → 趋势按钮", k:"📈", run(){ try{ window.renderTrendCharts&&window.renderTrendCharts(); }catch(_){} }},
   {cmd:"排行榜", label:"占卜复盘排行榜",  sub:"历史 → 排行按钮", k:"🏆", run(){ try{ window.showAccuracyDashboard&&window.showAccuracyDashboard(); }catch(_){} }},
   {cmd:"反馈",   label:"反馈问题（复制错误信息）", sub:"帮助", k:"💡", run(){ try{ window.copyErrInfo&&window.copyErrInfo(); window.showToastBottom&&window.showToastBottom('已复制设备信息，粘贴给开发者即可'); }catch(_){} }},
@@ -10487,6 +10488,135 @@ function _yearWordFallback(poster){
   }catch(_){ _alert2('长图生成失败，请在桌面浏览器重试'); }
 }
 try{ window.showYearWordPoster = showYearWordPoster; }catch(_){}
+/* =========================================================
+ *  v2.172.0 · 命理全档案
+ *  一张纸看全自己：聚合 history 里 13 类命理结果(每类取最新)+基础档案+体质，
+ *  用字段探测从 result 提取一句话摘要(不硬依赖具体字段)。零新增录入。
+ * ========================================================= */
+const DESTINY_TYPES=[
+  ['bazi','八字排盘','☯'],['wuge','姓名五格','✎'],['lingshu','生命灵数','№'],
+  ['zodiac','十二星座','♈'],['shengxiao','生肖运势','肖'],['zhouyi','周易起卦','☰'],
+  ['qimen','奇门遁甲','遁'],['xiaoliuren','小六壬','☷'],['cezi','测字','字'],
+  ['meihua','梅花易数','梅'],['tarot','韦特塔罗','牌'],['tarot_daily','每日塔罗','日'],
+  ['liuyao','六爻','爻'],['liqian','卦签','签'],['almanac','黄历','历'],['gongzhen','共振','◎']
+];
+function _destinySummary(type, h){
+  const r=h&&h.result; if(!r) return (h&&h.note)||'已存档';
+  const pick=(o,ks)=>{ for(const k of ks){ if(o&&o[k]!=null){ const v=o[k]; if(typeof v==='string'||typeof v==='number'){ const s=String(v); if(s.length&&s.length<40) return s; } } } return ''; };
+  try{
+    switch(type){
+      case 'bazi': { const d=pick(r,['dayMaster','dayGan','riZhu','wangShuai','geJu','pattern']); const lack=r.wuxingMissing||r.lack||''; return (d?('日主'+d):'八字已排')+(lack?(' · 缺'+lack):''); }
+      case 'wuge': { const g=(r.geList&&r.geList[4])||r.zongGe||r.total; return g?('总格 '+g):'五格已算'; }
+      case 'lingshu': { const n=r.lifeNum||r.lifeNumber||''; return n?('生命灵数 '+n):'灵数已算'; }
+      case 'zodiac': { const z=pick(r,['zName','sign','name']); const p=pick(r,['periodName','period']); return [z,p].filter(Boolean).join(' · ')||'星座运势已查'; }
+      case 'shengxiao': { const z=pick(r,['zodiacName','name','animal']); return z?('生肖 '+z):'生肖已查'; }
+      case 'zhouyi': case 'meihua': { const b=(r.benGua&&r.benGua.name)||pick(r,['guaName','name']); const c=(r.bianGua&&r.bianGua.name)||''; return b?('本卦 '+b+(c?(' → '+c):'')):'卦已起'; }
+      case 'qimen': { return pick(r,['ju','juName','pattern','title'])||'奇门已排'; }
+      case 'xiaoliuren': { return pick(r,['result','name','gong','jx'])||'六壬已占'; }
+      case 'cezi': { return pick(r,['wx','jx','jxTag','stroke'])||'测字已录'; }
+      case 'tarot': case 'tarot_daily': { const cards=r.cards||[]; if(cards.length){ const names=cards.map(c=>pick(c,['name','cardName','id'])).filter(Boolean); if(names.length) return '牌 '+names.slice(0,3).join('/'); } return '塔罗已抽'; }
+      case 'gongzhen': { return pick(r,['conclusion','level','score','title'])||'共振已判'; }
+      default: return (h&&h.note)||pick(r,['summary','title','name'])||'已存档';
+    }
+  }catch(_){ return (h&&h.note)||'已存档'; }
+}
+function analyzeDestinyArchive(){
+  const out={ok:false, profile:null, constitution:null, items:[], kinds:0, total:0, generated:''};
+  try{
+    let hist=[]; try{ hist=(typeof getHistory==='function')?getHistory():[]; }catch(_){}
+    const latest={};
+    hist.forEach(h=>{ if(!h||!h.type) return; if(!latest[h.type]||(h.ts||0)>(latest[h.type].ts||0)) latest[h.type]=h; });
+    DESTINY_TYPES.forEach(([key,label,icon])=>{
+      const h=latest[key]; if(!h) return;
+      out.items.push({key, label, icon, summary:_destinySummary(key,h), ts:h.ts||0});
+    });
+    out.kinds=out.items.length;
+    out.total=hist.length;
+    // 基础档案（激活档案优先）
+    try{
+      const ps=JSON.parse(localStorage.getItem('zhiming_v2_profiles')||'[]');
+      const aid=localStorage.getItem('zhiming_v2_active_profile');
+      const p=(ps.find(x=>x&&x.id===aid)||ps[0]||null);
+      if(p) out.profile={name:p.name||'未命名', gender:p.gender||'', emoji:p.emoji||'👤',
+        birth:[p.year,p.month,p.day].filter(Boolean).join('/'), hour:(p.hour!=null?String(p.hour).padStart(2,'0')+':'+(p.minute!=null?String(p.minute).padStart(2,'0'):'00'):''), city:p.cityName||''};
+    }catch(_){}
+    try{ const c=JSON.parse(localStorage.getItem('zhiming_constitution_v1')||'null'); if(c&&c.t) out.constitution=c.t; }catch(_){}
+    const d=new Date(); out.generated=d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate();
+    out.ok=out.kinds>0||!!out.profile;
+  }catch(_){ out.ok=false; }
+  return out;
+}
+try{ window.analyzeDestinyArchive = analyzeDestinyArchive; }catch(_){}
+function showDestinyArchivePoster(){
+  try{
+    const a=analyzeDestinyArchive();
+    if(!a.ok){ try{ window.showToast&&window.showToast('还没有命理存档，先去算几项吧','info',1800); }catch(_){ _alert2('暂无命理存档'); } return; }
+    const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const p=a.profile;
+    const profileHtml=p?`<div style="background:#fff;border:1px solid #ECE6DA;border-radius:14px;padding:12px 14px;margin-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:44px;height:44px;border-radius:50%;background:#EFE9DC;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;color:#8B6F47;">${esc(p.gender==='女'?'女':'男')}</div>
+        <div><div style="font-size:17px;font-weight:800;color:#2E2A22;">${esc(p.name)} <span style="font-size:12px;color:#8A8378;font-weight:400;">${esc(p.gender)}</span></div>
+        <div style="font-size:11px;color:#8A8378;margin-top:2px;">${esc(p.birth)}${p.hour?(' '+esc(p.hour)):''}${p.city?(' · '+esc(p.city)):''}</div></div>
+      </div>
+      ${a.constitution?'<div style="font-size:11px;color:#8B6F47;margin-top:8px;">体质：'+esc(a.constitution)+'</div>':''}
+    </div>`:'<div style="font-size:11px;color:#A39C8F;margin-bottom:12px;">还没有基础档案——右上角「我」可建档案</div>';
+    const card=it=>`<div style="flex:1;min-width:0;background:#fff;border:1px solid #ECE6DA;border-radius:12px;padding:10px 11px;box-sizing:border-box;">
+      <div style="display:flex;align-items:center;gap:6px;"><span style="font-size:16px;color:#8B6F47;">${esc(it.icon)}</span><span style="font-size:13px;font-weight:700;color:#3A342B;">${esc(it.label)}</span></div>
+      <div style="font-size:11px;color:#6B655B;margin-top:5px;line-height:1.5;word-break:break-all;">${esc(it.summary)}</div>
+    </div>`;
+    let grid='';
+    if(a.items.length){
+      for(let gi=0;gi<a.items.length;gi+=2){
+        const pair=a.items.slice(gi,gi+2).map(card).join('');
+        grid+=`<div style="display:flex;gap:8px;margin-bottom:8px;">${pair}${a.items.length%2===1&&gi===a.items.length-1?'<div style="flex:1;"></div>':''}</div>`;
+      }
+    } else {
+      grid='<div style="font-size:12px;color:#A39C8F;text-align:center;padding:18px;">还没有命理存档，去各工具算一算就会出现在这里</div>';
+    }
+    const stat=(k,v)=>`<div style="flex:1;background:#fff;border-radius:12px;padding:11px 6px;text-align:center;border:1px solid #ECE6DA;"><div style="font-size:20px;font-weight:800;color:#3A342B;">${v}</div><div style="font-size:10px;color:#8A8378;margin-top:3px;">${k}</div></div>`;
+    const poster=`<div style="font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;width:640px;background:#FBF8F2;padding:24px;box-sizing:border-box;color:#1F1A14;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:13px;color:#8A8378;letter-spacing:2px;">◆ 知命 · 命理全档案</div>
+        <div style="font-size:11px;background:#EFE9DC;border-radius:99px;padding:4px 11px;color:#6B655B;">仅存本机</div>
+      </div>
+      <div style="font-size:30px;font-weight:900;margin:12px 0 4px;color:#2E2A22;">一张纸，看全自己</div>
+      <div style="font-size:12px;color:#8A8378;margin-bottom:14px;">你在这里探索过的每一条线索，都替你记着了</div>
+      ${profileHtml}
+      <div style="display:flex;gap:9px;margin-bottom:12px;">${stat('解锁命理',a.kinds+'种')}${stat('累计存档',a.total+'次')}${stat('体质',a.constitution||'未测')}</div>
+      <div style="font-size:12px;color:#8A8378;margin-bottom:8px;">已探索的命理版图</div>
+      <div style="display:block;">${grid}</div>
+      <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:11px;color:#A39C8F;">
+        <div>数据来自你的本地存档 · 仅存于本机</div>
+        <div>知命V2 · ${a.generated} 生成</div>
+      </div>
+    </div>`;
+    const W=680,H=Math.max(760, 470+Math.ceil(a.items.length/2)*80);
+    const svgStr=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml" style="margin:0;">${poster}</body></foreignObject></svg>`;
+    const url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svgStr);
+    const img=new Image();
+    img.onload=function(){
+      const canvas=document.createElement('canvas'), scale=2;
+      canvas.width=W*scale; canvas.height=H*scale;
+      const ctx=canvas.getContext('2d'); ctx.scale(scale,scale); ctx.drawImage(img,0,0,W,H);
+      try{
+        const link=document.createElement('a');
+        link.download=`知命_命理全档案_${new Date().getFullYear()}.png`; link.href=canvas.toDataURL('image/png');
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        try{ window.showToast&&window.showToast('🖼 命理全档案长图已生成','success'); }catch(_){}
+      }catch(e){ _destinyPosterFallback(poster); }
+    };
+    img.onerror=function(){ _destinyPosterFallback(poster); };
+    img.src=url;
+  }catch(e){ try{ window.showToast&&window.showToast('生成失败：'+e.message,'warn'); }catch(_){ _alert2('生成失败：'+e.message); } }
+}
+function _destinyPosterFallback(poster){
+  try{ const win=window.open('','_blank');
+    if(win){ win.document.write('<div style="padding:20px;"><h3>命理全档案预览（右键图片另存）：</h3><div style="width:640px;margin:0 auto;">'+poster+'</div></div>'); win.document.close(); }
+    else _alert2('长图生成失败，请在桌面浏览器重试');
+  }catch(_){ _alert2('长图生成失败，请在桌面浏览器重试'); }
+}
+try{ window.showDestinyArchivePoster = showDestinyArchivePoster; }catch(_){}
 function showMyPatterns(){
   const list = document.getElementById("histList");
   const filter = document.getElementById("histFilter");
@@ -10627,6 +10757,12 @@ function renderMyPatternsHTML(){
     <div class="pat-section-t">✒️ 年度一字</div>
     <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">从这一年的「今日一字」里，选出属于你的那一个字——你亲笔写过的字权重更高。一张可分享的长图，给这一年落个注脚。</div>
     <button class="btn-primary" style="width:100%;" onclick="window.showYearWordPoster&&window.showYearWordPoster()">🖼 生成《${new Date().getFullYear()} 年度一字》长图</button>
+  </div>`;
+  // v2.172.0 · 命理全档案（聚合 history 里 13 类命理结果+基础档案+体质，零新增录入）
+  html += `<div class="pat-section" id="destinyArchiveSection">
+    <div class="pat-section-t">🪪 命理全档案</div>
+    <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">一张纸看全自己——把你算过的八字、塔罗、周易、灵数……所有命理线索，聚成一张可分享的全档案长图。</div>
+    <button class="btn-primary" style="width:100%;" onclick="window.showDestinyArchivePoster&&window.showDestinyArchivePoster()">🖼 生成《命理全档案》长图</button>
   </div>`;
   const copyText = generatePatternTextReport(p);
   html += `<div class="pat-copy-bar">

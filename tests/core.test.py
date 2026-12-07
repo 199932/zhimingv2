@@ -24,6 +24,7 @@
   T14 异常报告诊断准确性 —— 版本号自动派生+探针日志分类+噪声过滤+无害按钮不误报（v2.169.1）
   T15 判断年报 —— 全年占卜聚合/命中率/年度关键词/入口与长图函数（v2.170.0）
   T16 年度一字 —— 全年今日一字反推/亲笔书写加权/五行分布/入口与长图函数（v2.171.0）
+  T17 命理全档案 —— 13类命理结果聚合/每类取最新/摘要提取/基础档案/入口与长图函数（v2.172.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -436,6 +437,54 @@ try:
                     a['keyword'],'yearWordSection' in html, yw.get('hasPoster')))
         check('T16 年度一字零报错', len(yw_errs)==0, ' || '.join(yw_errs[:2]))
         yw_ctx.close()
+        # ---------- T17: 命理全档案（v2.172.0 新功能） ----------
+        # 独立 context 注入 mock: 多类命理结果(含重复bazi取最新)+基础档案+体质。
+        # 断言: 聚合去重取最新/摘要提取/基础档案字段/入口/长图函数存在且零报错。
+        da_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        da_pg = da_ctx.new_page()
+        da_errs = []
+        da_pg.on('pageerror', lambda e: da_errs.append(str(e)))
+        da_pg.goto(f'http://localhost:{PORT}/index.html?v=da'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        da_pg.wait_for_timeout(1500)
+        da = da_pg.evaluate("""() => {
+          if(typeof window.analyzeDestinyArchive!=='function') return {err:'fn missing'};
+          const now=Date.now();
+          const hist=[
+            {id:'b1',ts:now-100000,type:'bazi',input:{},result:{dayMaster:'甲',wuxingMissing:'火'},note:''},
+            {id:'b2',ts:now-1000,type:'bazi',input:{},result:{dayMaster:'乙',wuxingMissing:'金'},note:''},
+            {id:'w1',ts:now-5000,type:'wuge',input:{},result:{geList:[0,0,0,0,'大吉']},note:''},
+            {id:'l1',ts:now-4000,type:'lingshu',input:{},result:{lifeNum:7},note:''},
+            {id:'t1',ts:now-3000,type:'tarot',input:{},result:{cards:[{id:0,name:'愚者'},{id:1,name:'魔术师'}]},note:''},
+            {id:'z1',ts:now-2000,type:'zhouyi',input:{},result:{benGua:{name:'乾为天'},bianGua:{name:'坤为地'}},note:''}
+          ];
+          localStorage.setItem('zhiming_v2_history', JSON.stringify(hist));
+          localStorage.setItem('zhiming_v2_profiles', JSON.stringify([{id:'p1',name:'小明',gender:'男',emoji:'👨',year:1998,month:6,day:15,hour:12,minute:30,cityName:'北京'}]));
+          localStorage.setItem('zhiming_v2_active_profile','p1');
+          localStorage.setItem('zhiming_constitution_v1', JSON.stringify({t:'平和质'}));
+          const a=window.analyzeDestinyArchive();
+          let html=''; try{ html=window.renderMyPatternsHTML?window.renderMyPatternsHTML():''; }catch(e){ html='H_ERR:'+e.message; }
+          return {a, html, hasPoster: typeof window.showDestinyArchivePoster==='function'};
+        }""")
+        if da.get('err'):
+            check('T17 命理全档案函数存在', False, da['err'])
+        else:
+            a=da['a']; html=da.get('html','')
+            bykey={x['key']:x for x in a['items']}
+            ok=(a['ok'] and a['kinds']==5 and a['total']==6
+                and bykey.get('bazi',{}).get('summary','').find('乙')>=0  # 取最新非旧甲
+                and '愚者' in bykey.get('tarot',{}).get('summary','')
+                and bykey.get('lingshu',{}).get('summary','').find('7')>=0
+                and '乾为天' in bykey.get('zhouyi',{}).get('summary','') and '[object Object]' not in bykey.get('zhouyi',{}).get('summary','')
+                and a['profile'] and a['profile']['name']=='小明' and a['profile']['city']=='北京'
+                and a['constitution']=='平和质'
+                and 'destinyArchiveSection' in html and 'H_ERR' not in html and da.get('hasPoster'))
+            check('T17 命理全档案聚合+摘要+档案+入口+长图函数', ok,
+                  'kinds=%d total=%d bazi=%s tarot=%s lingshu=%s profile=%s const=%s entry=%s poster=%s' % (
+                    a['kinds'],a['total'],bykey.get('bazi',{}).get('summary'),bykey.get('tarot',{}).get('summary'),
+                    bykey.get('lingshu',{}).get('summary'),(a['profile'] or {}).get('name'),a['constitution'],
+                    'destinyArchiveSection' in html, da.get('hasPoster')))
+        check('T17 命理全档案零报错', len(da_errs)==0, ' || '.join(da_errs[:2]))
+        da_ctx.close()
         errs2=[e for e in errs if not e.startswith('MARK')]
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
