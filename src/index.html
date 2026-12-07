@@ -1650,7 +1650,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.174.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.174.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2730,7 +2730,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.174.0-20261207'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.174.1-20261208'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -31859,6 +31859,145 @@ try{ window._chartInit(); }catch(_e){}
     window.__skyFileSecBound=1;
   }
 })();
+/* ============ ❄️ 九九消寒图：冬至起数九，一天一笔/一瓣，81天填完=春天（v2.173.1）============
+   双模式：zi=「庭前垂柳珍重待春风」九字各九格（一天一格）｜hua=九朵素梅81瓣（一天染一瓣）；进度共用，切换只换视觉。
+   起算=冬至当日（SOLAR_TERMS 冬至 12-21）；漏填诚实留空不补——81格里的空格也是记录；出九后全图存档，往年折叠回看。
+   存档 zhiming_xh_v1 {mode,days:[日期串],hist:{年份:days}}；文化仪式卡，纯本地。 */
+(function(){
+  if(window._xhMount) return;
+  'use strict';
+  var XH_KEY='zhiming_xh_v1';
+  var ZI='庭前垂柳珍重待春风';
+  var GE=['一九二九不出手','三九四九冰上走','五九六九沿河看柳','七九河开，八九雁来','九九加一九，耕牛遍地走'];
+  function _ld(){ try{ return JSON.parse(localStorage.getItem(XH_KEY)||'{}'); }catch(_){ return {}; } }
+  function _sv(o){ try{ localStorage.setItem(XH_KEY, JSON.stringify(o)); }catch(_){} }
+  function _ds(d){ return d.getFullYear()+'-'+(d.getMonth()+1<10?'0':'')+(d.getMonth()+1)+'-'+(d.getDate()<10?'0':'')+d.getDate(); }
+  /* 今年（或跨年所属）的冬至日期 */
+  function _dz(now){
+    var y=now.getFullYear();
+    var dzThis=new Date(y,11,21);
+    if(now>=dzThis) return dzThis;                     /* 今年冬至后：数九中/已出九 */
+    var dzLast=new Date(y-1,11,21);
+    if(now < new Date(dzLast.getTime()+82*86400000)) return dzLast;  /* 1-3月仍在去年数九窗口 */
+    return dzThis;                                     /* 其余=倒计时今年冬至 */
+  }
+  /* 画 SVG：81 个可着色单元（zi=3x3格组 / hua=花瓣） */
+  function _svg(mode, dayIdx, filledMap, done){
+    var cells=[];
+    var i, cx, cy;
+    if(mode==='hua'){
+      /* 九朵梅：每朵9瓣，枝干串联——瓣=椭圆 */
+      var pos=[[60,90],[130,60],[200,92],[95,150],[170,138],[245,160],[70,205],[150,208],[225,225]];
+      for(i=0;i<81;i++){
+        var fl=Math.floor(i/9), pi=i%9;
+        var c=pos[fl]; if(!c) continue;
+        var ang=pi*40*Math.PI/180;
+        cx=c[0]+Math.cos(ang)*16; cy=c[1]+Math.sin(ang)*16;
+        var on=filledMap[i];
+        cells.push('<ellipse cx="'+Math.round(cx)+'" cy="'+Math.round(cy)+'" rx="8.5" ry="5.5" transform="rotate('+(pi*40)+' '+Math.round(cx)+' '+Math.round(cy)+')" fill="'+(on?'#C0392B':'none')+'" stroke="#8A6D5C" stroke-width="1.1"/>');
+      }
+      return '<svg viewBox="0 0 300 260" style="width:100%;max-height:220px;display:block;margin:2px auto;">'
+        +'<path d="M20,245 Q80,200 60,90 M60,90 Q90,60 130,60 M60,90 Q50,150 95,150 M95,150 Q140,120 170,138 M170,138 Q210,120 200,92 M170,138 Q200,160 245,160 M20,245 Q60,230 70,205 M70,205 Q110,190 150,208 M150,208 Q190,210 225,225" fill="none" stroke="#6D4C41" stroke-width="2.6" stroke-linecap="round"/>'
+        +cells.join('')+'</svg>';
+    }
+    /* 字版：九字，每字下九格 */
+    var out='<svg viewBox="0 0 324 130" style="width:100%;max-height:150px;display:block;margin:2px auto;">';
+    for(i=0;i<81;i++){
+      var zi=Math.floor(i/9), gi=i%9;
+      var gx=zi*36+4+(gi%3)*10.5, gy=38+Math.floor(gi/3)*11;
+      out+='<rect x="'+gx+'" y="'+gy+'" width="8.2" height="8.2" rx="1.5" fill="'+(filledMap[i]?'#2C4A3B':'none')+'" stroke="#8A9B8E" stroke-width="0.7"/>';
+    }
+    for(i=0;i<9;i++){
+      out+='<text x="'+(i*36+18)+'" y="26" font-size="15" text-anchor="middle" fill="#4A3B32" font-family="KaiTi,STKaiti,serif">'+ZI.charAt(i)+'</text>';
+    }
+    out+='</svg>';
+    return out;
+  }
+  function _secHTML(){
+    try{
+      var now=new Date(), st=_ld(), dz=_dz(now), mode=st.mode||'zi';
+      var dayIdx=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-dz)/86400000);
+      var dzY=dz.getFullYear();
+      var days=(st.days||[]).filter(function(d){ return d>=_ds(dz); });
+      var filledMap={}; var fk=0;
+      /* 按日期串填——顺序无关，落格按「第几个填过的天」？传统=一天一格顺序填：按日期排序落格 */
+      days.sort();
+      for(var i=0;i<days.length&&i<81;i++){ filledMap[i]=1; }
+      var todayStr=_ds(now), canFill=(dayIdx>=0&&dayIdx<=80&&days.indexOf(todayStr)<0);
+      var h='';
+      if(dayIdx<0){
+        var toDz=Math.round(-dayIdx);
+        h+='<div class="card"><div class="card-title">❄️ 九九消寒图</div>'
+          +'<div style="font-size:12.5px;color:var(--text-sub);line-height:1.9;">冬至开数——今年冬至是 <b style="color:var(--text);">'+dzY+'年12月21日</b>，还有 <b style="color:var(--text);">'+toDz+' 天</b>。<br>数九是老底子的过冬仪式：一天填一笔，九九八十一天填完，窗外正好是春天。先选好你的图——</div>'
+          +'<div style="display:flex;gap:8px;margin:10px 0 6px;">'
+          +'<button class="btn-secondary" style="flex:1;font-size:12px;'+(mode==='zi'?'':'opacity:.65;')+'" onclick="window._xhMode(\'zi\')">✍️ 写字版</button>'
+          +'<button class="btn-secondary" style="flex:1;font-size:12px;'+(mode==='hua'?'':'opacity:.65;')+'" onclick="window._xhMode(\'hua\')">🌸 梅花版</button>'
+          +'</div>'
+          +_svg(mode,-1,{},false)
+          +'<div style="font-size:10.5px;color:var(--text-hint);margin-top:6px;line-height:1.7;">※ '+dzY+'-'+(dzY+1)+' 数九：12月21日 → 次年3月11日出九。漏填不补，空格也是你的冬天。</div></div>';
+        return h;
+      }
+      var jj=Math.floor(dayIdx/9), jjD=dayIdx%9+1;
+      var ge=GE[Math.min(4,jj)];
+      h+='<div class="card"><div class="card-title">❄️ 九九消寒图 · '+(mode==='zi'?'写字':'梅花')+'版</div>'
+        +'<div style="font-size:12px;color:var(--text-sub);line-height:1.8;margin-bottom:4px;"><b style="color:var(--text);">'+(['一','二','三','四','五','六','七','八','九'][jj])+'九第 '+jjD+' 天</b> · 已填 '+days.length+'/81 '+(mode==='zi'?'笔':'瓣')+' · 出九还有 <b style="color:var(--text);">'+(81-dayIdx)+' 天</b></div>'
+        +_svg(mode,dayIdx,filledMap,dayIdx>80)
+        +'<div style="text-align:center;font-size:12px;color:var(--text-hint);margin:2px 0 8px;">九九歌：「'+ge+'」</div>'
+        +(dayIdx>80?'<div style="text-align:center;font-size:12.5px;color:var(--pri);font-weight:700;padding:6px 0;">🌱 出九了——你的图填完了，春天来了。</div>'
+          :'<div style="text-align:center;"><button class="btn-primary" style="width:auto;padding:9px 26px;font-size:13px;'+(canFill?'':'opacity:.5;pointer-events:none;')+'" onclick="window._xhFill()">✍️ 今日一笔'+(canFill?'':'（今天填过了）')+'</button></div>')
+        +'<div style="display:flex;gap:8px;margin-top:8px;justify-content:center;">'
+        +'<button class="btn-secondary" style="width:auto;font-size:11px;'+(mode==='zi'?'':'opacity:.6;')+'" onclick="window._xhMode(\'zi\')">写字版</button>'
+        +'<button class="btn-secondary" style="width:auto;font-size:11px;'+(mode==='hua'?'':'opacity:.6;')+'" onclick="window._xhMode(\'hua\')">梅花版</button>'
+        +'</div>'
+        +'<div style="font-size:10.5px;color:var(--text-hint);margin-top:8px;line-height:1.7;">※ 漏填不补——81 格里的空格也是记录。往年图在下方折叠回看。</div></div>';
+      /* 往年折叠 */
+      var histKeys=Object.keys(st.hist||{}).sort().reverse();
+      if(histKeys.length){
+        h+='<details style="margin-top:8px;"><summary style="font-size:12px;color:var(--text-sub);padding:6px 0;cursor:pointer;">📜 往年消寒图（'+histKeys.length+'）</summary>';
+        histKeys.forEach(function(y){
+          var d=(st.hist[y]||[]).length;
+          h+='<div style="font-size:11.5px;color:var(--text-hint);padding:3px 0;">· '+y+'-'+(+y+1)+' 冬：填了 '+d+'/81</div>';
+        });
+        h+='</details>';
+      }
+      return h;
+    }catch(_e){ return ''; }
+  }
+  window._xhFill=function(){
+    try{
+      var now=new Date(), st=_ld(), dz=_dz(now), mode=st.mode||'zi';
+      var dayIdx=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-dz)/86400000);
+      if(dayIdx<0||dayIdx>80){ if(window.showToast) window.showToast('还没到数九的日子','info'); return; }
+      var t=_ds(now);
+      st.days=st.days||[];
+      if(st.days.indexOf(t)>=0){ if(window.showToast) window.showToast('今天已经填过啦','info'); return; }
+      st.days.push(t); st.mode=mode;
+      _sv(st);
+      try{ if(navigator.vibrate) navigator.vibrate(18); }catch(_){}
+      if(window.showToast) window.showToast('一九第 '+(dayIdx%9+1)+' 天 · 第 '+(st.days.length)+' 笔','ok',1400);
+      window._xhRefresh();
+    }catch(_e){}
+  };
+  window._xhMode=function(m){
+    var st=_ld(); st.mode=(m==='hua'?'hua':'zi'); _sv(st); window._xhRefresh();
+  };
+  window._xhRefresh=function(){
+    var pan=document.getElementById('g-p-today')||document.getElementById('g-n-tools'); if(!pan) return;
+    var old=null, cards=pan.querySelectorAll('.card');
+    for(var i=0;i<cards.length;i++){ var t=cards[i].querySelector('.card-title'); if(t&&t.textContent.indexOf('九九消寒图')>=0){ old=cards[i]; break; } }
+    var tmp=document.createElement('div'); tmp.innerHTML=_secHTML();
+    var card=tmp.firstElementChild; if(!card) return;
+    if(old){ old.replaceWith(card); } else { pan.insertBefore(card, pan.firstChild); }
+  };
+  window._xhMount=function(){ try{ window._xhRefresh(); }catch(_){} };
+  /* 自挂：轮询等 g-p-tools 出现 */
+  var _t=0, _iv=setInterval(function(){
+    _t++;
+    if(document.getElementById('g-p-today')||document.getElementById('g-n-tools')){ clearInterval(_iv); window._xhMount(); }
+    else if(_t>60){ clearInterval(_iv); }
+  }, 500);
+})();
+
 /* ============ 🪧 七十二候·盖印册：每日一印×花信风×收集册（独立挂载：switchTab('grow')时塞进 g-n-tools，不动 renderGrow 双分支；v2.166.0） ============ */
 (function(){
   if(window._sealMount) return;
