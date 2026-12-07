@@ -1650,7 +1650,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.174.1</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.175.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2730,7 +2730,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.174.1-20261208'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.175.0-20261208'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -6248,6 +6248,7 @@ const QC_CMDS = [
   {cmd:"陪伴天数", label:"生成陪伴天数长图", sub:"从第一次记录到今天", k:"💛", run(){ try{ window.showCompanionPoster&&window.showCompanionPoster(); }catch(_){} }},
   {cmd:"那一天", label:"拆开过去某一天的记录", sub:"随机时间胶囊", k:"🕰", run(){ try{ window.showDayArchaeology&&window.showDayArchaeology(); }catch(_){} }},
   {cmd:"知命回应", label:"和我聊聊你记下的数据", sub:"本地对话·不联网", k:"💬", run(){ try{ window.openZhiMingChat&&window.openZhiMingChat(); }catch(_){} }},
+  {cmd:"塔罗牌魂", label:"生成塔罗牌魂长图", sub:"本命牌×共鸣牌×元素偏好", k:"🃏", run(){ try{ window.showTarotSoulPoster&&window.showTarotSoulPoster(); }catch(_){} }},
   {cmd:"趋势",   label:"查看占卜趋势图",  sub:"历史 → 趋势按钮", k:"📈", run(){ try{ window.renderTrendCharts&&window.renderTrendCharts(); }catch(_){} }},
   {cmd:"排行榜", label:"占卜复盘排行榜",  sub:"历史 → 排行按钮", k:"🏆", run(){ try{ window.showAccuracyDashboard&&window.showAccuracyDashboard(); }catch(_){} }},
   {cmd:"反馈",   label:"反馈问题（复制错误信息）", sub:"帮助", k:"💡", run(){ try{ window.copyErrInfo&&window.copyErrInfo(); window.showToastBottom&&window.showToastBottom('已复制设备信息，粘贴给开发者即可'); }catch(_){} }},
@@ -10713,6 +10714,159 @@ try{ window.analyzeCompanion = analyzeCompanion; }catch(_){}
 try{ window.showCompanionPoster = showCompanionPoster; }catch(_){}
 
 /* =========================================================
+ *  v2.175.0 · 塔罗牌魂：从你抽过的牌里，认出你的本命牌
+ *  纯读取 history 的 tarot/tarot_daily 记录，零新增录入。
+ * =========================================================*/
+function analyzeTarotSoul(){
+  const out={ok:false,total:0,distinct:0,first:null,soulmate:null,resonant:null,
+    element:[],suitLabel:'',elementLine:'',hitRate:null,upright:0,reversed:0,generated:''};
+  try{
+    const arr=(typeof getHistory==='function')?getHistory():[];
+    // 兼容多种 result 结构：cards/selectedCards 数组 + 顶层 cardId/id
+    const drawOf=(h)=>{
+      const r=h.result||{}; const cards=[];
+      const list=r.cards||r.selectedCards||[];
+      if(Array.isArray(list)) list.forEach(c=>{
+        if(c==null) return;
+        if(typeof c==='number') cards.push({id:c,reversed:false});
+        else if(typeof c==='object'){
+          const cid=(typeof c.cardId==='number')?c.cardId:(typeof c.id==='number'?c.id:null);
+          if(cid!=null) cards.push({id:cid,reversed:!!c.reversed});
+        }
+      });
+      if(typeof r.cardId==='number') cards.push({id:r.cardId,reversed:!!r.reversed});
+      else if(typeof r.id==='number') cards.push({id:r.id,reversed:!!r.reversed});
+      if(typeof h.cardId==='number') cards.push({id:h.cardId,reversed:false});
+      return cards;
+    };
+    const nameOf=(id)=>{ const t=(typeof TAROT_DATA!=='undefined')&&TAROT_DATA[id]; return t?t.name:('牌'+id); };
+    const dateOf=(ts)=>{ try{ const d=new Date(ts); return (d.getMonth()+1)+'月'+d.getDate()+'日'; }catch(_){ return ''; } };
+    const tarots=arr.filter(h=>h && (h.type==='tarot'||h.type==='tarot_daily'));
+    // 起点牌：按时间正序取第一次抽到的牌
+    const byTime=tarots.slice().sort((a,b)=>(a.ts||0)-(b.ts||0));
+    for(const h of byTime){ const d=drawOf(h); if(d.length){ out.first={id:d[0].id,name:nameOf(d[0].id),date:dateOf(h.ts)}; break; } }
+    // 统计每张牌
+    const stat={};
+    tarots.forEach(h=>{
+      drawOf(h).forEach(d=>{
+        if(d.id<0||d.id>77) return;
+        const s=stat[d.id]||(stat[d.id]={id:d.id,count:0,hit:0,marked:0,upright:0,reversed:0});
+        s.count++; out.total++;
+        if(d.reversed){ s.reversed++; out.reversed++; } else { s.upright++; out.upright++; }
+        if(h.accuracy==='hit'){ s.hit++; s.marked++; }
+        else if(h.accuracy==='miss'){ s.marked++; }
+      });
+    });
+    const entries=Object.values(stat);
+    if(!out.total) return out; // 空态
+    out.ok=true; out.distinct=entries.length;
+    const sorted=entries.slice().sort((a,b)=>b.count-a.count||b.marked-a.marked);
+    const top=sorted[0];
+    out.soulmate={id:top.id,name:nameOf(top.id),count:top.count,
+      desc:top.count>=5?'这张牌反复出现，像是你潜意识里绕不开的课题。':top.count>=3?'它来过好几次——值得留意它想提醒你什么。':'它出现得最多，是你目前最常遇见的一张牌。'};
+    // 共鸣牌：命中率最高且标记>=2 次；不足则为空
+    const reson=sorted.filter(s=>s.marked>=2).sort((a,b)=>(b.hit/b.marked)-(a.hit/a.marked)||b.marked-a.marked)[0];
+    if(reson) out.resonant={id:reson.id,name:nameOf(reson.id),count:reson.count,hit:reson.hit,marked:reson.marked,
+      rate:Math.round(reson.hit*100/reson.marked),
+      desc:'抽到「'+nameOf(reson.id)+'」的 '+reson.marked+' 次标记里，应验 '+reson.hit+' 次——你对这张牌的判断格外灵。'};
+    // 元素分布
+    const ELEM=[{key:'major',name:'大阿卡纳',label:'人生主题'},{key:'wands',name:'权杖 · 火',label:'行动热情'},
+      {key:'cups',name:'圣杯 · 水',label:'情感关系'},{key:'swords',name:'宝剑 · 风',label:'思绪决断'},
+      {key:'pentacles',name:'星币 · 土',label:'现实安定'}];
+    const bucket={major:0,wands:0,cups:0,swords:0,pentacles:0};
+    entries.forEach(s=>{ const t=(typeof TAROT_DATA!=='undefined')&&TAROT_DATA[s.id]; if(!t) return;
+      const k=t.type==='major'?'major':t.suit; if(k in bucket) bucket[k]+=s.count; });
+    out.element=ELEM.map(e=>({name:e.name,label:e.label,count:bucket[e.key],pct:out.total?Math.round(bucket[e.key]*100/out.total):0}));
+    const topEl=out.element.slice().sort((a,b)=>b.count-a.count)[0];
+    out.suitLabel=topEl?topEl.name:'';
+    out.elementLine=topEl&&topEl.count?('你的牌面偏向「'+topEl.name+'」（'+topEl.label+'）——'+topEl.pct+'% 的牌都落在这里，这正是你最常问自己的事。'):'';
+    const marked=entries.reduce((n,s)=>n+s.marked,0), hits=entries.reduce((n,s)=>n+s.hit,0);
+    out.hitRate=marked?Math.round(hits*100/marked):null;
+    out.generated=new Date().toLocaleDateString('zh-CN');
+  }catch(_){}
+  return out;
+}
+function showTarotSoulPoster(){
+  try{
+    const a=analyzeTarotSoul();
+    if(!a.ok){ try{ window.showToast&&window.showToast('还没有塔罗记录，先抽一次牌吧','info',1800); }catch(_){ _alert2('暂无塔罗记录'); } return; }
+    const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const t=(typeof TAROT_DATA!=='undefined')&&a.soulmate&&TAROT_DATA[a.soulmate.id];
+    const arcana=t?(t.type==='major'?'MAJOR ARCANA':String(t.suit||'').toUpperCase()):'ARCANA';
+    const faceCard=`<div style="flex:0 0 120px;background:linear-gradient(160deg,#6B5CA5,#3A2F66);border-radius:10px;padding:10px;color:#fff;text-align:center;box-shadow:0 4px 14px rgba(58,47,102,.25);">
+      <div style="font-size:9px;letter-spacing:1px;opacity:.8;">${esc(arcana)}</div>
+      <div style="font-size:26px;font-weight:900;margin:16px 0;line-height:1.2;">${esc(a.soulmate.name)}</div>
+      <div style="font-size:10px;opacity:.85;">◆ ${a.soulmate.count} 次相遇 ◆</div>
+    </div>`;
+    const elemBars=a.element.map(e=>`<div style="display:flex;align-items:center;gap:8px;margin:5px 0;">
+      <span style="width:80px;font-size:11px;color:#6B655B;flex:0 0 80px;">${esc(e.name)}</span>
+      <div style="flex:1;background:#EFE9DC;border-radius:99px;height:9px;overflow:hidden;"><div style="height:100%;width:${e.pct}%;background:linear-gradient(90deg,#8B6F47,#B8915A);border-radius:99px;"></div></div>
+      <span style="width:32px;text-align:right;font-size:11px;color:#8A8378;">${e.pct}%</span></div>`).join('');
+    const stat=(k,v)=>`<div style="flex:1;background:#fff;border-radius:12px;padding:11px 5px;text-align:center;border:1px solid #ECE6DA;"><div style="font-size:19px;font-weight:800;color:#3A342B;">${v}</div><div style="font-size:10px;color:#8A8378;margin-top:3px;">${k}</div></div>`;
+    const poster=`<div style="font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;width:640px;background:#FBF8F2;padding:26px 24px;box-sizing:border-box;color:#1F1A14;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:13px;color:#8A8378;letter-spacing:2px;">◆ 知命 · 塔罗牌魂</div>
+        <div style="font-size:11px;background:#EFE9DC;border-radius:99px;padding:4px 11px;color:#6B655B;">仅存本机</div>
+      </div>
+      <div style="text-align:center;padding:12px 0 2px;font-size:12px;color:#8A8378;letter-spacing:2px;">最常出现在你生命里的那张牌</div>
+      <div style="display:flex;gap:16px;align-items:center;background:#fff;border:1px solid #ECE6DA;border-radius:16px;padding:16px;margin:10px 0;">
+        ${faceCard}
+        <div style="flex:1;">
+          <div style="font-size:11px;color:#A39C8F;letter-spacing:2px;">你的本命牌</div>
+          <div style="font-size:25px;font-weight:900;color:#6B5CA5;margin:4px 0 8px;">${esc(a.soulmate.name)}</div>
+          <div style="font-size:12px;color:#6B655B;line-height:1.65;">${esc(a.soulmate.desc)}</div>
+          <div style="font-size:11px;color:#8A8378;margin-top:8px;">起点牌 ${esc(a.first&&a.first.name||'—')}（${esc(a.first&&a.first.date||'—')}）</div>
+        </div>
+      </div>
+      <div style="background:#fff;border:1px solid #ECE6DA;border-radius:14px;padding:12px 15px;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:700;color:#3A342B;margin-bottom:8px;">◆ 你的牌面元素</div>
+        ${elemBars}
+      </div>
+      <div style="font-size:12px;color:#6B655B;line-height:1.65;padding:2px 4px 12px;">${esc(a.elementLine)}</div>
+      <div style="display:flex;gap:9px;margin-bottom:12px;">${stat('抽牌总数',a.total)}${stat('不同牌',a.distinct)}${stat('正/逆位',a.upright+'/'+a.reversed)}${stat('共鸣牌',a.resonant?a.resonant.name:'—')}</div>
+      ${a.resonant?`<div style="font-size:11px;color:#8A8378;line-height:1.6;padding:0 4px;">✦ 高共鸣：${esc(a.resonant.desc)}</div>`:''}
+      <div style="display:flex;justify-content:space-between;margin-top:16px;font-size:11px;color:#A39C8F;">
+        <div>数据来自你的本地存档 · 仅存于本机</div>
+        <div>知命V2 · ${esc(a.generated)} 生成</div>
+      </div>
+    </div>`;
+    // 动态测量内容高度，画布贴合卡片（避免固定高导致的大片留白）
+    let W=640,H=520;
+    try{
+      const meas=document.createElement('div');
+      meas.style.cssText='position:absolute;left:-99999px;top:0;width:640px;visibility:hidden;';
+      meas.innerHTML=poster; document.body.appendChild(meas);
+      H=Math.ceil(meas.getBoundingClientRect().height)+4;
+      document.body.removeChild(meas);
+    }catch(_){ H=a.resonant?480:450; }
+    const svgStr=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml" style="margin:0;">${poster}</body></foreignObject></svg>`;
+    const url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svgStr);
+    const img=new Image();
+    img.onload=function(){
+      const canvas=document.createElement('canvas'), scale=2;
+      canvas.width=W*scale; canvas.height=H*scale;
+      const ctx=canvas.getContext('2d'); ctx.scale(scale,scale); ctx.drawImage(img,0,0,W,H);
+      try{
+        const link=document.createElement('a');
+        link.download=`知命_塔罗牌魂_${new Date().getFullYear()}.png`; link.href=canvas.toDataURL('image/png');
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        try{ window.showToast&&window.showToast('🖼 塔罗牌魂长图已生成','success'); }catch(_){}
+      }catch(e){ _tarotSoulFallback(poster); }
+    };
+    img.onerror=function(){ _tarotSoulFallback(poster); };
+    img.src=url;
+  }catch(e){ try{ window.showToast&&window.showToast('生成失败：'+e.message,'warn'); }catch(_){ _alert2('生成失败：'+e.message); } }
+}
+function _tarotSoulFallback(poster){
+  try{ const win=window.open('','_blank');
+    if(win){ win.document.write('<div style="padding:20px;"><h3>塔罗牌魂预览（右键图片另存）：</h3><div style="width:640px;margin:0 auto;">'+poster+'</div></div>'); win.document.close(); }
+    else _alert2('长图生成失败，请在桌面浏览器重试');
+  }catch(_){ _alert2('长图生成失败，请在桌面浏览器重试'); }
+}
+try{ window.analyzeTarotSoul = analyzeTarotSoul; }catch(_){}
+try{ window.showTarotSoulPoster = showTarotSoulPoster; }catch(_){}
+
+/* =========================================================
  *  v2.173.0 · 那一天数据考古（随机挖出过去某天的全部记录，零新增录入）
  * ========================================================= */
 function analyzeDayArchaeology(seed){
@@ -11138,6 +11292,12 @@ function renderMyPatternsHTML(){
     <div class="pat-section-t">💬 知命回应</div>
     <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">不算命，只帮你读懂自己记下的数据——问我"今天怎么样""判断准不准""认识多久了"，答案都从这里来。不联网、不上云。</div>
     <button class="btn-primary" style="width:100%;" onclick="window.openZhiMingChat&&window.openZhiMingChat()">💬 问问我</button>
+  </div>`;
+  // v2.175.0 · 塔罗牌魂：从抽过的牌里认出本命牌（纯读取 history 塔罗记录，零新增录入）
+  html += `<div class="pat-section" id="tarotSoulSection">
+    <div class="pat-section-t">🃏 塔罗牌魂</div>
+    <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">你抽过的每一张牌，都在悄悄勾勒你是谁——最常出现的是「本命牌」，最应验的是「高共鸣牌」。一张可分享的牌魂卡，认识那个反复出现在你生命里的象征。</div>
+    <button class="btn-primary" style="width:100%;" onclick="window.showTarotSoulPoster&&window.showTarotSoulPoster()">🃏 生成《塔罗牌魂》长图</button>
   </div>`;
   const copyText = generatePatternTextReport(p);
   html += `<div class="pat-copy-bar">

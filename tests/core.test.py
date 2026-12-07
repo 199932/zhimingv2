@@ -27,6 +27,7 @@
   T17 命理全档案 —— 13类命理结果聚合/每类取最新/摘要提取/基础档案/入口与长图函数（v2.172.0）
   T18 陪伴天数+那一天考古 —— 首次记录推算陪伴天数/最长连续 + 指定日聚合占卜心情手写字/入口与函数（v2.173.0）
   T19 知命回应 —— 本地规则引擎8意图识别/数据源综合/零网络/入口与对话函数（v2.174.0）
+  T20 塔罗牌魂 —— 本命牌(出现最多)/共鸣牌(命中率最高且>=2次)/元素聚合/起点牌/入口与长图函数（v2.175.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -595,6 +596,48 @@ try:
         check('T19 知命回应零网络请求', len(external)==0, ' || '.join(external[:2]))
         check('T19 知命回应零报错', len(zm_errs)==0, ' || '.join(zm_errs[:2]))
         zm_ctx.close()
+        # ---------- T20: 塔罗牌魂（v2.175.0 新功能） ----------
+        # 独立 context 注入带牌号(cardId)的塔罗 history，断言本命牌(出现最多)/共鸣牌(命中率最高且>=2次标记)
+        # /元素聚合/起点牌(最早记录)/入口/长图函数存在/零报错。
+        ts_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        ts_pg = ts_ctx.new_page()
+        ts_errs=[]
+        ts_pg.on('pageerror', lambda e: ts_errs.append(str(e)))
+        ts_pg.goto(f'http://localhost:{PORT}/index.html?v=ts'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        ts_pg.wait_for_timeout(1500)
+        ts = ts_pg.evaluate("""() => {
+          if(typeof window.analyzeTarotSoul!=='function') return {err:'fn missing'};
+          const now=Date.now();
+          // 牌0(愚者)出现3次全命中 -> 本命牌+共鸣牌；牌1(魔术师)出现2次1命中；牌19(太阳)出现1次
+          const cards=[[0],[0],[0],[1],[1],[19]];
+          const acc=['hit','hit','hit','hit','miss','hit'];
+          const hist=cards.map((c,i)=>({id:'t'+i, ts:now-(10-i)*86400000, type:'tarot',
+            accuracy:acc[i], input:{}, result:{cards:c.map(id=>({cardId:id,reversed:false}))}, note:''}));
+          localStorage.setItem('zhiming_v2_history', JSON.stringify(hist));
+          const a=window.analyzeTarotSoul();
+          let html=''; try{ html=window.renderMyPatternsHTML?window.renderMyPatternsHTML():''; }catch(e){ html='H_ERR:'+e.message; }
+          return {a, html, hasPoster: typeof window.showTarotSoulPoster==='function'};
+        }""")
+        if ts.get('err'):
+            check('T20 塔罗牌魂函数存在', False, ts['err'])
+        else:
+            a=ts['a']; html=ts.get('html','')
+            # 本命牌=愚者(牌0,3次)；共鸣牌=愚者(3/3=100%)；总抽牌6；不同牌3；起点牌=愚者(最早)
+            soulmate_ok = a.get('ok') and a.get('soulmate') and a['soulmate']['id']==0 and a['soulmate']['count']==3
+            reson_ok = a.get('resonant') and a['resonant']['id']==0 and a['resonant']['rate']==100
+            total_ok = a.get('total')==6 and a.get('distinct')==3
+            first_ok = a.get('first') and a['first']['id']==0
+            elem_ok = isinstance(a.get('element'), list) and len(a['element'])==5 and sum(e['count'] for e in a['element'])==6
+            ok=(soulmate_ok and reson_ok and total_ok and first_ok and elem_ok
+                and 'tarotSoulSection' in html and 'H_ERR' not in html and ts.get('hasPoster'))
+            check('T20 塔罗牌魂本命牌+共鸣牌+元素+入口+长图函数', ok,
+                  'ok=%s soulmate=%s(%s) reson=%s(%s%%) total=%s distinct=%s first=%s elem=%s entry=%s poster=%s' % (
+                    a.get('ok'), a.get('soulmate',{}).get('name'), a.get('soulmate',{}).get('count'),
+                    a.get('resonant',{}).get('name'), a.get('resonant',{}).get('rate'),
+                    a.get('total'), a.get('distinct'), a.get('first',{}).get('name'),
+                    [e['count'] for e in a.get('element',[])], 'tarotSoulSection' in html, ts.get('hasPoster')))
+        check('T20 塔罗牌魂零报错', len(ts_errs)==0, ' || '.join(ts_errs[:2]))
+        ts_ctx.close()
         errs2=[e for e in errs if not e.startswith('MARK')]
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
