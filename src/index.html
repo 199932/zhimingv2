@@ -1650,7 +1650,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.177.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.177.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2730,7 +2730,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.177.0-20261208'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.177.1-20261208'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -12747,7 +12747,7 @@ function __pickMood(btn,m){try{
 try{window.__pickMood=__pickMood;}catch(_){}
 function saveDiaryEntry(emoji, mood, note, tags, extra){
   try{
-    const a=__dm(); const _ent={date:__todayStr(), mood:(mood==null)?undefined:mood, note:note||'', tags:tags||[], ts:Date.now()}; if(extra){ for(var _k in extra){ _ent[_k]=extra[_k]; } } a.push(_ent);
+    const a=__dm(); const _ent={date:__todayStr(), ts:Date.now(), mood:(mood==null)?undefined:mood, note:note||'', tags:tags||[], ts:Date.now()}; if(extra){ for(var _k in extra){ _ent[_k]=extra[_k]; } } a.push(_ent);
     const seen={}; a.slice().reverse().forEach(e=>{seen[e.date]=seen[e.date]||e;});
     const b=Object.values(seen).sort((x,y)=>x.date.localeCompare(y.date));
     __dw(b); return true;
@@ -27610,7 +27610,7 @@ window._ftRefresh=function(){
     const data = _ck();
     const k = _dkey(new Date());
     const prev = data[k]||{};
-    data[k] = { m:draft.mood, e:(draft.energy!=null?draft.energy:(prev.e!=null?prev.e:60)), note:draft.note!=null?draft.note:(prev.note||""), t:Date.now() };
+    data[k] = { ts:Date.now(), m:draft.mood, e:(draft.energy!=null?draft.energy:(prev.e!=null?prev.e:60)), note:draft.note!=null?draft.note:(prev.note||""), t:Date.now() };
     _ckSave(data);
     window._growDraft = null;
     window.renderGrow();
@@ -32362,6 +32362,98 @@ try{ window._chartInit(); }catch(_e){}
     window.__skyFileSecBound=1;
   }
 })();
+/* ============ ⏰ 你的高效时辰·实测版：打卡时间戳→12时辰分桶→活跃/心情最好时辰（v2.175.1）============
+   时辰人格说「你生在子时=夜之子」（出生静态）；本卡用你的记录实测「你在哪个时辰最活跃/心情最好」（动态数据）——两路互证，同指高亮/分歧诚实标注。
+   数据源：zhiming_grow_ck_v1 + zhiming_v2_diary 中带 ts 的记录（v2.175.1 起写入带时间戳，旧记录无 ts 不计入——诚实攒数据，≥14条出结论）。 */
+(function(){
+  if(window._hourMount) return;
+  'use strict';
+  var SC=[['子','夜半','23-1'],['丑','鸡鸣','1-3'],['寅','平旦','3-5'],['卯','日出','5-7'],['辰','食时','7-9'],['巳','隅中','9-11'],['午','日中','11-13'],['未','日昳','13-15'],['申','晡时','15-17'],['酉','日入','17-19'],['戌','黄昏','19-21'],['亥','人定','21-23']];
+  function _shiOf(h){ return Math.floor(((h+1)%24)/2); }  /* 23->子(0), 0->子, 1->丑... */
+  function _load(){
+    var arr=[];
+    try{
+      var ck=JSON.parse(localStorage.getItem('zhiming_grow_ck_v1')||'{}');
+      Object.keys(ck).forEach(function(k){ var v=ck[k]; if(v&&v.ts) arr.push({ts:v.ts, m:v.m}); });
+    }catch(_){}
+    try{
+      var d=JSON.parse(localStorage.getItem('zhiming_v2_diary')||'[]');
+      d.forEach(function(e){ if(e&&e.ts) arr.push({ts:e.ts, m:e.mood}); });
+    }catch(_){}
+    return arr;
+  }
+  function _birthZhi(){
+    try{
+      var r=window._lynCtx&&window._lynCtx.r; if(r&&r.pillars&&r.pillars[3]) return r.pillars[3].gz?r.pillars[3].gz.charAt(1):null;
+      var b=JSON.parse(localStorage.getItem('zhiming_bazi_v1')||'null');
+      if(b&&b.pillars&&b.pillars[3]&&b.pillars[3].gz) return b.pillars[3].gz.charAt(1);
+    }catch(_){}
+    return null;
+  }
+  function _secHTML(){
+    try{
+      var arr=_load();
+      var cnt=arr.length;
+      var h='<div class="card"><div class="card-title">⏰ 你的高效时辰 · 实测</div>';
+      if(cnt<14){
+        h+='<div style="font-size:12.5px;color:var(--text-sub);line-height:1.8;">时辰人格说你「生在什么时辰」——这张卡用<b style="color:var(--text);">你自己的打卡记录</b>验证：你在哪个时辰最活跃、心情最好。</div>'
+          +'<div style="margin-top:8px;font-size:12px;color:var(--text-hint);line-height:1.8;">📊 攒数据中：已有 <b style="color:var(--text);">'+cnt+'</b> 条带时间戳的记录——攒到 <b style="color:var(--text);">14 条</b>自动出你的实测时辰表。<br>（打卡时自动记录时间，不用额外操作；旧记录没存时间，不编。）</div>';
+      }else{
+        var buckets=SC.map(function(){ return {n:0, ms:[]}; });
+        arr.forEach(function(e){
+          var sh=_shiOf(new Date(e.ts).getHours());
+          buckets[sh].n++;
+          if(typeof e.m==='number') buckets[sh].ms.push(e.m);
+        });
+        var best=null, bestMood=null;
+        buckets.forEach(function(b,i){
+          if(!best||b.n>best.n) best={i:i,n:b.n};
+          var avg=b.ms.length?b.ms.reduce(function(a,c){return a+c;},0)/b.ms.length:null;
+          b.avg=avg;
+          if(avg!=null&&b.ms.length>=3&&(!bestMood||avg<bestMood.avg)) bestMood={i:i,avg:avg};  /* mood 越小越好(1好5思考) */
+        });
+        var bz=_birthZhi();
+        var ziName=SC[best.i][0], zmName=SC[bestMood?bestMood.i:best.i][0];
+        h+='<div style="font-size:12.5px;color:var(--text-sub);line-height:1.8;">用你 <b style="color:var(--text);">'+cnt+'</b> 条打卡记录按十二时辰分了桶——</div>'
+          +'<div style="margin-top:7px;padding:8px 11px;background:rgba(124,158,99,.09);border-radius:12px;font-size:12.5px;color:var(--text-sub);line-height:1.85;">'
+          +'📈 你最活跃的时辰：<b style="color:var(--text);">'+ziName+'时</b>（'+SC[best.i][1]+' '+SC[best.i][2]+'点）——'+best.n+' 条记录落在这里'
+          +(bestMood?('<br>😊 心情最好的时辰：<b style="color:var(--text);">'+zmName+'时</b>（'+SC[bestMood.i][1]+' '+SC[bestMood.i][2]+'点）——平均 '+bestMood.avg.toFixed(1)+'/5'):'')
+          +'</div>';
+        if(bz){
+          var same=(bz===ziName)||(bestMood&&bz===zmName);
+          h+='<div style="margin-top:8px;font-size:12px;line-height:1.8;">'+(same
+            ?'🤝 <b style="color:var(--text);">命理与记录对上了</b>：你生在'+bz+'时，实测最活跃/心情最好的时辰也是它——「什么时辰的人」在你身上是真的。'
+            :'🔀 <b style="color:var(--text);">命理与记录不完全一致</b>：你生在'+bz+'时（时辰人格的依据），但实测最活跃的是'+ziName+'时——出生定的是「天生的节律倾向」，实际作息会被工作/习惯拉走，两个都是你。')+'</div>';
+        }
+        /* 迷你条形 */
+        var mx=Math.max.apply(null, buckets.map(function(b){return b.n;}))||1;
+        h+='<div style="margin-top:9px;display:flex;align-items:flex-end;gap:2px;height:52px;">';
+        buckets.forEach(function(b,i){
+          var hh=Math.max(3, Math.round(b.n/mx*46));
+          h+='<div style="flex:1;text-align:center;"><div style="height:'+hh+'px;background:'+(best.i===i?'var(--pri)':'rgba(124,158,99,.35)')+';border-radius:3px 3px 0 0;"></div><div style="font-size:8.5px;color:var(--text-hint);margin-top:2px;">'+SC[i][0]+'</div></div>';
+        });
+        h+='</div>';
+      }
+      h+='</div>';
+      return h;
+    }catch(_e){ return ''; }
+  }
+  window._hourRefresh=function(){
+    var pan=document.getElementById('g-p-today')||document.getElementById('g-n-today'); if(!pan) return;
+    var old=null, cards=pan.querySelectorAll('.card');
+    for(var i=0;i<cards.length;i++){ var t=cards[i].querySelector('.card-title'); if(t&&t.textContent.indexOf('高效时辰')>=0){ old=cards[i]; break; } }
+    var tmp=document.createElement('div'); tmp.innerHTML=_secHTML();
+    var card=tmp.firstElementChild; if(!card) return;
+    if(old){ old.replaceWith(card); } else { pan.appendChild(card); }
+  };
+  window._hourMount=function(){ try{ window._hourRefresh(); }catch(_){} };
+  var _t=0, _iv=setInterval(function(){
+    _t++;
+    if(document.getElementById('g-p-today')||document.getElementById('g-n-today')){ clearInterval(_iv); window._hourMount(); }
+    else if(_t>60){ clearInterval(_iv); }
+  }, 500);
+})();
+
 /* ============ 📝 今日一问：每天一个自问（60题池·四类×15）+一行回答+来年同日回看（v2.174.1）============
    题索引=当年第N天%60（确定性·每年循环）；记录 zhiming_wen_v1 {日期:{q,a}}；纯本地。
    题池质量纪律：人话·具体·不鸡汤；一半自省一半带行动钩。 */
