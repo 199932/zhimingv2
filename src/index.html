@@ -1650,7 +1650,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.175.1</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.176.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2730,7 +2730,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.175.1-20261208'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.176.0-20261208'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -6249,6 +6249,7 @@ const QC_CMDS = [
   {cmd:"那一天", label:"拆开过去某一天的记录", sub:"随机时间胶囊", k:"🕰", run(){ try{ window.showDayArchaeology&&window.showDayArchaeology(); }catch(_){} }},
   {cmd:"知命回应", label:"和我聊聊你记下的数据", sub:"本地对话·不联网", k:"💬", run(){ try{ window.openZhiMingChat&&window.openZhiMingChat(); }catch(_){} }},
   {cmd:"塔罗牌魂", label:"生成塔罗牌魂长图", sub:"本命牌×共鸣牌×元素偏好", k:"🃏", run(){ try{ window.showTarotSoulPoster&&window.showTarotSoulPoster(); }catch(_){} }},
+  {cmd:"心情年轮", label:"生成心情年轮长图", sub:"全年日记×情绪曲线×睡眠", k:"📈", run(){ try{ window.showMoodYearPoster&&window.showMoodYearPoster(); }catch(_){} }},
   {cmd:"趋势",   label:"查看占卜趋势图",  sub:"历史 → 趋势按钮", k:"📈", run(){ try{ window.renderTrendCharts&&window.renderTrendCharts(); }catch(_){} }},
   {cmd:"排行榜", label:"占卜复盘排行榜",  sub:"历史 → 排行按钮", k:"🏆", run(){ try{ window.showAccuracyDashboard&&window.showAccuracyDashboard(); }catch(_){} }},
   {cmd:"反馈",   label:"反馈问题（复制错误信息）", sub:"帮助", k:"💡", run(){ try{ window.copyErrInfo&&window.copyErrInfo(); window.showToastBottom&&window.showToastBottom('已复制设备信息，粘贴给开发者即可'); }catch(_){} }},
@@ -10867,6 +10868,175 @@ try{ window.analyzeTarotSoul = analyzeTarotSoul; }catch(_){}
 try{ window.showTarotSoulPoster = showTarotSoulPoster; }catch(_){}
 
 /* =========================================================
+ *  v2.176.0 · 心情年轮：把一整年的日记按周画成情绪曲线 + 睡眠带
+ *  纯读取现有日记（mood/bed），零新增录入，不碰今日页首屏。
+ * =========================================================*/
+function _moodYearEntries(){
+  // 兼容日记的两种历史形态：数组 [{date,mood,bed}] 与对象 {date:{moodIndex,bed}}
+  // 注意：mood 字段是 1-based(1喜..5思)，moodIndex 才是 0-based(0..4)，不可混加。
+  const pick=(e)=>{
+    let m=null;
+    if(e.mood!=null) m=e.mood;              // 1-based，原样
+    else if(e.moodIndex!=null){             // 0-based，转 1-based
+      m=(typeof e.moodIndex==='number' && e.moodIndex>=0 && e.moodIndex<=4)? e.moodIndex+1 : e.moodIndex;
+    }
+    return {mood:(typeof m==='number'?m:null), bed:e.bed||''};
+  };
+  let raw=[]; try{ raw=JSON.parse(localStorage.getItem('zhiming_v2_diary')||'[]'); }catch(_){ raw=[]; }
+  const out=[];
+  if(Array.isArray(raw)){
+    raw.forEach(e=>{ if(!e||!e.date) return; const p=pick(e); out.push({date:e.date, mood:p.mood, bed:p.bed}); });
+  } else if(raw && typeof raw==='object'){
+    Object.keys(raw).forEach(k=>{ const p=pick(raw[k]||{}); out.push({date:k, mood:p.mood, bed:p.bed}); });
+  }
+  return out;
+}
+function analyzeMoodYear(year){
+  const y=year||new Date().getFullYear();
+  const out={year:y, ok:false, weeks:[], dist:[0,0,0,0,0], moodDays:0, bedDays:0,
+    avgMood:0, avgBed:0, bestWeek:null, roughWeek:null, keyword:'', streak:0, generated:''};
+  try{
+    const entries=_moodYearEntries().filter(e=>String(e.date).indexOf(String(y))===0);
+    if(!entries.length) return out;
+    // 计算某日期所在年的第几周（0 起，最多 53）
+    const weekOf=(dstr)=>{
+      const d=new Date(dstr+'T00:00:00'); const start=new Date(y,0,1);
+      return Math.max(0,Math.min(52,Math.floor((d-start)/604800000)));
+    };
+    const buckets={};
+    entries.forEach(e=>{
+      const w=weekOf(e.date);
+      const b=buckets[w]||(buckets[w]={moods:[],beds:[],count:0});
+      if(typeof e.mood==='number' && e.mood>=1 && e.mood<=5){ b.moods.push(e.mood); out.dist[e.mood-1]++; out.moodDays++; }
+      if(e.bed){ let h=parseInt(e.bed,10); if(!isNaN(h)){ if(h<12) h+=24; b.beds.push(h); out.bedDays++; } }
+      b.count++;
+    });
+    const weeks=[];
+    for(let w=0;w<53;w++){
+      const b=buckets[w];
+      if(!b) continue;
+      const avgM=b.moods.length? b.moods.reduce((a,c)=>a+c,0)/b.moods.length : null;
+      const avgB=b.beds.length? b.beds.reduce((a,c)=>a+c,0)/b.beds.length : null;
+      weeks.push({w, count:b.count, mood:avgM==null?null:+avgM.toFixed(2), bed:avgB==null?null:+avgB.toFixed(2)});
+    }
+    out.weeks=weeks;
+    const withMood=weeks.filter(x=>x.mood!=null);
+    if(withMood.length){
+      out.avgMood=+(withMood.reduce((a,x)=>a+x.mood,0)/withMood.length).toFixed(2);
+      const sorted=withMood.slice().sort((a,b)=>a.mood-b.mood); // 心情分越低越好
+      out.bestWeek=sorted[0]; out.roughWeek=sorted[sorted.length-1];
+    }
+    const withBed=weeks.filter(x=>x.bed!=null);
+    if(withBed.length) out.avgBed=+(withBed.reduce((a,x)=>a+x.bed,0)/withBed.length).toFixed(2);
+    // 最长连续记录天数（按日期去重后连续）
+    const days=[...new Set(entries.map(e=>e.date))].sort();
+    let cur=0,max=0,prev=null;
+    days.forEach(ds=>{
+      const t=new Date(ds+'T00:00:00').getTime();
+      if(prev!=null && t-prev===86400000) cur++; else cur=1;
+      if(cur>max) max=cur; prev=t;
+    });
+    out.streak=max;
+    // 年度情绪关键词（纯文字符号，避免导出长图 emoji 方框）
+    if(out.moodDays===0) out.keyword='这一年还没记过心情';
+    else if(out.avgMood<=1.8) out.keyword='◆ 大多时候，你是平静而明亮的';
+    else if(out.avgMood<=2.6) out.keyword='◇ 起起伏伏，但总体走得稳';
+    else out.keyword='✦ 情绪很深，你一直在认真感受';
+    out.ok=true;
+    out.generated=new Date().toLocaleDateString('zh-CN');
+  }catch(_){}
+  return out;
+}
+function showMoodYearPoster(){
+  try{
+    const a=analyzeMoodYear();
+    if(!a.ok){ try{ window.showToast&&window.showToast('这一年还没有日记，先去「成长」记一笔心情吧','info',1800); }catch(_){ _alert2('这一年还没有日记'); } return; }
+    const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const W=640;
+    const moodColor=m=> m==null?'#E8E2D6': m<=1.5?'#66BBA0': m<=2.5?'#9BC98E': m<=3.5?'#E7C46B': m<=4.5?'#E39B6B':'#D97A7A';
+    // 情绪色带：每周一格
+    const cellW=Math.floor((W-72)/53), bandH=26;
+    let band='';
+    a.weeks.forEach(x=>{
+      const c=moodColor(x.mood);
+      band+=`<rect x="${36+x.w*cellW}" y="0" width="${Math.max(2,cellW-1)}" height="${bandH}" rx="2" fill="${c}"><title>第${x.w+1}周 心情${x.mood==null?'—':x.mood}</title></rect>`;
+    });
+    // 睡眠折线（same chart area）
+    const beds=a.weeks.map(x=>x.bed).filter(v=>v!=null);
+    let line='';
+    if(beds.length>1){
+      const minB=18, maxB=30;
+      const pts=a.weeks.map((x,i)=> x.bed==null?null:[36+x.w*cellW+cellW/2, bandH+40+(1-(Math.min(maxB,Math.max(minB,x.bed))-minB)/(maxB-minB))*70]).filter(Boolean);
+      if(pts.length>1) line=`<polyline points="${pts.map(p=>p[0]+','+p[1]).join(' ')}" fill="none" stroke="#8B6F47" stroke-width="2" stroke-linejoin="round" opacity=".85"/>`;
+    }
+    const stat=(k,v)=>`<div style="flex:1;background:#fff;border-radius:12px;padding:11px 4px;text-align:center;border:1px solid #ECE6DA;"><div style="font-size:19px;font-weight:800;color:#3A342B;">${v}</div><div style="font-size:10px;color:#8A8378;margin-top:3px;">${k}</div></div>`;
+    const distBar=a.dist.map((n,i)=>{
+      const m=i+1, col=moodColor(m), pct=a.moodDays?Math.round(n*100/a.moodDays):0;
+      return `<div style="display:flex;align-items:center;gap:8px;margin:5px 0;"><span style="width:56px;font-size:11px;color:#6B655B;flex:0 0 56px;">${['开心','平静','忧虑','愤怒','思考'][i]}</span>
+        <div style="flex:1;background:#EFE9DC;border-radius:99px;height:9px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${col};border-radius:99px;"></div></div>
+        <span style="width:32px;text-align:right;font-size:11px;color:#8A8378;">${pct}%</span></div>`;
+    }).join('');
+    const bedLine=a.bedDays? `平均就寝 ${String(Math.floor(a.avgBed%24)).padStart(2,'0')}:${String(Math.round((a.avgBed%1)*60)).padStart(2,'0')}${a.avgBed>=24?'（零点后）':''}` : '还没记过睡眠';
+    const chartH=bandH+120;
+    const poster=`<div style="font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;width:${W}px;background:#FBF8F2;padding:26px 24px;box-sizing:border-box;color:#1F1A14;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:13px;color:#8A8378;letter-spacing:2px;">◆ 知命 · 心情年轮</div>
+        <div style="font-size:11px;background:#EFE9DC;border-radius:99px;padding:4px 11px;color:#6B655B;">${a.year} 年</div>
+      </div>
+      <div style="text-align:center;padding:12px 0 4px;font-size:17px;font-weight:800;color:#3A342B;">${esc(a.keyword)}</div>
+      <div style="background:#fff;border:1px solid #ECE6DA;border-radius:14px;padding:12px 0 8px;margin:10px 0;">
+        <div style="font-size:11px;color:#8A8378;padding:0 14px 6px;">每周一格 · 绿=平静 黄=起伏 红=浓烈</div>
+        <svg xmlns="http://www.w3.org/2000/svg" width="${W-48}" height="${chartH}" viewBox="0 0 ${W-48} ${chartH}">
+          <g transform="translate(0,4)">${band}</g>
+          <g transform="translate(0,0)">${line}</g>
+          <text x="14" y="${bandH+34}" font-size="10" fill="#A39C8F">就寝</text>
+          <text x="${W-140}" y="${chartH-6}" font-size="10" fill="#A39C8F">${a.weeks.length} 周有记录</text>
+        </svg>
+      </div>
+      <div style="display:flex;gap:9px;margin-bottom:12px;">${stat('记录心情',a.moodDays+'天')}${stat('记录睡眠',a.bedDays+'天')}${stat('最长连续',a.streak+'天')}${stat('平均心情',a.avgMood||'—')}</div>
+      <div style="background:#fff;border:1px solid #ECE6DA;border-radius:14px;padding:12px 15px;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:700;color:#3A342B;margin-bottom:8px;">◆ 心情分布</div>${distBar}
+      </div>
+      <div style="font-size:12px;color:#6B655B;line-height:1.65;padding:0 4px;">${bedLine}${a.bestWeek?` · 第 ${a.bestWeek.w+1} 周最平静（${a.bestWeek.mood}）`:''}</div>
+      <div style="display:flex;justify-content:space-between;margin-top:16px;font-size:11px;color:#A39C8F;">
+        <div>数据来自你的本地日记 · 仅存于本机</div>
+        <div>知命V2 · ${esc(a.generated)} 生成</div>
+      </div>
+    </div>`;
+    let H=560;
+    try{ const meas=document.createElement('div');
+      meas.style.cssText='position:absolute;left:-99999px;top:0;width:'+W+'px;visibility:hidden;';
+      meas.innerHTML=poster; document.body.appendChild(meas);
+      H=Math.ceil(meas.getBoundingClientRect().height)+4; document.body.removeChild(meas);
+    }catch(_){}
+    const svgStr=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml" style="margin:0;">${poster}</body></foreignObject></svg>`;
+    const url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svgStr);
+    const img=new Image();
+    img.onload=function(){
+      const canvas=document.createElement('canvas'), scale=2;
+      canvas.width=W*scale; canvas.height=H*scale;
+      const ctx=canvas.getContext('2d'); ctx.scale(scale,scale); ctx.drawImage(img,0,0,W,H);
+      try{
+        const link=document.createElement('a');
+        link.download=`知命_心情年轮_${a.year}.png`; link.href=canvas.toDataURL('image/png');
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        try{ window.showToast&&window.showToast('🖼 心情年轮长图已生成','success'); }catch(_){}
+      }catch(e){ _moodYearFallback(poster); }
+    };
+    img.onerror=function(){ _moodYearFallback(poster); };
+    img.src=url;
+  }catch(e){ try{ window.showToast&&window.showToast('生成失败：'+e.message,'warn'); }catch(_){ _alert2('生成失败：'+e.message); } }
+}
+function _moodYearFallback(poster){
+  try{ const win=window.open('','_blank');
+    if(win){ win.document.write('<div style="padding:20px;"><h3>心情年轮预览（右键图片另存）：</h3><div style="width:640px;margin:0 auto;">'+poster+'</div></div>'); win.document.close(); }
+    else _alert2('长图生成失败，请在桌面浏览器重试');
+  }catch(_){ _alert2('长图生成失败，请在桌面浏览器重试'); }
+}
+try{ window.analyzeMoodYear = analyzeMoodYear; }catch(_){}
+try{ window.showMoodYearPoster = showMoodYearPoster; }catch(_){}
+
+/* =========================================================
  *  v2.173.0 · 那一天数据考古（随机挖出过去某天的全部记录，零新增录入）
  * ========================================================= */
 function analyzeDayArchaeology(seed){
@@ -11298,6 +11468,12 @@ function renderMyPatternsHTML(){
     <div class="pat-section-t">🃏 塔罗牌魂</div>
     <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">你抽过的每一张牌，都在悄悄勾勒你是谁——最常出现的是「本命牌」，最应验的是「高共鸣牌」。一张可分享的牌魂卡，认识那个反复出现在你生命里的象征。</div>
     <button class="btn-primary" style="width:100%;" onclick="window.showTarotSoulPoster&&window.showTarotSoulPoster()">🃏 生成《塔罗牌魂》长图</button>
+  </div>`;
+  // v2.176.0 · 心情年轮：全年日记按周画成情绪曲线+睡眠带（纯读取日记，零新增录入）
+  html += `<div class="pat-section" id="moodYearSection">
+    <div class="pat-section-t">📈 心情年轮</div>
+    <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">这一年，你的心情是怎么一路走过来的？每周一格的颜色带，叠上就寝曲线——一张可分享的长图，回看自己的起伏节奏。</div>
+    <button class="btn-primary" style="width:100%;" onclick="window.showMoodYearPoster&&window.showMoodYearPoster()">📈 生成《心情年轮》长图</button>
   </div>`;
   const copyText = generatePatternTextReport(p);
   html += `<div class="pat-copy-bar">

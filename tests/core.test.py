@@ -28,6 +28,7 @@
   T18 陪伴天数+那一天考古 —— 首次记录推算陪伴天数/最长连续 + 指定日聚合占卜心情手写字/入口与函数（v2.173.0）
   T19 知命回应 —— 本地规则引擎8意图识别/数据源综合/零网络/入口与对话函数（v2.174.0）
   T20 塔罗牌魂 —— 本命牌(出现最多)/共鸣牌(命中率最高且>=2次)/元素聚合/起点牌/入口与长图函数（v2.175.0）
+  T21 心情年轮 —— 全年日记按周聚合情绪曲线/睡眠带/心情分布/连续天数/入口与长图函数（v2.176.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -638,6 +639,45 @@ try:
                     [e['count'] for e in a.get('element',[])], 'tarotSoulSection' in html, ts.get('hasPoster')))
         check('T20 塔罗牌魂零报错', len(ts_errs)==0, ' || '.join(ts_errs[:2]))
         ts_ctx.close()
+        # ---------- T21: 心情年轮（v2.176.0 新功能） ----------
+        # 独立 context 注入带日期的日记(数组形态 mood/bed)，断言按周聚合/心情分布/睡眠/最长连续/入口/长图/零报错。
+        my_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        my_pg = my_ctx.new_page()
+        my_errs=[]
+        my_pg.on('pageerror', lambda e: my_errs.append(str(e)))
+        my_pg.goto(f'http://localhost:{PORT}/index.html?v=my'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        my_pg.wait_for_timeout(1500)
+        my = my_pg.evaluate("""() => {
+          if(typeof window.analyzeMoodYear!=='function') return {err:'fn missing'};
+          const Y=new Date().getFullYear();
+          // 连续 5 天心情 1/2/3/4/5 + 就寝时间，再加 2 天后一条(断开连续)
+          const base=new Date(Y,2,1);
+          const ds=n=>{const d=new Date(base.getTime()+n*86400000);return Y+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+          const diary=[];
+          for(let i=0;i<5;i++) diary.push({date:ds(i),mood:i+1,bed:(i<3?'23:00':'01:30'),note:''});
+          diary.push({date:ds(7),mood:2,bed:'22:30',note:''});
+          localStorage.setItem('zhiming_v2_diary', JSON.stringify(diary));
+          const a=window.analyzeMoodYear(Y);
+          let html=''; try{ html=window.renderMyPatternsHTML?window.renderMyPatternsHTML():''; }catch(e){ html='H_ERR:'+e.message; }
+          return {a, html, hasPoster: typeof window.showMoodYearPoster==='function'};
+        }""")
+        if my.get('err'):
+            check('T21 心情年轮函数存在', False, my['err'])
+        else:
+            a=my['a']; html=my.get('html','')
+            weeks_ok = a.get('ok') and isinstance(a.get('weeks'),list) and len(a['weeks'])>=1
+            dist_ok = a.get('dist')==[1,2,1,1,1] and a.get('moodDays')==6  # 注入数据里 mood=2 出现两次
+            bed_ok = a.get('bedDays')==6 and a.get('avgBed')>0
+            streak_ok = a.get('streak')==5  # 连续5天后断开
+            avg_ok = a.get('avgMood')>0 and a.get('keyword') and '这一年还没' not in a['keyword']
+            ok=(weeks_ok and dist_ok and bed_ok and streak_ok and avg_ok
+                and 'moodYearSection' in html and 'H_ERR' not in html and my.get('hasPoster'))
+            check('T21 心情年轮周聚合+分布+睡眠+连续+入口+长图函数', ok,
+                  'ok=%s weeks=%s dist=%s moodDays=%s bedDays=%s avgBed=%s streak=%s avgMood=%s entry=%s poster=%s' % (
+                    a.get('ok'), len(a.get('weeks',[])), a.get('dist'), a.get('moodDays'), a.get('bedDays'),
+                    a.get('avgBed'), a.get('streak'), a.get('avgMood'), 'moodYearSection' in html, my.get('hasPoster')))
+        check('T21 心情年轮零报错', len(my_errs)==0, ' || '.join(my_errs[:2]))
+        my_ctx.close()
         errs2=[e for e in errs if not e.startswith('MARK')]
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
