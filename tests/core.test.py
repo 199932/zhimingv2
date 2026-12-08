@@ -30,6 +30,7 @@
   T20 塔罗牌魂 —— 本命牌(出现最多)/共鸣牌(命中率最高且>=2次)/元素聚合/起点牌/入口与长图函数（v2.175.0）
   T21 心情年轮 —— 全年日记按周聚合情绪曲线/睡眠带/心情分布/连续天数/入口与长图函数（v2.176.0）
   T22 占卜生物钟 —— 时间戳聚合24h/星期节律/黄金时刻/灵感日/晨型夜型/入口与长图函数（v2.177.0）
+  T23 沉默与归来 —— 时间戳间隔计算/最长沉默/归来次数/当前断档/呼吸节奏/入口与长图函数（v2.178.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -722,6 +723,43 @@ try:
                     a.get('chronotype'), 'bioClockSection' in html, bc.get('hasPoster')))
         check('T22 占卜生物钟零报错', len(bc_errs)==0, ' || '.join(bc_errs[:2]))
         bc_ctx.close()
+        # ---------- T23: 沉默与归来（v2.178.0 新功能） ----------
+        # 注入带已知间隔的 history 时间戳，断言间隔/最长沉默/归来次数/当前断档/呼吸节奏/入口/长图/零报错。
+        sl_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        sl_pg = sl_ctx.new_page()
+        sl_errs=[]
+        sl_pg.on('pageerror', lambda e: sl_errs.append(str(e)))
+        sl_pg.goto(f'http://localhost:{PORT}/index.html?v=sl'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        sl_pg.wait_for_timeout(1500)
+        sl = sl_pg.evaluate("""() => {
+          if(typeof window.analyzeSilence!=='function') return {err:'fn missing'};
+          localStorage.removeItem('zhiming_v2_diary');
+          // 相对今天的记录日：-30,-29,-28 / 沉默5天 / -22,-21 / 沉默3天 / -17
+          const offs=[-30,-29,-28,-22,-21,-17];
+          const hist=offs.map((o,i)=>{
+            const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+o);
+            return {id:'s'+i, ts:d.getTime(), type:'tarot', accuracy:'hit', input:{}, result:{}, note:''};
+          });
+          localStorage.setItem('zhiming_v2_history', JSON.stringify(hist));
+          const a=window.analyzeSilence();
+          let html=''; try{ html=window.renderMyPatternsHTML?window.renderMyPatternsHTML():''; }catch(e){ html='H_ERR:'+e.message; }
+          return {a, html, hasPoster: typeof window.showSilencePoster==='function'};
+        }""")
+        if sl.get('err'):
+            check('T23 沉默与归来函数存在', False, sl['err'])
+        else:
+            a=sl['a']; html=sl.get('html','')
+            base_ok = a.get('ok') and a.get('totalDays')==6 and a.get('longest')==5 and a.get('comebacks')==2 and a.get('currentGap')==17
+            gaps_ok = len(a.get('gaps',[]))==2 and len(a.get('longGaps',[]))==2
+            rhythm_ok = isinstance(a.get('rhythm'),list) and 12<=len(a['rhythm'])<=40 and a.get('spanDays',0)>=14
+            entry_ok = 'silenceSection' in html and 'H_ERR' not in html and sl.get('hasPoster')
+            ok = base_ok and gaps_ok and rhythm_ok and entry_ok
+            check('T23 沉默与归来间隔+最长沉默+归来+断档+节奏+入口+长图函数', ok,
+                  'ok=%s totalDays=%s longest=%s comebacks=%s currentGap=%s gaps=%s rhythm=%s entry=%s poster=%s' % (
+                    a.get('ok'), a.get('totalDays'), a.get('longest'), a.get('comebacks'), a.get('currentGap'),
+                    len(a.get('gaps',[])), len(a.get('rhythm',[])), 'silenceSection' in html, sl.get('hasPoster')))
+        check('T23 沉默与归来零报错', len(sl_errs)==0, ' || '.join(sl_errs[:2]))
+        sl_ctx.close()
         errs2=[e for e in errs if not e.startswith('MARK')]
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。

@@ -1650,7 +1650,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.177.1</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.178.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2730,7 +2730,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.177.1-20261208'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.178.0-20261208'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -6251,6 +6251,7 @@ const QC_CMDS = [
   {cmd:"塔罗牌魂", label:"生成塔罗牌魂长图", sub:"本命牌×共鸣牌×元素偏好", k:"🃏", run(){ try{ window.showTarotSoulPoster&&window.showTarotSoulPoster(); }catch(_){} }},
   {cmd:"心情年轮", label:"生成心情年轮长图", sub:"全年日记×情绪曲线×睡眠", k:"📈", run(){ try{ window.showMoodYearPoster&&window.showMoodYearPoster(); }catch(_){} }},
   {cmd:"占卜生物钟", label:"生成占卜生物钟长图", sub:"24小时×星期节律×黄金时刻", k:"⏰", run(){ try{ window.showBioClockPoster&&window.showBioClockPoster(); }catch(_){} }},
+  {cmd:"沉默与归来", label:"生成沉默与归来长图", sub:"记录间隔×停顿×归来", k:"🌊", run(){ try{ window.showSilencePoster&&window.showSilencePoster(); }catch(_){} }},
   {cmd:"趋势",   label:"查看占卜趋势图",  sub:"历史 → 趋势按钮", k:"📈", run(){ try{ window.renderTrendCharts&&window.renderTrendCharts(); }catch(_){} }},
   {cmd:"排行榜", label:"占卜复盘排行榜",  sub:"历史 → 排行按钮", k:"🏆", run(){ try{ window.showAccuracyDashboard&&window.showAccuracyDashboard(); }catch(_){} }},
   {cmd:"反馈",   label:"反馈问题（复制错误信息）", sub:"帮助", k:"💡", run(){ try{ window.copyErrInfo&&window.copyErrInfo(); window.showToastBottom&&window.showToastBottom('已复制设备信息，粘贴给开发者即可'); }catch(_){} }},
@@ -11198,6 +11199,125 @@ try{ window.analyzeBioClock = analyzeBioClock; }catch(_){}
 try{ window.showBioClockPoster = showBioClockPoster; }catch(_){}
 
 /* =========================================================
+ *  v2.178.0 · 沉默与归来：从时间戳里找出你停下来的日子与回来的那一刻
+ *  纯读取 history(ts) + diary(date)，零新增录入，不碰今日页首屏。
+ * =========================================================*/
+function _silenceDays(){
+  // 汇总所有"有记录的日子"（按本地日期 YYYY-MM-DD 去重，interval 按自然日算）
+  const set=new Set();
+  const dayStr=t=>{ const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+  try{ _bioClockHistory().forEach(h=>{ const t=Number(h.ts); if(!isNaN(t)) set.add(dayStr(t)); }); }catch(_){}
+  try{ _moodYearEntries().forEach(e=>{ if(e.date) set.add(dayStr(new Date(String(e.date).slice(0,10)+'T12:00:00').getTime())); }); }catch(_){}
+  return [...set].map(s=>s+'T12:00:00').sort((a,b)=>new Date(a)-new Date(b));
+}
+function analyzeSilence(){
+  const out={ok:false, totalDays:0, spanDays:0, first:'', last:'',
+    gaps:[], longGaps:[], longest:0, comebacks:0, currentGap:0, rhythm:[], generated:''};
+  try{
+    const days=_silenceDays();
+    if(days.length<2) return out;
+    const t=days.map(s=>new Date(s).getTime());
+    out.totalDays=days.length;
+    out.first=dayStr2(days[0]); out.last=dayStr2(days[days.length-1]);
+    out.spanDays=Math.round((t[t.length-1]-t[0])/86400000)+1;
+    function dayStr2(s){ const d=new Date(s); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+    // 相邻记录日之间的自然日间隔（gap = 相差天数 - 1，即中间空了几天）
+    const gaps=[];
+    for(let i=1;i<t.length;i++){ const g=Math.round((t[i]-t[i-1])/86400000)-1; if(g>0) gaps.push({gap:g, from:dayStr2(days[i-1]), to:dayStr2(days[i])}); }
+    out.gaps=gaps;
+    const longGaps=gaps.filter(x=>x.gap>=3);            // 停了 3 天以上算一次"沉默"
+    out.longGaps=longGaps;
+    out.longest=longGaps.length?Math.max.apply(null,longGaps.map(x=>x.gap)):0;
+    out.comebacks=longGaps.length;                       // 每次沉默后都回来了（因为还有后续记录）
+    // 当前断档：最后一条记录到今天
+    const today=new Date(); today.setHours(12,0,0,0);
+    out.currentGap=Math.max(0,Math.round((today.getTime()-t[t.length-1])/86400000));
+    // 呼吸节奏：把跨度切成最多 40 段，每段标记有记录/沉默
+    const N=Math.min(40,Math.max(12,out.spanDays));
+    const seg=out.spanDays/N;
+    for(let i=0;i<N;i++){
+      const lo=t[0]+i*seg*86400000, hi=lo+seg*86400000;
+      const has=t.some(x=>x>=lo&&x<hi);
+      out.rhythm.push(has?1:0);
+    }
+    out.ok=true; out.generated=new Date().toLocaleDateString('zh-CN');
+  }catch(_){}
+  return out;
+}
+function showSilencePoster(){
+  try{
+    const a=analyzeSilence();
+    if(!a.ok){ try{ window.showToast&&window.showToast('还没有足够的记录，先记几笔再来吧','info',1800); }catch(_){ _alert2('还没有足够的记录'); } return; }
+    const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const W=640;
+    // 呼吸节奏条：有记录=暖色实心，沉默=浅色留白
+    const segW=Math.floor((W-56)/a.rhythm.length);
+    let rhythmBar='';
+    a.rhythm.forEach((v,i)=>{ rhythmBar+=`<rect x="${28+i*segW}" y="0" width="${Math.max(2,segW-2)}" height="20" rx="3" fill="${v?'#C7A87A':'#EDE6D8'}"><title>${v?'有记录':'沉默期'}</title></rect>`; });
+    // 最长沉默TOP3
+    const top=a.longGaps.slice().sort((x,y)=>y.gap-x.gap).slice(0,3);
+    const gapRows=top.length?top.map(x=>`<div style="display:flex;justify-content:space-between;font-size:11px;color:#6B655B;margin:4px 0;"><span>停了 ${x.gap} 天</span><span style="color:#A39C8F;">${x.from} → ${x.to}</span></div>`).join('')
+      : '<div style="font-size:11px;color:#A39C8F;">还没有超过 3 天的停顿——你一直在，很好</div>';
+    const stat=(k,v)=>`<div style="flex:1;background:#fff;border-radius:12px;padding:11px 4px;text-align:center;border:1px solid #ECE6DA;"><div style="font-size:18px;font-weight:800;color:#3A342B;">${v}</div><div style="font-size:10px;color:#8A8378;margin-top:3px;">${k}</div></div>`;
+    const headline=a.comebacks>0?`你停过 ${a.comebacks} 次，每一次都回来了`:'你一直在，这条线就没断过';
+    const currentLine=a.currentGap>=3?`已经 ${a.currentGap} 天没记了——没关系，随时回来，这里一直等你。`
+      :a.currentGap>0?`上次记录是 ${a.currentGap} 天前。`:'就在今天，你还在这里。';
+    const poster=`<div style="font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;width:${W}px;background:#FBF8F2;padding:26px 24px;box-sizing:border-box;color:#1F1A14;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:13px;color:#8A8378;letter-spacing:2px;">◆ 知命 · 沉默与归来</div>
+        <div style="font-size:11px;background:#EFE9DC;border-radius:99px;padding:4px 11px;color:#6B655B;">${a.spanDays} 天旅程</div>
+      </div>
+      <div style="text-align:center;padding:14px 0 6px;font-size:17px;font-weight:800;color:#3A342B;">${esc(headline)}</div>
+      <div style="font-size:12px;color:#6B655B;text-align:center;line-height:1.6;padding:0 8px 8px;">记录不是任务，是你和自己的对话——停顿也是。</div>
+      <div style="background:#fff;border:1px solid #ECE6DA;border-radius:14px;padding:14px 0 8px;margin:10px 0;">
+        <div style="font-size:11px;color:#8A8378;padding:0 14px 8px;">你的节奏 · 实色=有记录 留白=沉默</div>
+        <svg xmlns="http://www.w3.org/2000/svg" width="${W-48}" height="20" viewBox="0 0 ${W-48} 20">${rhythmBar}</svg>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:#A39C8F;padding:6px 14px 0;"><span>${esc(a.first)}</span><span>${esc(a.last)}</span></div>
+      </div>
+      <div style="display:flex;gap:9px;margin-bottom:12px;">${stat('记录天数',a.totalDays+'天')}${stat('最长沉默',a.longest+'天')}${stat('归来次数',a.comebacks+'次')}${stat('当前断档',a.currentGap+'天')}</div>
+      <div style="background:#fff;border:1px solid #ECE6DA;border-radius:14px;padding:12px 15px;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:700;color:#3A342B;margin-bottom:8px;">◆ 最长的几次停顿</div>${gapRows}
+      </div>
+      <div style="background:#F3EDE0;border-radius:12px;padding:11px 14px;font-size:12px;color:#6B5A3E;line-height:1.7;">✦ ${esc(currentLine)}</div>
+      <div style="display:flex;justify-content:space-between;margin-top:16px;font-size:11px;color:#A39C8F;">
+        <div>数据来自你的本地记录 · 仅存于本机</div>
+        <div>知命V2 · ${esc(a.generated)} 生成</div>
+      </div>
+    </div>`;
+    let H=560;
+    try{ const meas=document.createElement('div');
+      meas.style.cssText='position:absolute;left:-99999px;top:0;width:'+W+'px;visibility:hidden;';
+      meas.innerHTML=poster; document.body.appendChild(meas);
+      H=Math.ceil(meas.getBoundingClientRect().height)+4; document.body.removeChild(meas);
+    }catch(_){}
+    const svgStr=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml" style="margin:0;">${poster}</body></foreignObject></svg>`;
+    const url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svgStr);
+    const img=new Image();
+    img.onload=function(){
+      const canvas=document.createElement('canvas'), scale=2;
+      canvas.width=W*scale; canvas.height=H*scale;
+      const ctx=canvas.getContext('2d'); ctx.scale(scale,scale); ctx.drawImage(img,0,0,W,H);
+      try{
+        const link=document.createElement('a');
+        link.download=`知命_沉默与归来.png`; link.href=canvas.toDataURL('image/png');
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        try{ window.showToast&&window.showToast('🖼 沉默与归来长图已生成','success'); }catch(_){}
+      }catch(e){ _silenceFallback(poster); }
+    };
+    img.onerror=function(){ _silenceFallback(poster); };
+    img.src=url;
+  }catch(e){ try{ window.showToast&&window.showToast('生成失败：'+e.message,'warn'); }catch(_){ _alert2('生成失败：'+e.message); } }
+}
+function _silenceFallback(poster){
+  try{ const win=window.open('','_blank');
+    if(win){ win.document.write('<div style="padding:20px;"><h3>沉默与归来预览（右键图片另存）：</h3><div style="width:640px;margin:0 auto;">'+poster+'</div></div>'); win.document.close(); }
+    else _alert2('长图生成失败，请在桌面浏览器重试');
+  }catch(_){ _alert2('长图生成失败，请在桌面浏览器重试'); }
+}
+try{ window.analyzeSilence = analyzeSilence; }catch(_){}
+try{ window.showSilencePoster = showSilencePoster; }catch(_){}
+
+/* =========================================================
  *  v2.173.0 · 那一天数据考古（随机挖出过去某天的全部记录，零新增录入）
  * ========================================================= */
 function analyzeDayArchaeology(seed){
@@ -11641,6 +11761,12 @@ function renderMyPatternsHTML(){
     <div class="pat-section-t">⏰ 占卜生物钟</div>
     <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">你在一天里的什么时候最容易听见自己的答案？24 小时活跃柱状图 + 一周节律，算出你的黄金时刻与晨型夜型——纯读本地记录，零录入。</div>
     <button class="btn-primary" style="width:100%;" onclick="window.showBioClockPoster&&window.showBioClockPoster()">⏰ 生成《占卜生物钟》长图</button>
+  </div>`;
+  // v2.178.0 · 沉默与归来：从时间戳找出停顿与回归（纯读取 history/diary，零新增录入）
+  html += `<div class="pat-section" id="silenceSection">
+    <div class="pat-section-t">🌊 沉默与归来</div>
+    <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">你停下来的那段日子，和再次回来的那一刻——把记录的间隔画成呼吸节奏。停多久都没关系，你每次都回来了。纯读本地记录，零录入。</div>
+    <button class="btn-primary" style="width:100%;" onclick="window.showSilencePoster&&window.showSilencePoster()">🌊 生成《沉默与归来》长图</button>
   </div>`;
   const copyText = generatePatternTextReport(p);
   html += `<div class="pat-copy-bar">
