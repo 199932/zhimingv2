@@ -24279,12 +24279,17 @@ window.renderGongzhenRadar = function(r){
     }catch(_){}
   };
 })();
-/* 页面初始化时检查推送 */
+/* 页面初始化时检查推送（修复：原引用不存在的 _checkDailyNotifyOnInit 致 ReferenceError）
+ * 实际初始化已在 Phase4 中完成（askNotifyPermission + scheduleDailyNotify，见 15636 行附近）。
+ * 此处仅保留安全的 noop 兼容：挂 window 兜底，避免旧代码/外部钩子引用该名字时报错。 */
+try{ window._checkDailyNotifyOnInit = window.scheduleDailyNotify || function(){}; }catch(_){}
 (function checkNotifyOnInit(){
-  if(document.readyState === 'loading'){
-    document.addEventListener('DOMContentLoaded', _checkDailyNotifyOnInit);
-  }else{
-  }
+  try{
+    if(document.readyState === 'loading'){
+      document.addEventListener('DOMContentLoaded', function(){ try{ window._checkDailyNotifyOnInit(); }catch(_){} });
+    }
+    // readyState!=='loading' 时不重复触发：Phase4 初始化已覆盖，避免与 15636 竞争
+  }catch(_){}
 })();
 
 /* toast fallback (若已有就复用) */

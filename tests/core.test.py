@@ -31,6 +31,7 @@
   T21 心情年轮 —— 全年日记按周聚合情绪曲线/睡眠带/心情分布/连续天数/入口与长图函数（v2.176.0）
   T22 占卜生物钟 —— 时间戳聚合24h/星期节律/黄金时刻/灵感日/晨型夜型/入口与长图函数（v2.177.0）
   T23 沉默与归来 —— 时间戳间隔计算/最长沉默/归来次数/当前断档/呼吸节奏/入口与长图函数（v2.178.0）
+  T24 通知初始化未定义引用 —— _checkDailyNotifyOnInit window兜底+零ReferenceError（v2.178.0 hotfix）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -761,6 +762,17 @@ try:
         check('T23 沉默与归来零报错', len(sl_errs)==0, ' || '.join(sl_errs[:2]))
         sl_ctx.close()
         errs2=[e for e in errs if not e.startswith('MARK')]
+        # ---------- T24: 通知初始化未定义引用防复发（v2.178.0 hotfix） ----------
+        # 背景: 对方 v2.177.1 checkNotifyOnInit 引用不存在的 _checkDailyNotifyOnInit，
+        #       真实 Android WebView(Chrome83) 报 ReferenceError 高危。修复后断言 window 兜底存在 + 零该报错。
+        nt = pg.evaluate("""() => ({
+          hook: typeof window._checkDailyNotifyOnInit,
+          schedule: typeof window.scheduleDailyNotify
+        })""")
+        nt_errs = [e for e in errs if '_checkDailyNotifyOnInit' in e]
+        check('T24 通知初始化window兜底存在', nt.get('hook')=='function' and nt.get('schedule')=='function',
+              'hook=%s schedule=%s' % (nt.get('hook'), nt.get('schedule')))
+        check('T24 通知初始化零ReferenceError', len(nt_errs)==0, ' || '.join(nt_errs[:2]))
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
         # 断言合并产物两边都在：7 个 SVG 图标 + 成长页盖印册挂载 + 零报错，
