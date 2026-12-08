@@ -1650,7 +1650,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.175.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.175.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2730,7 +2730,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.175.0-20261208'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.175.1-20261208'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -32019,6 +32019,111 @@ try{ window._chartInit(); }catch(_e){}
     window.__skyFileSecBound=1;
   }
 })();
+/* ============ 📝 今日一问：每天一个自问（60题池·四类×15）+一行回答+来年同日回看（v2.174.1）============
+   题索引=当年第N天%60（确定性·每年循环）；记录 zhiming_wen_v1 {日期:{q,a}}；纯本地。
+   题池质量纪律：人话·具体·不鸡汤；一半自省一半带行动钩。 */
+(function(){
+  if(window._wenMount) return;
+  'use strict';
+  var WEN_KEY='zhiming_wen_v1';
+  var QS=[
+    /* 自省 */
+    '今天最想记住的瞬间是什么？','现在的身体感觉，哪里最紧？','今天有没有一个时刻，你想再多待一会儿？',
+    '今天做的事里，哪件是「别人觉得该做」而不是你想做？','如果今天重来一次，你会改哪个决定？','今天你对自己说的话，是鼓励多还是挑剔多？',
+    '此刻心里最挂念的一件事是什么？它值得占这么多心思吗？','今天学到的一件小事是什么？','今天有没有一刻觉得「这样挺好」？那是什么时候？',
+    '你现在最想躲开的是什么？','今天最消耗你的一件事是什么？','如果给今天的自己发条消息，你会说什么？',
+    '今天你错过了什么？（一个人、一句话、一个机会）','最近反复出现的一个念头是什么？','今天什么时候你觉得自己最像自己？',
+    /* 行动 */
+    '今天有没有一件事，做完会睡得更踏实？','现在花 5 分钟能解决的最小麻烦是什么？','今天最该给谁发条消息？',
+    '拖了最久的那件事，今天能推进一小步吗？','今天你的精力最好用在什么事上？','明天醒来前，你能为明天的自己准备点什么？',
+    '今天有什么可以「不做」的？','你手头的事里，哪件其实可以找人帮忙？','今天走神最多的时候，你在想什么？需要处理它吗？',
+    '今天能删掉/扔掉的一件东西是什么？','如果今天只做一件事，应该是哪件？','今天有没有该说「不」而没说的？',
+    '此刻最该放下的手机应用是哪个？','今天你的身体最需要什么？（水/走动/睡觉/吃点好的）','一件你一直想学的小事，今天能开始 10 分钟吗？',
+    /* 关系 */
+    '今天谁让你笑了一下？','今天你和谁的对话最舒服？','有没有一个人，你最近该主动联系？',
+    '今天你有没有认真听别人把话说完？','今天谁帮了你？道谢了吗？','你最近一次对别人说「谢谢」是什么时候？',
+    '今天有没有一句话，说出口就后悔了？','你身边最近有谁看起来不太对劲？','今天你最想和谁吃顿饭？',
+    '你上一次真诚地夸别人是什么时候？','今天有没有谁的话，其实是在关心你？','你和谁之间有件事没说开？',
+    '今天谁向你倾诉了？你怎么回应的？','家人里你最久没联系的是谁？','今天你让谁的日子好过了一点？',
+    /* 观察自己 */
+    '今天你的能量高峰在几点？','今天什么让你意外？','今天你的耐心用在哪了？',
+    '今天你的注意力最分散是什么时候？为什么？','今天你的情绪，像什么天气？','今天你做的哪个决定最快？哪个最慢？',
+    '今天什么声音/味道/画面让你停留了一下？','今天你的坐姿/走姿，身体有哪里不舒服？','今天你笑了几次？',
+    '今天有没有一个习惯性动作，你以前没注意过？','今天你的呼吸，什么时候最深？','今天你抗拒的到底是什么？（表面是事，底下可能是情绪）',
+    '今天哪个时刻，时间过得最快？','今天你对自己身体的评价是什么？公道吗？','今天结束前，你想对自己说的一句话是什么？'
+  ];
+  function _ld(){ try{ return JSON.parse(localStorage.getItem(WEN_KEY)||'{}'); }catch(_){ return {}; } }
+  function _sv(o){ try{ localStorage.setItem(WEN_KEY, JSON.stringify(o)); }catch(_){} }
+  function _ds(d){ return d.getFullYear()+'-'+(d.getMonth()+1<10?'0':'')+(d.getMonth()+1)+'-'+(d.getDate()<10?'0':'')+d.getDate(); }
+  function _doy(d){
+    var s=new Date(d.getFullYear(),0,0);
+    return Math.floor((d-s)/86400000);
+  }
+  function _qOf(d){ return QS[_doy(d)%QS.length]; }
+  function _secHTML(){
+    try{
+      var now=new Date(), d=_ld(), t=_ds(now);
+      var q=_qOf(now);
+      var rec=d[t];
+      var lastYear=d[(now.getFullYear()-1)+'-'+t.slice(5)];
+      var cnt=Object.keys(d).length;
+      var hour=now.getHours();
+      var greet=hour<5?'凌晨还醒着——睡前想一件事就好':(hour<11?'早上好——今天的问题来了':(hour<18?'午后小问——顺带想想':'今晚睡前——留一分钟给自己'));
+      var h='<div class="card"><div class="card-title">📝 今日一问</div>'
+        +'<div style="font-size:12px;color:var(--text-hint);line-height:1.7;">'+greet+'</div>'
+        +'<div style="margin-top:7px;font-size:14px;color:var(--text);font-weight:600;line-height:1.75;">「'+q+'」</div>';
+      if(rec&&rec.a){
+        h+='<div style="margin-top:9px;padding:8px 11px;background:rgba(124,158,99,.09);border-radius:12px;font-size:12.5px;color:var(--text-sub);line-height:1.8;">✍️ 你今天的回答：<span style="color:var(--text);">'+_esc(rec.a)+'</span></div>'
+          +'<div style="font-size:10.5px;color:var(--text-hint);margin-top:4px;">已记 · 明天见新问题</div>';
+      }else{
+        h+='<textarea id="wenAns" rows="2" placeholder="想到什么写什么，一行也行……" style="width:100%;box-sizing:border-box;margin-top:9px;padding:9px 11px;font-size:13px;border:1px solid var(--border,#ddd);border-radius:12px;background:var(--card);color:var(--text);resize:none;font-family:inherit;"></textarea>'
+          +'<div style="text-align:right;margin-top:6px;"><button class="btn-primary" style="width:auto;padding:7px 20px;font-size:12.5px;" onclick="window._wenSave()">记下</button></div>';
+      }
+      if(lastYear&&lastYear.a){
+        h+='<div style="margin-top:9px;padding:8px 11px;border-left:3px solid var(--pri);background:rgba(0,0,0,.03);border-radius:0 10px 10px 0;font-size:12px;color:var(--text-sub);line-height:1.75;">📜 去年今天，你被问到「'+_esc(lastYear.q)+'」<br>你的回答：'+_esc(lastYear.a)+'</div>';
+      }
+      if(cnt>1){
+        h+='<details style="margin-top:8px;"><summary style="font-size:11.5px;color:var(--text-hint);cursor:pointer;padding:4px 0;">📜 问过 '+cnt+' 次，回看</summary>';
+        var ks=Object.keys(d).sort().reverse().slice(0,12);
+        ks.forEach(function(k){
+          if(k===t) return;
+          h+='<div style="font-size:11.5px;color:var(--text-hint);padding:3px 0;line-height:1.6;">· '+k.slice(5)+' 「'+_esc(d[k].q)+'」'+(d[k].a?' — '+_esc(d[k].a.slice(0,30)):'')+'</div>';
+        });
+        h+='</details>';
+      }
+      h+='</div>';
+      return h;
+    }catch(_e){ return ''; }
+  }
+  function _esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  window._wenSave=function(){
+    try{
+      var el=document.getElementById('wenAns'); if(!el) return;
+      var v=(el.value||'').trim(); if(!v){ if(window.showToast) window.showToast('写点什么再记','info'); return; }
+      var now=new Date(), d=_ld(), t=_ds(now);
+      d[t]={q:_qOf(now), a:v.slice(0,200)};
+      _sv(d);
+      try{ if(navigator.vibrate) navigator.vibrate(12); }catch(_){}
+      if(window.showToast) window.showToast('记下了——明年的你会看到','ok',1600);
+      window._wenRefresh();
+    }catch(_e){}
+  };
+  window._wenRefresh=function(){
+    var pan=document.getElementById('g-p-today')||document.getElementById('g-n-today'); if(!pan) return;
+    var old=null, cards=pan.querySelectorAll('.card');
+    for(var i=0;i<cards.length;i++){ var t=cards[i].querySelector('.card-title'); if(t&&t.textContent.indexOf('今日一问')>=0){ old=cards[i]; break; } }
+    var tmp=document.createElement('div'); tmp.innerHTML=_secHTML();
+    var card=tmp.firstElementChild; if(!card) return;
+    if(old){ old.replaceWith(card); } else { pan.appendChild(card); }
+  };
+  window._wenMount=function(){ try{ window._wenRefresh(); }catch(_){} };
+  var _t=0, _iv=setInterval(function(){
+    _t++;
+    if(document.getElementById('g-p-today')||document.getElementById('g-n-today')){ clearInterval(_iv); window._wenMount(); }
+    else if(_t>60){ clearInterval(_iv); }
+  }, 500);
+})();
+
 /* ============ ❄️ 九九消寒图：冬至起数九，一天一笔/一瓣，81天填完=春天（v2.173.1）============
    双模式：zi=「庭前垂柳珍重待春风」九字各九格（一天一格）｜hua=九朵素梅81瓣（一天染一瓣）；进度共用，切换只换视觉。
    起算=冬至当日（SOLAR_TERMS 冬至 12-21）；漏填诚实留空不补——81格里的空格也是记录；出九后全图存档，往年折叠回看。
