@@ -1650,7 +1650,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.176.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.177.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2730,7 +2730,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.176.0-20261208'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.177.0-20261208'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -6250,6 +6250,7 @@ const QC_CMDS = [
   {cmd:"知命回应", label:"和我聊聊你记下的数据", sub:"本地对话·不联网", k:"💬", run(){ try{ window.openZhiMingChat&&window.openZhiMingChat(); }catch(_){} }},
   {cmd:"塔罗牌魂", label:"生成塔罗牌魂长图", sub:"本命牌×共鸣牌×元素偏好", k:"🃏", run(){ try{ window.showTarotSoulPoster&&window.showTarotSoulPoster(); }catch(_){} }},
   {cmd:"心情年轮", label:"生成心情年轮长图", sub:"全年日记×情绪曲线×睡眠", k:"📈", run(){ try{ window.showMoodYearPoster&&window.showMoodYearPoster(); }catch(_){} }},
+  {cmd:"占卜生物钟", label:"生成占卜生物钟长图", sub:"24小时×星期节律×黄金时刻", k:"⏰", run(){ try{ window.showBioClockPoster&&window.showBioClockPoster(); }catch(_){} }},
   {cmd:"趋势",   label:"查看占卜趋势图",  sub:"历史 → 趋势按钮", k:"📈", run(){ try{ window.renderTrendCharts&&window.renderTrendCharts(); }catch(_){} }},
   {cmd:"排行榜", label:"占卜复盘排行榜",  sub:"历史 → 排行按钮", k:"🏆", run(){ try{ window.showAccuracyDashboard&&window.showAccuracyDashboard(); }catch(_){} }},
   {cmd:"反馈",   label:"反馈问题（复制错误信息）", sub:"帮助", k:"💡", run(){ try{ window.copyErrInfo&&window.copyErrInfo(); window.showToastBottom&&window.showToastBottom('已复制设备信息，粘贴给开发者即可'); }catch(_){} }},
@@ -11037,6 +11038,166 @@ try{ window.analyzeMoodYear = analyzeMoodYear; }catch(_){}
 try{ window.showMoodYearPoster = showMoodYearPoster; }catch(_){}
 
 /* =========================================================
+ *  v2.177.0 · 占卜生物钟：从每条记录的时间戳看出你的行动节律
+ *  纯读取 history(ts/accuracy) + diary(bed)，零新增录入，不碰今日页首屏。
+ * =========================================================*/
+function _bioClockHistory(){
+  let raw=[]; try{ raw=JSON.parse(localStorage.getItem('zhiming_v2_history')||'[]'); }catch(_){ raw=[]; }
+  if(!Array.isArray(raw)) return [];
+  return raw.filter(h=>h && h.ts!=null);
+}
+const _BIO_SEGMENTS=[
+  {name:'深夜', from:0, to:5},
+  {name:'清晨', from:6, to:8},
+  {name:'上午', from:9, to:11},
+  {name:'午后', from:12, to:17},
+  {name:'傍晚', from:18, to:20},
+  {name:'晚间', from:21, to:23}
+];
+function analyzeBioClock(){
+  const out={ok:false, total:0, marked:0, hours:[], weekdays:[], segments:[],
+    golden:null, inspiration:null, mostActive:null, chronotype:'', avgBed:null, generated:''};
+  try{
+    const hist=_bioClockHistory();
+    if(!hist.length) return out;
+    const hours=Array.from({length:24},(_,i)=>({h:i,count:0,hit:0,miss:0}));
+    const weekdays=Array.from({length:7},(_,i)=>({d:i,count:0,hit:0,miss:0}));
+    let marked=0, valid=0;
+    hist.forEach(h=>{
+      const d=new Date(Number(h.ts)); if(isNaN(d.getTime())) return;
+      valid++;
+      const hh=d.getHours(), wd=d.getDay(), acc=h.accuracy;
+      const hit=(acc==='hit'?1:0), miss=(acc==='miss'?1:0);
+      if(hit||miss) marked++;
+      hours[hh].count++; hours[hh].hit+=hit; hours[hh].miss+=miss;
+      weekdays[wd].count++; weekdays[wd].hit+=hit; weekdays[wd].miss+=miss;
+    });
+    if(!valid) return out;
+    out.total=valid; out.marked=marked; out.hours=hours; out.weekdays=weekdays;
+    const segs=_BIO_SEGMENTS.map(s=>{
+      const bs=hours.slice(s.from,s.to+1);
+      const c=bs.reduce((a,b)=>a+b.count,0), hit=bs.reduce((a,b)=>a+b.hit,0), miss=bs.reduce((a,b)=>a+b.miss,0);
+      return {name:s.name, from:s.from, to:s.to, label:s.from+'点–'+s.to+'点',
+        count:c, hit, miss, rate:(hit+miss)?Math.round(hit*100/(hit+miss)):null};
+    });
+    out.segments=segs;
+    // 黄金时段：样本>=2 且已标记准确率最高
+    const rated=segs.filter(s=>s.count>=2 && s.rate!=null);
+    if(rated.length) out.golden=rated.slice().sort((a,b)=>b.rate-a.rate||b.count-a.count)[0];
+    // 灵感日：星期里已标记准确率最高（样本>=2）
+    const wdRated=weekdays.filter(w=>w.count>=2 && (w.hit+w.miss)>0);
+    if(wdRated.length) out.inspiration=wdRated.slice().sort((a,b)=>(b.hit/(b.hit+b.miss))-(a.hit/(a.hit+a.miss))||b.count-a.count)[0];
+    const active=hours.slice().sort((a,b)=>b.count-a.count)[0];
+    if(active && active.count>0) out.mostActive=active;
+    // 活跃小时的加权中心（判断晨型/夜型）
+    let sum=0,cnt=0; hours.forEach(x=>{sum+=x.h*x.count; cnt+=x.count;});
+    const center=cnt?sum/cnt:12;
+    // 日记平均就寝
+    let bedSum=0,bedCnt=0;
+    try{ _moodYearEntries().forEach(e=>{ if(e.bed){ let hh=parseInt(e.bed,10); if(!isNaN(hh)){ bedSum+=(hh<12?hh+24:hh); bedCnt++; } } }); }catch(_){}
+    if(bedCnt) out.avgBed=+(bedSum/bedCnt).toFixed(2);
+    if(out.avgBed!=null && out.avgBed>=23.5) out.chronotype='夜猫子型';
+    else if(out.avgBed!=null && out.avgBed<=22.5) out.chronotype='早睡型';
+    else if(center>=18 || (out.avgBed!=null && out.avgBed>=23)) out.chronotype='夜型';
+    else if(center<=11) out.chronotype='晨型';
+    else out.chronotype='均衡型';
+    out.ok=true;
+    out.generated=new Date().toLocaleDateString('zh-CN');
+  }catch(_){}
+  return out;
+}
+function showBioClockPoster(){
+  try{
+    const a=analyzeBioClock();
+    if(!a.ok){ try{ window.showToast&&window.showToast('还没有占卜记录，先去抽一卦吧','info',1800); }catch(_){ _alert2('还没有占卜记录'); } return; }
+    const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const W=640;
+    const wdNames=['日','一','二','三','四','五','六'];
+    // 24h 柱状图：高度=活跃度，颜色=该小时准确率
+    const maxC=Math.max(1,...a.hours.map(x=>x.count));
+    const barW=Math.floor((W-64)/24), baseY=96, chartH=124;
+    let bars='';
+    a.hours.forEach(x=>{
+      const hgt=Math.round(x.count/maxC*72);
+      const rate=(x.hit+x.miss)? x.hit/(x.hit+x.miss):null;
+      const col=rate==null?'#D8D2C6': rate>=0.7?'#66BBA0': rate>=0.4?'#E7C46B':'#D97A7A';
+      const bx=8+x.h*barW;
+      bars+=`<rect x="${bx}" y="${baseY-hgt}" width="${Math.max(3,barW-2)}" height="${Math.max(2,hgt)}" rx="2" fill="${col}"><title>${x.h}点 ${x.count}次${rate!=null?' 准'+Math.round(rate*100)+'%':''}</title></rect>`;
+      if(x.h%3===0) bars+=`<text x="${bx+barW/2}" y="${baseY+14}" font-size="9" fill="#A39C8F" text-anchor="middle">${x.h}</text>`;
+    });
+    bars+=`<text x="8" y="${chartH-4}" font-size="10" fill="#A39C8F">灰=未标记 · 绿=准 · 黄=一般 · 红=待复盘</text>`;
+    // 星期节律
+    const maxW=Math.max(1,...a.weekdays.map(x=>x.count));
+    const wdCells=a.weekdays.map((x,i)=>{
+      const pct=Math.round(x.count/maxW*100);
+      const hi=a.inspiration&&a.inspiration.d===i;
+      return `<div style="flex:1;text-align:center;"><div style="height:54px;display:flex;align-items:flex-end;justify-content:center;"><div style="width:72%;height:${Math.max(6,pct)}%;background:${hi?'#66BBA0':'#C7A87A'};border-radius:4px 4px 0 0;"></div></div><div style="font-size:10px;color:${hi?'#4E9E83':'#8A8378'};margin-top:3px;font-weight:${hi?700:400}">${wdNames[i]}</div></div>`;
+    }).join('');
+    const stat=(k,v)=>`<div style="flex:1;background:#fff;border-radius:12px;padding:11px 4px;text-align:center;border:1px solid #ECE6DA;"><div style="font-size:17px;font-weight:800;color:#3A342B;">${v}</div><div style="font-size:10px;color:#8A8378;margin-top:3px;">${k}</div></div>`;
+    const goldenLine=a.golden? `${a.golden.name}（${a.golden.label}）命中率最高 · ${a.golden.rate}%` : '多标记几次「准/不准」，就能算出你的黄金时刻';
+    const activeLine=a.mostActive? `你最常在 ${a.mostActive.h} 点前后行动（${a.mostActive.count}次）` : '';
+    const inspLine=a.inspiration? `周${wdNames[a.inspiration.d]} 是你的灵感日` : '';
+    const chronoDesc=a.chronotype==='夜猫子型'||a.chronotype==='夜型'? '你的灵感，总在夜深人静时来敲门':
+      a.chronotype==='晨型'||a.chronotype==='早睡型'? '清晨的你更清醒，重要决定适合放在上午':
+      '你的节奏比较均衡，全天都可能有好灵感';
+    const poster=`<div style="font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;width:${W}px;background:#FBF8F2;padding:26px 24px;box-sizing:border-box;color:#1F1A14;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:13px;color:#8A8378;letter-spacing:2px;">◆ 知命 · 占卜生物钟</div>
+        <div style="font-size:11px;background:#EFE9DC;border-radius:99px;padding:4px 11px;color:#6B655B;">${esc(a.chronotype)}</div>
+      </div>
+      <div style="text-align:center;padding:12px 0 4px;font-size:17px;font-weight:800;color:#3A342B;">你在什么时候，最容易听见自己的答案？</div>
+      <div style="font-size:12px;color:#6B655B;text-align:center;line-height:1.6;padding:0 6px 6px;">${chronoDesc}</div>
+      <div style="background:#fff;border:1px solid #ECE6DA;border-radius:14px;padding:12px 0 8px;margin:10px 0;">
+        <div style="font-size:11px;color:#8A8378;padding:0 14px 6px;">一天 24 小时 · 柱越高越常行动</div>
+        <svg xmlns="http://www.w3.org/2000/svg" width="${W-48}" height="${chartH}" viewBox="0 0 ${W-48} ${chartH}">${bars}</svg>
+      </div>
+      <div style="background:#fff;border:1px solid #ECE6DA;border-radius:14px;padding:12px 15px;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:700;color:#3A342B;margin-bottom:8px;">◆ 一周节律（绿=灵感日）</div>
+        <div style="display:flex;gap:3px;">${wdCells}</div>
+      </div>
+      <div style="display:flex;gap:9px;margin-bottom:12px;">${stat('占卜记录',a.total+'次')}${stat('已验证',a.marked+'次')}${stat('黄金时段',a.golden?a.golden.name:'—')}${stat('灵感日',a.inspiration?'周'+wdNames[a.inspiration.d]:'—')}</div>
+      <div style="background:#F3EDE0;border-radius:12px;padding:11px 14px;font-size:12px;color:#6B5A3E;line-height:1.7;margin-bottom:10px;">
+        <b>✦ 黄金时刻</b>：${esc(goldenLine)}<br/>${activeLine&&inspLine?`<span style="color:#8A8378;">${esc(activeLine)} · ${esc(inspLine)}</span>`:(activeLine?`<span style="color:#8A8378;">${esc(activeLine)}</span>`:'')}
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:16px;font-size:11px;color:#A39C8F;">
+        <div>数据来自你的本地记录 · 仅存于本机</div>
+        <div>知命V2 · ${esc(a.generated)} 生成</div>
+      </div>
+    </div>`;
+    let H=560;
+    try{ const meas=document.createElement('div');
+      meas.style.cssText='position:absolute;left:-99999px;top:0;width:'+W+'px;visibility:hidden;';
+      meas.innerHTML=poster; document.body.appendChild(meas);
+      H=Math.ceil(meas.getBoundingClientRect().height)+4; document.body.removeChild(meas);
+    }catch(_){}
+    const svgStr=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml" style="margin:0;">${poster}</body></foreignObject></svg>`;
+    const url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svgStr);
+    const img=new Image();
+    img.onload=function(){
+      const canvas=document.createElement('canvas'), scale=2;
+      canvas.width=W*scale; canvas.height=H*scale;
+      const ctx=canvas.getContext('2d'); ctx.scale(scale,scale); ctx.drawImage(img,0,0,W,H);
+      try{
+        const link=document.createElement('a');
+        link.download=`知命_占卜生物钟.png`; link.href=canvas.toDataURL('image/png');
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        try{ window.showToast&&window.showToast('🖼 占卜生物钟长图已生成','success'); }catch(_){}
+      }catch(e){ _bioClockFallback(poster); }
+    };
+    img.onerror=function(){ _bioClockFallback(poster); };
+    img.src=url;
+  }catch(e){ try{ window.showToast&&window.showToast('生成失败：'+e.message,'warn'); }catch(_){ _alert2('生成失败：'+e.message); } }
+}
+function _bioClockFallback(poster){
+  try{ const win=window.open('','_blank');
+    if(win){ win.document.write('<div style="padding:20px;"><h3>占卜生物钟预览（右键图片另存）：</h3><div style="width:640px;margin:0 auto;">'+poster+'</div></div>'); win.document.close(); }
+    else _alert2('长图生成失败，请在桌面浏览器重试');
+  }catch(_){ _alert2('长图生成失败，请在桌面浏览器重试'); }
+}
+try{ window.analyzeBioClock = analyzeBioClock; }catch(_){}
+try{ window.showBioClockPoster = showBioClockPoster; }catch(_){}
+
+/* =========================================================
  *  v2.173.0 · 那一天数据考古（随机挖出过去某天的全部记录，零新增录入）
  * ========================================================= */
 function analyzeDayArchaeology(seed){
@@ -11474,6 +11635,12 @@ function renderMyPatternsHTML(){
     <div class="pat-section-t">📈 心情年轮</div>
     <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">这一年，你的心情是怎么一路走过来的？每周一格的颜色带，叠上就寝曲线——一张可分享的长图，回看自己的起伏节奏。</div>
     <button class="btn-primary" style="width:100%;" onclick="window.showMoodYearPoster&&window.showMoodYearPoster()">📈 生成《心情年轮》长图</button>
+  </div>`;
+  // v2.177.0 · 占卜生物钟：从记录时间戳看出行动节律（纯读取 history.ts，零新增录入）
+  html += `<div class="pat-section" id="bioClockSection">
+    <div class="pat-section-t">⏰ 占卜生物钟</div>
+    <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">你在一天里的什么时候最容易听见自己的答案？24 小时活跃柱状图 + 一周节律，算出你的黄金时刻与晨型夜型——纯读本地记录，零录入。</div>
+    <button class="btn-primary" style="width:100%;" onclick="window.showBioClockPoster&&window.showBioClockPoster()">⏰ 生成《占卜生物钟》长图</button>
   </div>`;
   const copyText = generatePatternTextReport(p);
   html += `<div class="pat-copy-bar">

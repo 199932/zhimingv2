@@ -29,6 +29,7 @@
   T19 知命回应 —— 本地规则引擎8意图识别/数据源综合/零网络/入口与对话函数（v2.174.0）
   T20 塔罗牌魂 —— 本命牌(出现最多)/共鸣牌(命中率最高且>=2次)/元素聚合/起点牌/入口与长图函数（v2.175.0）
   T21 心情年轮 —— 全年日记按周聚合情绪曲线/睡眠带/心情分布/连续天数/入口与长图函数（v2.176.0）
+  T22 占卜生物钟 —— 时间戳聚合24h/星期节律/黄金时刻/灵感日/晨型夜型/入口与长图函数（v2.177.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -678,6 +679,49 @@ try:
                     a.get('avgBed'), a.get('streak'), a.get('avgMood'), 'moodYearSection' in html, my.get('hasPoster')))
         check('T21 心情年轮零报错', len(my_errs)==0, ' || '.join(my_errs[:2]))
         my_ctx.close()
+        # ---------- T22: 占卜生物钟（v2.177.0 新功能） ----------
+        # 独立 context 注入带固定本地时间戳的 history，断言 24h 聚合/星期节律/黄金时刻/灵感日/晨型夜型/入口/长图/零报错。
+        bc_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        bc_pg = bc_ctx.new_page()
+        bc_errs=[]
+        bc_pg.on('pageerror', lambda e: bc_errs.append(str(e)))
+        bc_pg.goto(f'http://localhost:{PORT}/index.html?v=bc'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        bc_pg.wait_for_timeout(1500)
+        bc = bc_pg.evaluate("""() => {
+          if(typeof window.analyzeBioClock!=='function') return {err:'fn missing'};
+          const Y=new Date().getFullYear(), M=5, D=1;
+          // 上午9点3条(2准1不准)、晚间22点2条(2准)；均为不同周的周一/周三以形成星期样本
+          // 用本地时间构造 ts，避免时区换算导致小时偏移
+          const mk=(day,hour,acc)=>({id:'b'+Math.random().toString(36).slice(2,6), ts:new Date(Y,M,day,hour,0,0).getTime(), type:'tarot', accuracy:acc, input:{}, result:{}, note:''});
+          const hist=[mk(2,9,'hit'),mk(9,9,'hit'),mk(16,9,'miss'),mk(3,22,'hit'),mk(10,22,'hit')];
+          localStorage.setItem('zhiming_v2_history', JSON.stringify(hist));
+          const a=window.analyzeBioClock();
+          let html=''; try{ html=window.renderMyPatternsHTML?window.renderMyPatternsHTML():''; }catch(e){ html='H_ERR:'+e.message; }
+          return {a, html, hasPoster: typeof window.showBioClockPoster==='function'};
+        }""")
+        if bc.get('err'):
+            check('T22 占卜生物钟函数存在', False, bc['err'])
+        else:
+            a=bc['a']; html=bc.get('html','')
+            hours_ok = a.get('ok') and isinstance(a.get('hours'),list) and len(a['hours'])==24
+            h9=a['hours'][9] if hours_ok else {}
+            h22=a['hours'][22] if hours_ok else {}
+            agg_ok = h9.get('count')==3 and h9.get('hit')==2 and h22.get('count')==2 and h22.get('hit')==2
+            seg_ok = isinstance(a.get('segments'),list) and len(a['segments'])==6
+            golden_ok = a.get('golden') is not None and a['golden'].get('name')=='晚间'  # 22点2/2=100% > 9点2/3=67%
+            insp_ok = a.get('inspiration') is not None  # 有多个星期一样本，灵感日取准确率最高
+            chrono_ok = a.get('chronotype') in ('夜型','均衡型') and a.get('total')==5 and a.get('marked')==5
+            wd_ok = isinstance(a.get('weekdays'),list) and len(a['weekdays'])==7
+            ok=(hours_ok and agg_ok and seg_ok and golden_ok and insp_ok and chrono_ok and wd_ok
+                and 'bioClockSection' in html and 'H_ERR' not in html and bc.get('hasPoster'))
+            check('T22 占卜生物钟24h+星期+黄金时刻+灵感日+晨型+入口+长图函数', ok,
+                  'ok=%s total=%s marked=%s h9=%s h22=%s golden=%s insp=%s chrono=%s entry=%s poster=%s' % (
+                    a.get('ok'), a.get('total'), a.get('marked'),
+                    (h9.get('count'),h9.get('hit')), (h22.get('count'),h22.get('hit')),
+                    (a.get('golden') or {}).get('name'), (a.get('inspiration') or {}).get('d'),
+                    a.get('chronotype'), 'bioClockSection' in html, bc.get('hasPoster')))
+        check('T22 占卜生物钟零报错', len(bc_errs)==0, ' || '.join(bc_errs[:2]))
+        bc_ctx.close()
         errs2=[e for e in errs if not e.startswith('MARK')]
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
