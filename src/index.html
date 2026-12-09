@@ -1659,7 +1659,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.180.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.181.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2739,7 +2739,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.180.0-20261209'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.181.0-20261209'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -6263,6 +6263,7 @@ const QC_CMDS = [
   {cmd:"心情年轮", label:"生成心情年轮长图", sub:"全年日记×情绪曲线×睡眠", k:"📈", run(){ try{ window.showMoodYearPoster&&window.showMoodYearPoster(); }catch(_){} }},
   {cmd:"占卜生物钟", label:"生成占卜生物钟长图", sub:"24小时×星期节律×黄金时刻", k:"⏰", run(){ try{ window.showBioClockPoster&&window.showBioClockPoster(); }catch(_){} }},
   {cmd:"沉默与归来", label:"生成沉默与归来长图", sub:"记录间隔×停顿×归来", k:"🌊", run(){ try{ window.showSilencePoster&&window.showSilencePoster(); }catch(_){} }},
+  {cmd:"好眠与好心情", label:"生成好眠与好心情长图", sub:"心情×就寝时间关联", k:"😴", run(){ try{ window.showSleepMoodPoster&&window.showSleepMoodPoster(); }catch(_){} }},
   {cmd:"趋势",   label:"查看占卜趋势图",  sub:"历史 → 趋势按钮", k:"📈", run(){ try{ window.renderTrendCharts&&window.renderTrendCharts(); }catch(_){} }},
   {cmd:"排行榜", label:"占卜复盘排行榜",  sub:"历史 → 排行按钮", k:"🏆", run(){ try{ window.showAccuracyDashboard&&window.showAccuracyDashboard(); }catch(_){} }},
   {cmd:"反馈",   label:"反馈问题（复制错误信息）", sub:"帮助", k:"💡", run(){ try{ window.copyErrInfo&&window.copyErrInfo(); window.showToastBottom&&window.showToastBottom('已复制设备信息，粘贴给开发者即可'); }catch(_){} }},
@@ -11137,6 +11138,139 @@ function _moodYearFallback(poster){
 try{ window.analyzeMoodYear = analyzeMoodYear; }catch(_){}
 try{ window.showMoodYearPoster = showMoodYearPoster; }catch(_){}
 
+/* v2.181.0 · 好眠与好心情：同一天的心情(1喜..5思,越低越好)×就寝时间关联分析。
+ * 纯读现有日记，零新增录入。皮尔逊相关 + 早睡/熬夜两组心情均值 + 散点图长图。 */
+function analyzeSleepMood(){
+  const out={ok:false, pairs:[], n:0, r:0, early:{n:0,avg:0}, late:{n:0,avg:0},
+    diff:0, insight:'', keyword:'', generated:''};
+  try{
+    const entries=_moodYearEntries();
+    const pairs=[];
+    entries.forEach(e=>{
+      if(typeof e.mood!=='number' || e.mood<1 || e.mood>5) return;
+      if(!e.bed) return;
+      let h=parseInt(e.bed,10);
+      if(isNaN(h)) return;
+      if(h<12) h+=24; // 00:30→24, 01:30→25 （零点后）
+      if(h<18||h>34) return; // 只保留 18:00~次日10:00 的合理就寝
+      pairs.push({date:e.date, mood:e.mood, bed:h});
+    });
+    out.pairs=pairs; out.n=pairs.length;
+    if(pairs.length<3) return out; // 至少3天才能算相关
+    const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+    // 皮尔逊相关：就寝越晚(h大) vs 心情分(分低=好) → r>0 表示晚睡心情差
+    const bs=pairs.map(p=>p.bed), ms=pairs.map(p=>p.mood);
+    const mb=mean(bs), mm=mean(ms);
+    let num=0,db=0,dm=0;
+    for(let i=0;i<pairs.length;i++){ const x=bs[i]-mb, y=ms[i]-mm; num+=x*y; db+=x*x; dm+=y*y; }
+    out.r=(db>0&&dm>0)? +(num/Math.sqrt(db*dm)).toFixed(2):0;
+    // 早睡(零点前) vs 熬夜(零点后) 两组心情均值
+    const early=pairs.filter(p=>p.bed<24).map(p=>p.mood);
+    const late=pairs.filter(p=>p.bed>=24).map(p=>p.mood);
+    if(early.length){ out.early={n:early.length, avg:+mean(early).toFixed(2)}; }
+    if(late.length){ out.late={n:late.length, avg:+mean(late).toFixed(2)}; }
+    if(early.length&&late.length) out.diff=+(out.late.avg-out.early.avg).toFixed(2); // 正=早睡心情更好
+    // 结论文案（分越低越好，早睡avg更小=心情更好）
+    if(out.diff>0.3) out.insight='早睡的那些日子，你的心情明显更轻盈。';
+    else if(out.diff<-0.3) out.insight='有点意外——熬夜的日子，你反而更平静。';
+    else out.insight='就寝早晚与心情关联不大，你更随心而动。';
+    if(Math.abs(out.r)>=0.5) out.keyword = out.r>0 ? '◆ 睡得越晚，心情越沉' : '◇ 睡得越早，反而越沉';
+    else out.keyword='✦ 你的心情，和睡眠有点小缘分';
+    out.ok=true;
+    out.generated=new Date().toLocaleDateString('zh-CN');
+  }catch(_){}
+  return out;
+}
+function showSleepMoodPoster(){
+  try{
+    const a=analyzeSleepMood();
+    if(!a.ok){ try{ window.showToast&&window.showToast('至少记 3 天「心情+就寝时间」才能看出关联，去「成长」记一笔吧','info',2000); }catch(_){ _alert2('数据不足'); } return; }
+    const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const W=640;
+    // 散点图：x=就寝(18~34), y=心情分(1~5,越低越好→画在下方越"好"用绿色)
+    const gx=x=>40+(Math.min(34,Math.max(18,x))-18)/16*(W-80);
+    const gy=m=>14+(Math.min(5,Math.max(1,m))-1)/4*130;
+    const moodColor=m=> m<=1.5?'#66BBA0': m<=2.5?'#9BC98E': m<=3.5?'#E7C46B': m<=4.5?'#E39B6B':'#D97A7A';
+    let dots='';
+    a.pairs.forEach(p=>{
+      const x=gx(p.bed), y=gy(p.mood);
+      dots+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${moodColor(p.mood)}" opacity=".82"><title>${esc(p.date)} 就寝${String(p.bed>=24?(p.bed-24):p.bed).padStart(2,'0')}:00 心情${p.mood}</title></circle>`;
+    });
+    const midX=gx(24);
+    const gridY=[1,2,3,4,5].map(m=>`<line x1="40" y1="${gy(m)}" x2="${W-40}" y2="${gy(m)}" stroke="#EFE9DC" stroke-width="1"/><text x="8" y="${gy(m)+4}" font-size="10" fill="#A39C8F">${['喜','静','忧','怒','思'][m-1]}</text>`).join('');
+    const xLabels=[20,22,24,26,28,30].map(h=>`<text x="${gx(h)}" y="168" font-size="10" fill="#A39C8F" text-anchor="middle">${String(h>=24?h-24:h).padStart(2,'0')}:00</text>`).join('');
+    const chart=`<svg xmlns="http://www.w3.org/2000/svg" width="${W-44}" height="180" viewBox="0 0 ${W-44} 180">
+      ${gridY}
+      <rect x="${midX.toFixed(1)}" y="10" width="${(W-40-midX).toFixed(1)}" height="146" fill="#F3EDE0" opacity=".55"/>
+      <line x1="${midX.toFixed(1)}" y1="10" x2="${midX.toFixed(1)}" y2="156" stroke="#C9BCA0" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <text x="46" y="24" font-size="10" fill="#8A8378">零点前睡</text>
+      <text x="${(midX+8).toFixed(1)}" y="24" font-size="10" fill="#8A8378">零点后睡</text>
+      ${dots}${xLabels}
+      <text x="${W-52}" y="178" font-size="10" fill="#A39C8F" text-anchor="end">就寝时间 →</text>
+    </svg>`;
+    const stat=(k,v)=>`<div style="flex:1;background:#fff;border-radius:12px;padding:11px 4px;text-align:center;border:1px solid #ECE6DA;"><div style="font-size:19px;font-weight:800;color:#3A342B;">${v}</div><div style="font-size:10px;color:#8A8378;margin-top:3px;">${k}</div></div>`;
+    const earlyTxt=a.early.n? `${a.early.avg}（${a.early.n}天）`:'—';
+    const lateTxt=a.late.n? `${a.late.avg}（${a.late.n}天）`:'—';
+    const rTxt=(a.r>0?'+':'')+a.r;
+    const corrWord=Math.abs(a.r)>=0.5?(a.r>0?'明显相关':'反向相关'):'弱相关';
+    const poster=`<div style="font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;width:${W}px;background:#FBF8F2;padding:26px 24px;box-sizing:border-box;color:#1F1A14;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:13px;color:#8A8378;letter-spacing:2px;">◆ 知命 · 好眠与好心情</div>
+        <div style="font-size:11px;background:#EFE9DC;border-radius:99px;padding:4px 11px;color:#6B655B;">${a.n} 天样本</div>
+      </div>
+      <div style="text-align:center;padding:14px 0 4px;font-size:17px;font-weight:800;color:#3A342B;">${esc(a.keyword)}</div>
+      <div style="text-align:center;padding:2px 0 10px;font-size:12px;color:#6B655B;">${esc(a.insight)}</div>
+      <div style="background:#fff;border:1px solid #ECE6DA;border-radius:14px;padding:10px 4px 6px;margin:6px 0 12px;">
+        ${chart}
+      </div>
+      <div style="display:flex;gap:9px;margin-bottom:12px;">
+        ${stat('记录天数',a.n+'天')}${stat('相关强度',rTxt)}${stat('零点前心情',earlyTxt)}${stat('零点后心情',lateTxt)}
+      </div>
+      <div style="background:#fff;border:1px solid #ECE6DA;border-radius:14px;padding:12px 15px;margin-bottom:10px;">
+        <div style="font-size:12px;font-weight:700;color:#3A342B;margin-bottom:7px;">◆ 这意味着什么</div>
+        <div style="font-size:12px;color:#6B655B;line-height:1.7;">
+          心情分 1=喜悦 → 5=思念，<b>数字越小心情越好</b>。相关系数 ${rTxt}（${corrWord}）${a.diff!==0?`，早睡比熬夜平均好 ${Math.abs(a.diff).toFixed(2)} 分`:''}。<br/>
+          这只是你自己的节奏观察——相关不等于因果，睡得好不好还受很多事影响。记下的日子越多，这张图越懂你。
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:11px;color:#A39C8F;">
+        <div>数据来自你的本地日记 · 仅存于本机</div>
+        <div>知命V2 · ${esc(a.generated)} 生成</div>
+      </div>
+    </div>`;
+    let H=560;
+    try{ const meas=document.createElement('div');
+      meas.style.cssText='position:absolute;left:-99999px;top:0;width:'+W+'px;visibility:hidden;';
+      meas.innerHTML=poster; document.body.appendChild(meas);
+      H=Math.ceil(meas.getBoundingClientRect().height)+4; document.body.removeChild(meas);
+    }catch(_){}
+    const svgStr=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#FBF8F2"/><foreignObject width="100%" height="100%"><body xmlns="http://www.w3.org/1999/xhtml" style="margin:0;">${poster}</body></foreignObject></svg>`;
+    const url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svgStr);
+    const img=new Image();
+    img.onload=function(){
+      const canvas=document.createElement('canvas'), scale=2;
+      canvas.width=W*scale; canvas.height=H*scale;
+      const ctx=canvas.getContext('2d'); ctx.fillStyle='#FBF8F2'; ctx.fillRect(0,0,W,H); ctx.scale(scale,scale); ctx.drawImage(img,0,0,W,H);
+      try{
+        const link=document.createElement('a');
+        link.download=`知命_好眠与好心情_${a.generated.replace(/\//g,'')}.png`; link.href=canvas.toDataURL('image/png');
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        try{ window.showToast&&window.showToast('🖼 好眠与好心情长图已生成','success'); }catch(_){}
+      }catch(e){ _sleepMoodFallback(poster); }
+    };
+    img.onerror=function(){ _sleepMoodFallback(poster); };
+    img.src=url;
+  }catch(e){ try{ window.showToast&&window.showToast('生成失败：'+e.message,'warn'); }catch(_){ _alert2('生成失败：'+e.message); } }
+}
+function _sleepMoodFallback(poster){
+  try{ const win=window.open('','_blank');
+    if(win){ win.document.write('<div style="padding:20px;"><h3>好眠与好心情预览（右键图片另存）：</h3><div style="width:640px;margin:0 auto;">'+poster+'</div></div>'); win.document.close(); }
+    else _alert2('长图生成失败，请在桌面浏览器重试');
+  }catch(_){ _alert2('长图生成失败，请在桌面浏览器重试'); }
+}
+try{ window.analyzeSleepMood = analyzeSleepMood; }catch(_){}
+try{ window.showSleepMoodPoster = showSleepMoodPoster; }catch(_){}
+
 /* =========================================================
  *  v2.177.0 · 占卜生物钟：从每条记录的时间戳看出你的行动节律
  *  纯读取 history(ts/accuracy) + diary(bed)，零新增录入，不碰今日页首屏。
@@ -11866,6 +12000,12 @@ function renderMyPatternsHTML(){
     <div class="pat-section-t">🌊 沉默与归来</div>
     <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">你停下来的那段日子，和再次回来的那一刻——把记录的间隔画成呼吸节奏。停多久都没关系，你每次都回来了。纯读本地记录，零录入。</div>
     <button class="btn-primary" style="width:100%;" onclick="window.showSilencePoster&&window.showSilencePoster()">🌊 生成《沉默与归来》长图</button>
+  </div>`;
+  // v2.181.0 · 好眠与好心情：心情×就寝时间关联（纯读取日记，零新增录入）
+  html += `<div class="pat-section" id="sleepMoodSection">
+    <div class="pat-section-t">😴 好眠与好心情</div>
+    <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">早睡的人，心情真的更好吗？把你记下的「心情」和「就寝时间」放一起——散点图 + 相关系数，看看你自己的睡眠和情绪有没有小缘分。纯读本地日记，零录入。</div>
+    <button class="btn-primary" style="width:100%;" onclick="window.showSleepMoodPoster&&window.showSleepMoodPoster()">😴 生成《好眠与好心情》长图</button>
   </div>`;
   const copyText = generatePatternTextReport(p);
   html += `<div class="pat-copy-bar">

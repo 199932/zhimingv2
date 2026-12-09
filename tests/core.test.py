@@ -34,6 +34,7 @@
   T24 通知初始化未定义引用 —— _checkDailyNotifyOnInit window兜底+零ReferenceError（v2.178.0 hotfix）
   T25 首屏视觉焕新 —— 顶栏8按钮/5入口/主张卡内联SVG图标+切主题SVG不被覆盖（v2.179.0）
   T26 黄历主卡排版 —— 三段式grid顶部对齐/宜忌贴合内容高度/标题纯CSS方块无emoji（v2.180.0）
+  T27 好眠与好心情 —— 心情×就寝时间皮尔逊相关/早睡熬夜分组/心情差/双入口/长图函数（v2.181.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -830,6 +831,47 @@ try:
         check('T26 宜忌顶部对齐', lay.get('yijiAlign')=='start', 'align=%s' % lay.get('yijiAlign'))
         check('T26 宜忌标题纯CSS方块(无emoji方框)', lay.get('yiText')=='宜' and lay.get('jiText')=='忌' and '✅' not in lay.get('cardText','') and '❌' not in lay.get('cardText',''),
               'yi=%s ji=%s' % (lay.get('yiText'), lay.get('jiText')))
+        # ---------- T27: 好眠与好心情（v2.181.0 新功能） ----------
+        # 独立 context 注入心情+就寝时间日记，断言皮尔逊相关/早睡熬夜分组/心情差/双入口/长图函数/零报错。
+        sm_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        sm_pg = sm_ctx.new_page()
+        sm_errs=[]
+        sm_pg.on('pageerror', lambda e: sm_errs.append(str(e)))
+        sm_pg.goto(f'http://localhost:{PORT}/index.html?v=sm'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        sm_pg.wait_for_timeout(1500)
+        sm = sm_pg.evaluate("""() => {
+          if(typeof window.analyzeSleepMood!=='function') return {err:'fn missing'};
+          const Y=new Date().getFullYear();
+          const ds=n=>Y+'-01-'+String(n+1).padStart(2,'0');
+          // 完全正相关: 早睡(bed<24)心情好(分低), 熬夜(bed>=24)心情差(分高)
+          const diary=[
+            {date:ds(0),mood:1,bed:'22:00'},
+            {date:ds(1),mood:2,bed:'23:00'},
+            {date:ds(2),mood:4,bed:'01:00'},
+            {date:ds(3),mood:5,bed:'02:00'}
+          ];
+          localStorage.setItem('zhiming_v2_diary', JSON.stringify(diary));
+          const a=window.analyzeSleepMood();
+          let html=''; try{ html=window.renderMyPatternsHTML?window.renderMyPatternsHTML():''; }catch(e){ html='H_ERR:'+e.message; }
+          return {a, html, hasPoster: typeof window.showSleepMoodPoster==='function'};
+        }""")
+        if sm.get('err'):
+            check('T27 好眠与好心情函数存在', False, sm['err'])
+        else:
+            a=sm['a']; html=sm.get('html','')
+            src=open(str(ROOT/'src'/'index.html'),encoding='utf-8').read()
+            cmd_ok='cmd:"好眠与好心情"' in src
+            corr_ok=a.get('ok') and a.get('n')==4 and a.get('r')>0.9
+            group_ok=a.get('early',{}).get('n')==2 and a.get('late',{}).get('n')==2 and a.get('early',{}).get('avg')==1.5 and a.get('late',{}).get('avg')==4.5
+            diff_ok=a.get('diff',0)>0 and bool(a.get('insight')) and bool(a.get('keyword'))
+            entry_ok='sleepMoodSection' in html and 'H_ERR' not in html and sm.get('hasPoster') and cmd_ok
+            ok=corr_ok and group_ok and diff_ok and entry_ok
+            check('T27 好眠与好心情相关+分组+差+双入口', ok,
+                  'ok=%s n=%s r=%s early=%s late=%s diff=%s panel=%s poster=%s cmd=%s' % (
+                    a.get('ok'),a.get('n'),a.get('r'),a.get('early'),a.get('late'),a.get('diff'),
+                    'sleepMoodSection' in html,sm.get('hasPoster'),cmd_ok))
+        check('T27 好眠与好心情零报错', len(sm_errs)==0, ' || '.join(sm_errs[:2]))
+        sm_ctx.close()
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
         # 断言合并产物两边都在：7 个 SVG 图标 + 成长页盖印册挂载 + 零报错，
