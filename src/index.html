@@ -1659,7 +1659,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.182.1</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.182.2</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2739,7 +2739,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.182.1-20261209'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.182.2-20261210'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -2804,7 +2804,13 @@ var ERR_KNOWN_PATTERNS = [
   { re:/Script error\./i, code:'ENV_SCRIPT', level:'LOW',
     title:'跨域脚本噪声（拿不到堆栈）',
     why:'第三方或受限 WebView 屏蔽了错误详情，浏览器只报 "Script error."，无从定位也通常无害',
-    fix:['刷新重试','该噪声已在 v2.169.1 静默'] }
+    fix:['刷新重试','该噪声已在 v2.169.1 静默'] },
+  // v2.182.2: 资源加载失败（模块 JS/CSS 偶发未取到）——弱网抖动或旧缓存 hash，功能通常不受影响。
+  // 报告里曾因缺此模式误落 UNKNOWN 并给出"确认 Android 7+"等无关建议，吓到用户。
+  { re:/RESERR|资源加载失败.*(?:SCRIPT|LINK|IMG)|Failed to load resource/i, code:'RES_LOAD', level:'LOW',
+    title:'资源加载失败（网络抖动或旧缓存）',
+    why:'某个脚本/样式/图片没取到，常见于弱网瞬时失败、或浏览器缓存了旧版本页面引用了已更新的模块文件名；应用本身无逻辑错误',
+    fix:['下拉刷新或清缓存后重试（多数一次刷新即恢复）','若反复出现，检查网络后强刷；应用已离线缓存，二次进入通常秒开','该提示为低危，不影响已加载的功能'] }
 ];
 try{ window.ERR_KNOWN_PATTERNS = ERR_KNOWN_PATTERNS; }catch(_){}
 function classifyErr(msg, stack){
@@ -3076,7 +3082,11 @@ window.addEventListener('error', function(e){
       var tag = tgt.tagName;
       var m1 = '资源加载失败 <'+tag+'> src=' + src;
       window._errLog.push('RESERR '+m1+' @'+new Date().toLocaleTimeString());
-      if(tag === 'SCRIPT') showErrBox('有一个脚本没加载成功，刷新通常能好（'+src.slice(0,50)+'）');
+      // v2.182.2: 资源加载失败多为弱网抖动/旧缓存 hash，不再弹红色错误横幅吓人，
+      // 改为安静的 toast 提示；错误仍写入 _errLog 供诊断导出（已归入 RES_LOAD 低危模式）。
+      if(tag === 'SCRIPT'){
+        try{ if(typeof showToastBottom==='function') showToastBottom('网络抖动，部分功能刷新后恢复'); }catch(_){}
+      }
       return;
     }
   }catch(_){}
@@ -28261,8 +28271,8 @@ try{ (function(){ var b=document.getElementById("boot"); if(!b) return;
         if(hour>=6&&hour<9){ /* 晨间窗口：记睡眠引导（黄金场景=醒了顺手记昨晚） */
           var _bedToday=false;
           try{ diary.forEach(function(e){ if(e&&e.date===today&&e.bed) _bedToday=true; }); }catch(_sdE){}
-          if(!_bedToday) acts.push({s:50, k:'grow', target:'diaryCheckinBox', big:'醒了？顺手记一下昨晚', why:'睡眠是身体最诚实的反馈——现在花 30 秒记上，月底就能拼出你的入睡趋势', btn:'😴 记昨晚睡眠', alts:['记完今天都顺','睡眠会自己说话']});
-          else acts.push({s:44, k:'bowl', target:'health-bowl', big:'☀️ 早上好——温和呼吸醒神', why:'3 分钟吸 4 呼 6，比咖啡温柔。颂钵这个点会自动切到清晨模式', btn:'🎵 开一钵晨间呼吸', alts:['今天也好好过','顺手看一眼今日食单']});
+          if(!_bedToday) acts.push({s:50, k:'grow', target:'diaryCheckinBox', big:'醒了？顺手记一下昨晚', why:'睡眠是身体最诚实的反馈——现在花 30 秒记上，月底就能拼出你的入睡趋势', btn:'记昨晚睡眠', alts:['记完今天都顺','睡眠会自己说话']});
+          else acts.push({s:44, k:'bowl', target:'health-bowl', big:'早上好——温和呼吸醒神', why:'3 分钟吸 4 呼 6，比咖啡温柔。颂钵这个点会自动切到清晨模式', btn:'开一钵晨间呼吸', alts:['今天也好好过','顺手看一眼今日食单']});
         }
         if(hour>=8&&hour<22){
           var log=[]; try{ log=JSON.parse(localStorage.getItem('zhiming_symlog_v1')||'[]'); }catch(_){}
@@ -28271,36 +28281,36 @@ try{ (function(){ var b=document.getElementById("boot"); if(!b) return;
           var top=null; for(var n in by){ if(!top||by[n]>top.c) top={n:n,c:by[n]}; }
           if(top&&top.c>=2){
             var idx=-1; for(var j=0;j<SYMPTOMS.length;j++){ if(SYMPTOMS[j].n===top.n){ idx=j; break; } }
-            if(idx>=0) acts.push({s:30+top.c*6, k:'sym', idx:idx, big:top.n+'总找你？趁不疼先练手法', why:'这个月你已经关注 '+top.c+' 次——抽 5 分钟按一按，下次发作就不慌', btn:SYMPTOMS[idx].e+' 看穴位手法', alts:[]});
+            if(idx>=0) acts.push({s:30+top.c*6, k:'sym', idx:idx, big:top.n+'总找你？趁不疼先练手法', why:'这个月你已经关注 '+top.c+' 次——抽 5 分钟按一按，下次发作就不慌', btn:'看穴位手法', alts:[]});
           }
         }
         if(cst&&cst.t&&CONST9[cst.t]&&((hour>=11&&hour<13)||(hour>=17&&hour<19))){
           var TAB={'qixu':'七分饱，别喝冰的','yangxu':'这顿忌生冷，配杯姜茶','yinxu':'少辛辣烧烤，炖汤更合适','tanshi':'七分饱少甜腻，饭后走 10 分钟','shire':'忌辛辣火锅酒，备点绿豆汤','xueyu':'别久坐，饭后活动 5 分钟','qiyu':'慢慢吃，饭后别闷着刷手机','tebing':'避开你的过敏原','pinghe':'均衡就好，七分饱'};
-          acts.push({s:53, k:'kitchen', big:'这顿饭：'+TAB[cst.t], why:'你是'+CONST9[cst.t].n+'底子——吃对这一顿，比按什么穴都实在', btn:'🍚 看今日食单', target:'health-menu', alts:['🥣 厨房应急在养生页']});
+          acts.push({s:53, k:'kitchen', big:'这顿饭：'+TAB[cst.t], why:'你是'+CONST9[cst.t].n+'底子——吃对这一顿，比按什么穴都实在', btn:'看今日食单', target:'health-menu', alts:['厨房应急在养生页']});
         }
         /* 11-06 引擎升级①：心率PPG白天线（仅当天数据有效，stale不推） */
         if(hour>=7&&hour<22){
           var _ppg=[]; try{ _ppg=JSON.parse(localStorage.getItem('zhiming_ppg_v1')||'[]'); }catch(_pp){}
           var _lastP=_ppg.length?_ppg[_ppg.length-1]:null;
           if(_lastP&&_lastP.t&&(new Date(_lastP.t)).toDateString()===(new Date()).toDateString()&&_lastP.bpm){
-            if(_lastP.bpm>=88) acts.push({s:58, k:'bowl', target:'health-bowl', big:'心跳 '+_lastP.bpm+' 拍——先坐下来缓缓', why:'今天测的静息心率偏快。来几分钟慢呼吸，跟着钵声把呼气拉长，心率会自己落下来', btn:'🎵 颂钵呼吸 · 声音引导', alts:['咖啡因今天先别碰','顺路再看一眼把脉']});
-            else if(_lastP.bpm<=57&&hour>=7&&hour<12) acts.push({s:46, k:'pt', target:'health-pt', big:'心跳偏缓，阳气还没舒展开', why:'上午测出 '+_lastP.bpm+' 拍的静息心率，身体偏静。晒背或沿经拍打几分钟，把气机提起来', btn:'🙌 循经拍打', alts:['出太阳晒背 15 分钟']});
+            if(_lastP.bpm>=88) acts.push({s:58, k:'bowl', target:'health-bowl', big:'心跳 '+_lastP.bpm+' 拍——先坐下来缓缓', why:'今天测的静息心率偏快。来几分钟慢呼吸，跟着钵声把呼气拉长，心率会自己落下来', btn:'颂钵呼吸 · 声音引导', alts:['咖啡因今天先别碰','顺路再看一眼把脉']});
+            else if(_lastP.bpm<=57&&hour>=7&&hour<12) acts.push({s:46, k:'pt', target:'health-pt', big:'心跳偏缓，阳气还没舒展开', why:'上午测出 '+_lastP.bpm+' 拍的静息心率，身体偏静。晒背或沿经拍打几分钟，把气机提起来', btn:'循经拍打', alts:['出太阳晒背 15 分钟']});
           }
         }
         /* 11-06 引擎升级②：情绪白天线（近3次记录里2次低沉→定力类动作） */
         if(hour>=8&&hour<20){
           var _mood3=diary.slice(-3).filter(function(e){ return e.mood!==undefined&&e.mood!==null&&parseInt(e.mood,10)<=1; }).length;
-          if(_mood3>=2) acts.push({s:54, k:'muyu', target:'health-muyu', big:'这几天情绪偏沉——敲 3 分钟木鱼', why:'不为什么，就是让手先静下来。第 108 声之后，事情会清楚一点', btn:'🪵 敲木鱼', alts:['🧘 点一炷香也行','颂钵慢呼吸同样管用']});
+          if(_mood3>=2) acts.push({s:54, k:'muyu', target:'health-muyu', big:'这几天情绪偏沉——敲 3 分钟木鱼', why:'不为什么，就是让手先静下来。第 108 声之后，事情会清楚一点', btn:'敲木鱼', alts:['点一炷香也行','颂钵慢呼吸同样管用']});
         }
         if(hour>=6&&hour<10) acts.push({s:34, k:'none', big:'出太阳的话，晒背 15 分钟', why:window._shichenName(hour).slice(0,2)+'阳气升发——要晒到背，隔玻璃不算数', btn:'', alts:['起床先喝杯温水']});
         /* 11-06 引擎升级④：月初复盘钩子（1-3号晚间） */
         if((now.getDate()<=3)&&hour>=19&&hour<23){
           var _mName=(now.getMonth()===0?12:now.getMonth())+'月';
-          acts.push({s:42, k:'grow', target:'grow-month-box', big:_mName+'过了——回头看看「上月的你」', why:'月初三天是回看的好时机：记录密度、睡眠、情绪峰谷，几分钟拼出完整的一个月', btn:'🌙 去看月度复盘', alts:['顺手记一下今天']});
+          acts.push({s:42, k:'grow', target:'grow-month-box', big:_mName+'过了——回头看看「上月的你」', why:'月初三天是回看的好时机：记录密度、睡眠、情绪峰谷，几分钟拼出完整的一个月', btn:'去看月度复盘', alts:['顺手记一下今天']});
         }
         if(hour>=12&&hour<14) acts.push({s:52, k:'none', big:'午间眯 15-20 分钟', why:'午时心经当令，小睡养心——比刷手机划算得多', btn:'', alts:[]});
         if(hour>=20&&hour<22){ var boost=(cst&&(cst.t==='yangxu'||cst.t==='xueyu'))?18:0; acts.push({s:50+boost, k:'none', big:'睡前泡脚 15 分钟', why:'水温 42 度左右，泡到身体微微发热'+(boost?'——你是'+CONST9[cst.t].n+'，泡脚对你格外对症':''), btn:'', alts:[]}); }
-        if(!cst) acts.push({s:18, k:'quiz', big:'花 2 分钟测下体质', why:'测完，上面所有建议都会按你的底子调整', btn:'🎭 开始测', alts:[]});
+        if(!cst) acts.push({s:18, k:'quiz', big:'花 2 分钟测下体质', why:'测完，上面所有建议都会按你的底子调整', btn:'开始测', alts:[]});
         acts.sort(function(a,b){ return b.s-a.s; });
         return {hour:hour, sc:window._shichenName(hour), top:acts[0]||null, alts:acts.slice(1,3)};
       }catch(_){ return {hour:hour, sc:'', top:null, alts:[]}; }

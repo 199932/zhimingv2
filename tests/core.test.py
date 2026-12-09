@@ -36,6 +36,7 @@
   T26 黄历主卡排版 —— 三段式grid顶部对齐/宜忌贴合内容高度/标题纯CSS方块无emoji（v2.180.0）
   T27 好眠与好心情 —— 心情×就寝时间皮尔逊相关/早睡熬夜分组/心情差/双入口/长图函数（v2.181.0）
   T28 去 tofu 方框 —— 睡眠Banner/主张卡按钮/成长引导弹窗无裸emoji，改内联SVG或纯文字（v2.182.1）
+  T29 资源加载失败分类 —— RESERR 归 RES_LOAD 低危而非 UNKNOWN，且不再弹红横幅（v2.182.2）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -873,39 +874,56 @@ try:
                     'sleepMoodSection' in html,sm.get('hasPoster'),cmd_ok))
         check('T27 好眠与好心情零报错', len(sm_errs)==0, ' || '.join(sm_errs[:2]))
         sm_ctx.close()
-        # ---------- T28: 去 tofu 方框（v2.182.1） ----------
+        # ---------- T28: 去 tofu 方框（v2.182.1 / v2.182.2 扩展到全时段） ----------
         # 背景: 睡眠Banner🌙/主张卡😮‍💨(ZWJ)/引导弹窗🌱✍️🔐 在 Android WebView 无emoji字体时变灰色空方框。
-        # 断言: Banner 为内联SVG无emoji + 主张卡按钮纯文字无ZWJ + 引导弹窗图标全SVG无emoji。
-        # 注：引导弹窗一次只渲染当前一步的 1 个图标，故断言 >=1 个 SVG。
+        # 断言策略: Banner + 主张卡按钮随时段变化(深夜呼吸/清晨记睡眠/饭点食单...)，用源码静态断言覆盖全部时段，
+        #           不依赖运行时段；引导弹窗用 DOM 断言（不依赖时段，一次渲染 1 个图标）。
+        import re as _re28
+        src28=open(str(ROOT/'src'/'index.html'),encoding='utf-8').read()
+        emo28=_re28.compile('[\U0001F300-\U0001FAFF\u200d]')
+        # Banner: 🌙 span 应已被内联 svg 替换
+        banner_src_ok = ('<span style="font-size:18px;">🌙</span>' not in src28) and 'M20.5 14.2A8.5' in src28
+        # 主张卡: 抽取所有 acts.push 行的 btn:'...' 值，断言无 emoji
+        btn_lines=[ln for ln in src28.split('\n') if 'acts.push' in ln]
+        btn_vals=_re28.findall(r"btn:'([^']*)'", '\n'.join(btn_lines)) if btn_lines else []
+        hero_src_ok = len(btn_vals)>=5 and not any(emo28.search(v) for v in btn_vals)
         tf_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
         tf_pg = tf_ctx.new_page()
         tf_errs=[]
         tf_pg.on('pageerror', lambda e: tf_errs.append(str(e)))
         tf_pg.goto(f'http://localhost:{PORT}/index.html?v=tf'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
-        tf_pg.wait_for_timeout(1500)
+        tf_pg.wait_for_timeout(1200)
         tf = tf_pg.evaluate("""() => {
           const emo=/(?:[\\u{1F300}-\\u{1FAFF}]|\\u200d)/u;
           const out={};
-          // Banner: 强制触发存在检查
-          const sb=document.getElementById('sleepBanner');
-          if(sb){ out.bannerSvg=!!sb.querySelector('svg'); out.bannerEmoji=emo.test(sb.textContent); }
-          else out.bannerMissing=true;
-          // 主张卡主按钮
-          const hero=document.getElementById('heroNowSlot');
-          if(hero){ const btn=hero.querySelector('[onclick]'); if(btn){ out.heroBtn=btn.textContent.trim(); out.heroEmoji=emo.test(out.heroBtn); } }
-          // 引导弹窗
           try{ window._growOnboardShow&&window._growOnboardShow(); }catch(e){}
           const ob=document.getElementById('growOnboard');
           if(ob){ out.obSvgs=ob.querySelectorAll('svg').length; out.obEmoji=emo.test(ob.textContent); }
           return out;
         }""")
-        banner_ok=(not tf.get('bannerMissing')) and tf.get('bannerSvg')==True and tf.get('bannerEmoji')==False
-        hero_ok=tf.get('heroEmoji')==False and bool(tf.get('heroBtn'))
         onboard_ok=tf.get('obSvgs',0)>=1 and tf.get('obEmoji')==False
-        check('T28 Banner月亮SVG无方框', banner_ok, 'svg=%s emoji=%s missing=%s' % (tf.get('bannerSvg'),tf.get('bannerEmoji'),tf.get('bannerMissing')))
-        check('T28 主张卡按钮纯文字无ZWJ', hero_ok, 'btn=%s emoji=%s' % (tf.get('heroBtn'),tf.get('heroEmoji')))
+        check('T28 Banner月亮SVG无方框', banner_src_ok, 'bannerSrcOk=%s' % banner_src_ok)
+        check('T28 全时段主张卡按钮纯文字无ZWJ', hero_src_ok, 'btnCount=%d badEmoji=%s' % (len(btn_vals),[v for v in btn_vals if emo28.search(v)]))
         check('T28 引导弹窗图标SVG无emoji', onboard_ok, 'svgs=%s emoji=%s' % (tf.get('obSvgs'),tf.get('obEmoji')))
         check('T28 去方框零报错', len(tf_errs)==0, ' || '.join(tf_errs[:2]))
+        # ---------- T29: 资源加载失败分类（v2.182.2） ----------
+        # 背景: 用户 v2.181.1 真机报告 RESERR 模块 JS 加载失败，因知识库无 RESERR 模式落 UNKNOWN，
+        #       并给出"确认 Android 7+"等无关建议。断言归入 RES_LOAD 低危 + 建议含"刷新" + 源码不再弹红横幅。
+        rl = tf_pg.evaluate("""() => {
+          const cases = [
+            'RESERR 资源加载失败 <SCRIPT> src=https://199932.github.io/zhimingv2/assets/mod-extra.2b8ad3d3.js',
+            'RESERR <SCRIPT> https://199932.github.io/zhimingv2/assets/mod-cities.0508c575.js',
+            'ERR Failed to load resource: net::ERR_CONNECTION_RESET'
+          ];
+          const out = cases.map(m => window.classifyErr ? window.classifyErr(m) : {code:'MISSING',fix:[]});
+          return out;
+        }""")
+        src29=open(str(ROOT/'src'/'index.html'),encoding='utf-8').read()
+        all_res = all(x.get('code')=='RES_LOAD' and x.get('level')=='LOW' for x in rl)
+        fix_ok = all(any('刷新' in f for f in x.get('fix',[])) for x in rl)
+        no_banner = "showErrBox('有一个脚本没加载成功" not in src29
+        check('T29 RESERR归RES_LOAD低危', all_res, 'codes=%s' % [x.get('code') for x in rl])
+        check('T29 建议含刷新且不再弹红横幅', fix_ok and no_banner, 'fixOk=%s noBanner=%s' % (fix_ok,no_banner))
         tf_ctx.close()
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
