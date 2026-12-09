@@ -1650,7 +1650,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.179.1-20261209</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.179.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -11289,7 +11289,7 @@ try{ window.analyzeBioClock = analyzeBioClock; }catch(_){}
 try{ window.showBioClockPoster = showBioClockPoster; }catch(_){}
 
 /* =========================================================
- *  v2.179.1-20261209 · 沉默与归来：从时间戳里找出你停下来的日子与回来的那一刻
+ *  v2.179.0 · 沉默与归来：从时间戳里找出你停下来的日子与回来的那一刻
  *  纯读取 history(ts) + diary(date)，零新增录入，不碰今日页首屏。
  * =========================================================*/
 function _silenceDays(){
@@ -11852,7 +11852,7 @@ function renderMyPatternsHTML(){
     <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">你在一天里的什么时候最容易听见自己的答案？24 小时活跃柱状图 + 一周节律，算出你的黄金时刻与晨型夜型——纯读本地记录，零录入。</div>
     <button class="btn-primary" style="width:100%;" onclick="window.showBioClockPoster&&window.showBioClockPoster()">⏰ 生成《占卜生物钟》长图</button>
   </div>`;
-  // v2.179.1-20261209 · 沉默与归来：从时间戳找出停顿与回归（纯读取 history/diary，零新增录入）
+  // v2.179.0 · 沉默与归来：从时间戳找出停顿与回归（纯读取 history/diary，零新增录入）
   html += `<div class="pat-section" id="silenceSection">
     <div class="pat-section-t">🌊 沉默与归来</div>
     <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">你停下来的那段日子，和再次回来的那一刻——把记录的间隔画成呼吸节奏。停多久都没关系，你每次都回来了。纯读本地记录，零录入。</div>
