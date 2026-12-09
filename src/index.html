@@ -1650,7 +1650,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.179.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.179.1-20261209</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2730,7 +2730,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.179.0-20261209'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.179.1-20261209'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -7608,6 +7608,93 @@ window._baziToChart=function(){
   }catch(_e5){}
 };
 /* ---- 🕐 时辰人格·你是几点的人（v2.169.2）：出生时支→十二时辰人格——传统（十二经络当令×时辰意象）×现代节律学互证（出生时段光照→chronotype 作息型，2000 年前后两条路指向同一件事）×行动句（什么时段放什么任务）。文案十二型全量+行动句全部可执行；效果属观察智慧非定论，卡头统一轻提示 ---- */
+/* ============ 🎋 六十日柱·坐下意象：日支藏干×日主十神实算+60日柱经典断语（v2.177.1）============
+   日柱=命局里「自己」最浓缩的一柱；日支=坐下/配偶宫。藏干十神引擎内联自足（坑46：不依赖嵌套局部函数）。
+   结构：底色（主气十神）+加味（中气）+暗牌（余气）+60日柱经典意象一句+配偶宫彩蛋。 */
+function _dayPillarHTML(r){
+  try{
+    var gz=(r&&r.pillars&&r.pillars[2]&&r.pillars[2].gz)||'';
+    if(!gz||gz.length<2) return '';
+    var G='甲乙丙丁戊己庚辛壬癸', Z='子丑寅卯辰巳午未申酉戌亥';
+    var gi=G.indexOf(gz.charAt(0)), zi=Z.indexOf(gz.charAt(1));
+    if(gi<0||zi<0) return '';
+    /* 藏干表（内联自足） */
+    var HID=['癸','己癸辛','甲丙戊','乙','戊乙癸','丙庚戊','丁己','己丁乙','庚壬戊','辛','戊辛丁','壬甲'];
+    var WX={甲:0,乙:0,丙:1,丁:1,戊:2,己:2,庚:3,辛:3,壬:4,癸:4};
+    var YY={甲:1,乙:0,丙:1,丁:0,戊:1,己:0,庚:1,辛:0,壬:1,癸:0}; /* 1=阳 */
+    /* 十神：日干 vs 藏干 */
+    function ss(dg, hg){
+      var a=WX[dg], b=WX[hg], same=YY[dg]===YY[hg];
+      var rel=((b-a+5)%5); /* 0同我 1我生 2我克 3克我 4生我 */
+      if(rel===0) return same?'比肩':'劫财';
+      if(rel===1) return same?'食神':'伤官';
+      if(rel===2) return same?'偏财':'正财';
+      if(rel===3) return same?'七杀':'正官';
+      return same?'偏印':'正印';
+    }
+    var hid=HID[zi], dg=gz.charAt(0);
+    var s1=ss(dg,hid.charAt(0)), s2=hid.length>1?ss(dg,hid.charAt(1)):null, s3=hid.length>2?ss(dg,hid.charAt(2)):null;
+    /* 十神在坐下的含义（人话） */
+    var MEAN={
+      '正印':'心里有底，像自带靠山——爱学、被照顾、遇事有人兜',
+      '偏印':'心思深，想得比说的多——有独门手艺，但容易内耗',
+      '比肩':'自己扛事的人——独立、要强、朋友缘不缺',
+      '劫财':'敢拼敢抢，花钱大方——冲劲是天赋，防的是朋友分财',
+      '食神':'有口福有才艺——活得松弛，靠兴趣也能吃饭',
+      '伤官':'才气外露，嘴快心直——不服管，但真有东西',
+      '偏财':'手松财活——机会型财，敢赌也敢给',
+      '正财':'踏实挣钱——财靠积累，给安全感比给惊喜多',
+      '七杀':'压力大动力也大——有股狠劲，扛事的料',
+      '正官':'守规矩有责任感——要的是名声位置，走正路'
+    };
+    /* 60 日柱经典意象 */
+    var IM={
+      '甲子':'智慧仁慈，文才出众','乙丑':'盘根错节，财上有福','丙寅':'生生不息，气宇轩昂','丁卯':'灯火通明，聪慧文雅',
+      '戊辰':'厚重稳健，根基深厚','己巳':'温和踏实，秀外慧中','庚午':'烈火炼金，刚毅果决','辛未':'珠玉藏泥，外柔内韧',
+      '壬申':'江河奔流，机智灵敏','癸酉':'雨露珠玉，聪明秀气','甲戌':'栋梁立高岗，务实有成','乙亥':'花草逢春，仁厚福泽',
+      '丙子':'烈日映寒潭，外热内冷','丁丑':'星火燎原于寒夜，厚积薄发','戊寅':'高山卧虎，魄力十足','己卯':'田园逢春，柔中带刚',
+      '庚辰':'宝剑藏匣，贵气内敛','辛巳':'珠玉炼于炉，德才兼备','壬午':'江河润泽，财源广进','癸未':'雨露润田，操心劳碌',
+      '甲申':'大树参天经风雨，胆识过人','乙酉':'花果飘香，逆境成材','丙戌':'太阳落西山，慷慨大气','丁亥':'星火照夜海，志向高远',
+      '戊子':'山冈映月，务实聚财','己丑':'田园沃土，勤恳持家','庚寅':'金斧伐木，开拓进取','辛卯':'珠玉映春，灵秀财气',
+      '壬辰':'江河入海，气度不凡','癸巳':'雨露映虹，聪慧财丰','甲午':'栋梁化火炬，才华横溢','乙未':'花园结果，福寿安康',
+      '丙申':'烈日西行，事业有为','丁酉':'灯火照金，贵人得助','戊戌':'厚土连山，固执守信','己亥':'田园江畔，安稳富足',
+      '庚子':'金水相涵，聪明犀利','辛丑':'珠玉藏库，大器晚成','壬寅':'江浇丛林，文思泉涌','癸卯':'雨露滋花，才艺出众',
+      '甲辰':'青龙卧潭，胸怀大志','乙巳':'木火通明，秀气灵动','丙午':'烈日当空，光明磊落','丁未':'星火燎原，温厚有福',
+      '戊申':'山冈生金，智慧生财','己酉':'田园藏金，才艺立身','庚戌':'金剑出土，刚毅坚韧','辛亥':'珠玉沉江，聪明傲气',
+      '壬子':'江河并流，智勇双全','癸丑':'雨露凝霜，坚韧内敛','甲寅':'双木成林，自立自强','乙卯':'藤萝成荫，柔韧有余',
+      '丙辰':'烈日晒田，豁达厚道','丁巳':'炉火纯青，热情执着','戊午':'烈火烧山，厚重热烈','己未':'双田并立，勤恳守成',
+      '庚申':'双金相击，刚锐果断','辛酉':'珠玉满盘，秀气清高','壬戌':'江河绕山，胆略过人','癸亥':'百川归海，智慧深远'
+    };
+    /* 配偶宫：日支主气十神看伴侣特质 */
+    var MATE={
+      '正印':'踏实顾家型——会照顾人，像队友也像港湾',
+      '偏印':'聪明有主见型——心思深，需要你慢慢读',
+      '比肩':'并肩作战型——像朋友多过像情人，各管各的也挺好',
+      '劫财':'热血仗义型——爱得热烈，钱上要提前说清楚',
+      '食神':'松弛有趣型——会吃会玩，日子过得有滋味',
+      '伤官':'才气个性型——嘴快心亮，从不无聊，也从不服软',
+      '偏财':'大方开朗型——惊喜多，也要给彼此留点空间',
+      '正财':'稳定可靠型——不说漂亮话，把日子过扎实',
+      '七杀':'强势能干型——有气场有担当，吵架你多半说不过',
+      '正官':'端正靠谱型——规矩有责任感，认准了就不变'
+    };
+    var zhiName=gz.charAt(1);
+    var h='<div class="card" style="margin-top:8px;">'
+      +'<div class="card-title">🎋 你的日柱 · '+gz+'日</div>'
+      +'<div style="font-size:12px;color:var(--text-hint);line-height:1.7;">日柱是命局里「你自己」最浓缩的一柱——日支「'+zhiName+'」里藏着'+hid.split('').join('、')+'，对你这个'+dg+'日主来说：</div>'
+      +'<div style="margin-top:8px;padding:8px 11px;background:rgba(124,158,99,.09);border-radius:12px;font-size:12.5px;color:var(--text-sub);line-height:1.85;">'
+      +'<b style="color:var(--text);">底色·'+s1+'</b>：'+MEAN[s1]
+      +(s2&&s2!==s1?'<br><b style="color:var(--text);">加味·'+s2+'</b>：'+MEAN[s2]:'')
+      +(s3&&s3!==s1&&s3!==s2?'<br><b style="color:var(--text);">暗牌·'+s3+'</b>：'+MEAN[s3]:'')
+      +'</div>'
+      +'<div style="margin-top:8px;font-size:12.5px;color:var(--text-sub);line-height:1.8;">📜 古人管'+gz+'日叫「<b style="color:var(--text);">'+(IM[gz]||'藏而不露')+'</b>」——上头的实算就是这句话的白话拆解。</div>'
+      +'<div style="margin-top:6px;font-size:12px;color:var(--text-sub);line-height:1.8;">💍 日支也是配偶宫——你的另一半底色多半是：<b style="color:var(--text);">'+MATE[s1]+'</b></div>'
+      +'</div>';
+    return h;
+  }catch(_e){ return ''; }
+}
+window._dayPillarHTML = _dayPillarHTML;
+
 function _hourPersonaHTML(r){
   try{
     var gz=(r&&r.pillars&&r.pillars[3]&&r.pillars[3].gz)||'';
@@ -7995,6 +8082,7 @@ function calcBazi(){
       __bzr.insertAdjacentHTML('beforeend', __bhtml);
     }
   }catch(__bz_e){}
+  try{ __bzr.insertAdjacentHTML('beforeend', _dayPillarHTML(r)); }catch(_dp_e){}
   try{ __bzr.insertAdjacentHTML('beforeend', _hourPersonaHTML(r)); }catch(_hp_e){} /* v2.169.2 时辰人格卡 */
   document.getElementById("copyBar").style.display="flex";
   addHistory("bazi", {year:y,month:m,day:d,hour:h,minute:mn,gender:gd,cityLng:lng}, r, "");
@@ -11201,7 +11289,7 @@ try{ window.analyzeBioClock = analyzeBioClock; }catch(_){}
 try{ window.showBioClockPoster = showBioClockPoster; }catch(_){}
 
 /* =========================================================
- *  v2.178.0 · 沉默与归来：从时间戳里找出你停下来的日子与回来的那一刻
+ *  v2.179.1-20261209 · 沉默与归来：从时间戳里找出你停下来的日子与回来的那一刻
  *  纯读取 history(ts) + diary(date)，零新增录入，不碰今日页首屏。
  * =========================================================*/
 function _silenceDays(){
@@ -11764,7 +11852,7 @@ function renderMyPatternsHTML(){
     <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">你在一天里的什么时候最容易听见自己的答案？24 小时活跃柱状图 + 一周节律，算出你的黄金时刻与晨型夜型——纯读本地记录，零录入。</div>
     <button class="btn-primary" style="width:100%;" onclick="window.showBioClockPoster&&window.showBioClockPoster()">⏰ 生成《占卜生物钟》长图</button>
   </div>`;
-  // v2.178.0 · 沉默与归来：从时间戳找出停顿与回归（纯读取 history/diary，零新增录入）
+  // v2.179.1-20261209 · 沉默与归来：从时间戳找出停顿与回归（纯读取 history/diary，零新增录入）
   html += `<div class="pat-section" id="silenceSection">
     <div class="pat-section-t">🌊 沉默与归来</div>
     <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">你停下来的那段日子，和再次回来的那一刻——把记录的间隔画成呼吸节奏。停多久都没关系，你每次都回来了。纯读本地记录，零录入。</div>
