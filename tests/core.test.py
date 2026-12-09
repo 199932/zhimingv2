@@ -35,6 +35,7 @@
   T25 首屏视觉焕新 —— 顶栏8按钮/5入口/主张卡内联SVG图标+切主题SVG不被覆盖（v2.179.0）
   T26 黄历主卡排版 —— 三段式grid顶部对齐/宜忌贴合内容高度/标题纯CSS方块无emoji（v2.180.0）
   T27 好眠与好心情 —— 心情×就寝时间皮尔逊相关/早睡熬夜分组/心情差/双入口/长图函数（v2.181.0）
+  T28 去 tofu 方框 —— 睡眠Banner/主张卡按钮/成长引导弹窗无裸emoji，改内联SVG或纯文字（v2.182.1）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -872,6 +873,40 @@ try:
                     'sleepMoodSection' in html,sm.get('hasPoster'),cmd_ok))
         check('T27 好眠与好心情零报错', len(sm_errs)==0, ' || '.join(sm_errs[:2]))
         sm_ctx.close()
+        # ---------- T28: 去 tofu 方框（v2.182.1） ----------
+        # 背景: 睡眠Banner🌙/主张卡😮‍💨(ZWJ)/引导弹窗🌱✍️🔐 在 Android WebView 无emoji字体时变灰色空方框。
+        # 断言: Banner 为内联SVG无emoji + 主张卡按钮纯文字无ZWJ + 引导弹窗图标全SVG无emoji。
+        # 注：引导弹窗一次只渲染当前一步的 1 个图标，故断言 >=1 个 SVG。
+        tf_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        tf_pg = tf_ctx.new_page()
+        tf_errs=[]
+        tf_pg.on('pageerror', lambda e: tf_errs.append(str(e)))
+        tf_pg.goto(f'http://localhost:{PORT}/index.html?v=tf'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        tf_pg.wait_for_timeout(1500)
+        tf = tf_pg.evaluate("""() => {
+          const emo=/(?:[\\u{1F300}-\\u{1FAFF}]|\\u200d)/u;
+          const out={};
+          // Banner: 强制触发存在检查
+          const sb=document.getElementById('sleepBanner');
+          if(sb){ out.bannerSvg=!!sb.querySelector('svg'); out.bannerEmoji=emo.test(sb.textContent); }
+          else out.bannerMissing=true;
+          // 主张卡主按钮
+          const hero=document.getElementById('heroNowSlot');
+          if(hero){ const btn=hero.querySelector('[onclick]'); if(btn){ out.heroBtn=btn.textContent.trim(); out.heroEmoji=emo.test(out.heroBtn); } }
+          // 引导弹窗
+          try{ window._growOnboardShow&&window._growOnboardShow(); }catch(e){}
+          const ob=document.getElementById('growOnboard');
+          if(ob){ out.obSvgs=ob.querySelectorAll('svg').length; out.obEmoji=emo.test(ob.textContent); }
+          return out;
+        }""")
+        banner_ok=(not tf.get('bannerMissing')) and tf.get('bannerSvg')==True and tf.get('bannerEmoji')==False
+        hero_ok=tf.get('heroEmoji')==False and bool(tf.get('heroBtn'))
+        onboard_ok=tf.get('obSvgs',0)>=1 and tf.get('obEmoji')==False
+        check('T28 Banner月亮SVG无方框', banner_ok, 'svg=%s emoji=%s missing=%s' % (tf.get('bannerSvg'),tf.get('bannerEmoji'),tf.get('bannerMissing')))
+        check('T28 主张卡按钮纯文字无ZWJ', hero_ok, 'btn=%s emoji=%s' % (tf.get('heroBtn'),tf.get('heroEmoji')))
+        check('T28 引导弹窗图标SVG无emoji', onboard_ok, 'svgs=%s emoji=%s' % (tf.get('obSvgs'),tf.get('obEmoji')))
+        check('T28 去方框零报错', len(tf_errs)==0, ' || '.join(tf_errs[:2]))
+        tf_ctx.close()
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
         # 断言合并产物两边都在：7 个 SVG 图标 + 成长页盖印册挂载 + 零报错，

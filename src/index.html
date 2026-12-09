@@ -1659,7 +1659,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.182.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.182.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2739,7 +2739,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.182.0-20261209'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.182.1-20261209'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -27229,10 +27229,12 @@ window._ftRefresh=function(){
     var seen=false;
     try{ seen = localStorage.getItem(_GO_KEY)==="1"; }catch(e){}
     if(seen || document.getElementById("growOnboard")) return;
+    /* v2.182.1 去方框：引导图标改内联 SVG（原 emoji 在 WebView 变空方框）。stroke=currentColor 随主题自适应。 */
+    var _obSvg='<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--pri,#6B5CA5);">';
     var steps=[
-      {ico:"🌱", t:"欢迎来到成长中心", d:"这里不给你算命，只帮你观察自己。<br>命盘是地图——走路的人，始终是你。"},
-      {ico:"✍️", t:"每天 10 秒，觉察打卡", d:"心情、精力、一句话。<br>坚持 7 天解锁节律小结，<br>看清自己的高低起伏规律。"},
-      {ico:"🔐", t:"数据只在你手里", d:"所有记录纯本地存储，永不上传。<br>记录判断、回看占卜时刻——<br>这是一份完全属于你的成长档案。"}
+      {ico:_obSvg+'<path d="M12 21v-8"/><path d="M12 13C7 13 4 10 4 5c5 0 8 3 8 8Z"/><path d="M12 16c5 0 8-3 8-8-5 0-8 3-8 8Z"/></svg>', t:"欢迎来到成长中心", d:"这里不给你算命，只帮你观察自己。<br>命盘是地图——走路的人，始终是你。"},
+      {ico:_obSvg+'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>', t:"每天 10 秒，觉察打卡", d:"心情、精力、一句话。<br>坚持 7 天解锁节律小结，<br>看清自己的高低起伏规律。"},
+      {ico:_obSvg+'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>', t:"数据只在你手里", d:"所有记录纯本地存储，永不上传。<br>记录判断、回看占卜时刻——<br>这是一份完全属于你的成长档案。"}
     ];
     var idx=0;
     var wrap=document.createElement("div");
@@ -27243,7 +27245,7 @@ window._ftRefresh=function(){
       var dots=steps.map(function(_,i){ return '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 4px;background:'+(i===idx?"var(--pri,#6B5CA5)":"rgba(255,255,255,.35)")+';"></span>'; }).join("");
       wrap.innerHTML='<div style="max-width:340px;width:100%;background:var(--card-bg,#fff);color:var(--text,#222);border-radius:20px;padding:28px 24px 22px;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.4);position:relative;">'
         +'<span onclick="window._growOnboardSkip()" style="position:absolute;top:10px;right:14px;font-size:12px;color:var(--text-hint,#999);cursor:pointer;">跳过</span>'
-        +'<div style="font-size:44px;line-height:1;margin-bottom:14px;">'+s.ico+'</div>'
+        +'<div style="line-height:0;margin-bottom:14px;">'+s.ico+'</div>'
         +'<div style="font-size:18px;font-weight:800;margin-bottom:12px;">'+s.t+'</div>'
         +'<div style="font-size:13px;line-height:2;color:var(--text-sub,#666);">'+s.d+'</div>'
         +'<div style="margin-top:20px;">'+dots+'</div>'
@@ -28250,11 +28252,11 @@ try{ (function(){ var b=document.getElementById("boot"); if(!b) return;
           var late=beds.filter(function(h){ return h>=24; }).length;
           var moodLow=diary.slice(-3).filter(function(e){ return e.mood!==undefined&&e.mood!==null&&e.mood<=1; }).length;
           var why='现在是'+window._shichenName(hour)+'，'+(beds.length>0?('最近 '+beds.length+' 天里有 '+late+' 天零点后才睡'):'夜里 11 点到 1 点是养阴黄金档')+(moodLow>0?'，情绪也偏沉':'');
-          acts.push({s:62+late*9+(moodLow>0?6:0), k:'breath', big:hour>=23?'放下手机，准备睡觉':'该收尾了，准备睡', why:why, btn:'😮‍💨 先做 4 轮 4-7-8 呼吸', alts:['手机别带上床','🎵 颂钵呼吸（声音引导版）']});
+          acts.push({s:62+late*9+(moodLow>0?6:0), k:'breath', big:hour>=23?'放下手机，准备睡觉':'该收尾了，准备睡', why:why, btn:'先做 4 轮 4-7-8 呼吸', alts:['手机别带上床','颂钵呼吸（声音引导版）']});
         }
         if(hour>=1&&hour<5){ /* 深夜1-5点空窗补全（TA就是1点后用户）：失眠/熬夜型建议 */
           var nightWhy=hour<3?'丑时（1-3 点）是肝回血的时间，这个点还醒着最耗它':'寅时（3-5 点）肺当令——早醒的人这个点最难熬';
-          acts.push({s:54, k:'breath', big:'还醒着？别刷了', why:nightWhy+'。放下手机，闭眼做几轮 4-7-8——睡不着也算休息', btn:'😮‍💨 躺下做 4 轮呼吸', alts:['🎵 开着颂钵音当白噪音（养生页）','灯调到最暗','手机扣过去放远点']});
+          acts.push({s:54, k:'breath', big:'还醒着？别刷了', why:nightWhy+'。放下手机，闭眼做几轮 4-7-8——睡不着也算休息', btn:'躺下做 4 轮呼吸', alts:['开着颂钵音当白噪音（养生页）','灯调到最暗','手机扣过去放远点']});
         }
         if(hour>=6&&hour<9){ /* 晨间窗口：记睡眠引导（黄金场景=醒了顺手记昨晚） */
           var _bedToday=false;
@@ -34378,8 +34380,8 @@ try{ window._chartInit(); }catch(_e){}
     }catch(_e){}
     // 按钮
     parts.push('<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">'
-      +'<button class="btn-secondary" style="flex:1;min-width:120px;" onclick="try{ window._breathOpen&&window._breathOpen(); }catch(_e){}">🫁 做 4-7-8 呼吸</button>'
-      +'<button class="btn-secondary" style="flex:1;min-width:120px;" onclick="try{ window.switchTab&&window.switchTab(\'grow\'); }catch(_e){}">📔 记情绪/睡眠</button>'
+      +'<button class="btn-secondary" style="flex:1;min-width:120px;" onclick="try{ window._breathOpen&&window._breathOpen(); }catch(_e){}">做 4-7-8 呼吸</button>'
+      +'<button class="btn-secondary" style="flex:1;min-width:120px;" onclick="try{ window.switchTab&&window.switchTab(\'grow\'); }catch(_e){}">记情绪/睡眠</button>'
       +'</div>');
     // v2 段：明日预告 + 今晚行运
     try{ var v2=window._sleepRitualV2(); if(v2) parts.push(v2); }catch(_e){}
@@ -34650,7 +34652,7 @@ try{ window._chartInit(); }catch(_e){}
       var wrap=document.createElement('div');
       wrap.id='sleepBanner';
       wrap.innerHTML='<div style="margin:10px 12px 0;background:linear-gradient(135deg,#1A2540,#2A3A5C);border-radius:12px;padding:11px 14px;display:flex;align-items:center;gap:10px;">'
-        +'<span style="font-size:18px;">🌙</span>'
+        +'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#C9D4EA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>'
         +'<div style="flex:1;font-size:13px;color:#E8ECF4;font-weight:500;">夜深了 · 睡前三分钟</div>'
         +'<button class="btn-secondary" id="sleepBannerTxt" style="padding:5px 14px;font-size:12px;" onclick="window._sleepRitualToggle()">打开</button>'
         +'</div>'
