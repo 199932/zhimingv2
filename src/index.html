@@ -1659,7 +1659,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.181.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.181.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2739,7 +2739,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.181.0-20261209'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.181.1-20261209'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -7621,6 +7621,99 @@ window._baziToChart=function(){
 /* ============ 🎋 六十日柱·坐下意象：日支藏干×日主十神实算+60日柱经典断语（v2.177.1）============
    日柱=命局里「自己」最浓缩的一柱；日支=坐下/配偶宫。藏干十神引擎内联自足（坑46：不依赖嵌套局部函数）。
    结构：底色（主气十神）+加味（中气）+暗牌（余气）+60日柱经典意象一句+配偶宫彩蛋。 */
+/* ============ 🎭 四柱宫位·人生四幕剧：年少年/月青年/日中年/时晚年×十神主题+神煞入宫（v2.179.2）============
+   传统宫位论：年柱=祖上与少年、月柱=父母与青年、日柱=自己与婚姻、时柱=子女与晚年。
+   天干十神判主题（日柱幕用日支主气——干是自己支是伴侣）；r.shensha 按 pillar 分组点缀。十神内联自足（坑46）。 */
+function _gongweiHTML(r){
+  try{
+    if(!r||!r.pillars||r.pillars.length<4) return '';
+    var WX={甲:0,乙:0,丙:1,丁:1,戊:2,己:2,庚:3,辛:3,壬:4,癸:4};
+    var YY={甲:1,乙:0,丙:1,丁:0,戊:1,己:0,庚:1,辛:0,壬:1,癸:0};
+    function ss(dg, hg){
+      var a=WX[dg], b=WX[hg], same=YY[dg]===YY[hg];
+      var rel=((b-a+5)%5);
+      if(rel===0) return same?'比肩':'劫财';
+      if(rel===1) return same?'食神':'伤官';
+      if(rel===2) return same?'偏财':'正财';
+      if(rel===3) return same?'七杀':'正官';
+      return same?'偏印':'正印';
+    }
+    function cls(t){
+      if(t==='正印'||t==='偏印') return '印';
+      if(t==='比肩'||t==='劫财') return '比';
+      if(t==='食神'||t==='伤官') return '食';
+      if(t==='正财'||t==='偏财') return '财';
+      return '官';
+    }
+    var ACT={
+      '年':{
+        '印':'少年有人疼——长辈给的爱是实打实的，读书运开得早。',
+        '比':'少年靠自己——不是没人疼，是早早学会了独立。',
+        '食':'少年有才气——调皮聪明坐不住的那类孩子，点子比作业多。',
+        '财':'少年懂现实——早熟，对钱和过日子比同龄人敏感。',
+        '官':'少年有约束——家里规矩重，或小时候压力不小；这些规矩后来都成了你的骨头。'
+      },
+      '月':{
+        '印':'青年有靠山——父母是助力，起步比人顺。',
+        '比':'青年靠自己闯——同龄人里先行一步，也先吃苦一步。',
+        '食':'青年有奔头——技能和表达是吃饭家伙，越折腾越活。',
+        '财':'青年立业早——务实攒钱，二十来岁就有账本意识。',
+        '官':'青年压力大——规矩、领导、责任来得早；扛过去这一段就成熟了。'
+      },
+      '日':{
+        '印':'中年有退路——伴侣像港湾，日子求稳不求闹。',
+        '比':'中年平起平坐——夫妻像搭档，各有一摊，谁也别想支使谁。',
+        '食':'中年有情趣——家里不闷，说话直来直去，日子过得有声音。',
+        '财':'中年财为重——日子绕着钱和家转，实际，也踏实。',
+        '官':'中年责任重——家里总得有人立规矩，多半是你。'
+      },
+      '时':{
+        '印':'晚年有福——心态平和，子女缘是暖的。',
+        '比':'晚年自立——身子骨和心气都不服老，自己的事自己做主。',
+        '食':'晚年有乐子——兴趣、口福、含饴弄孙型，越活越松弛。',
+        '财':'晚年有余粮——攒得住，日子宽裕，儿孙不用你操心钱。',
+        '官':'晚年有规矩——闲不住的操心型，子女的事件件都要问。'
+      }
+    };
+    var SHEN_HINT={
+      '桃花':'人缘异性缘在这一幕活跃',
+      '驿马':'这一幕多走动、搬迁、远行',
+      '文昌':'这一幕读书文书运旺',
+      '天乙贵人':'这一幕有贵人搭手',
+      '华盖':'这一幕独处/艺术/玄学缘深',
+      '禄神':'这一幕根基稳，衣食无忧'
+    };
+    var SHEN_ORDER=['天乙贵人','文昌','桃花','驿马','华盖','禄神'];
+    var COLS=[['年','年柱'],['月','月柱'],['日','日柱'],['时','时柱']];
+    var MING=['第一幕·少年','第二幕·青年','第三幕·中年','第四幕·晚年'];
+    var ssByCol={};
+    try{
+      (r.shensha||[]).forEach(function(x){ if(!ssByCol[x.pillar]) ssByCol[x.pillar]=[]; ssByCol[x.pillar].push(x.name); });
+    }catch(_e){}
+    var h='<div class="card" style="margin-top:8px;">'
+      +'<div class="card-title">🎭 你的四柱宫位 · 人生四幕</div>'
+      +'<div style="font-size:12px;color:var(--text-hint);line-height:1.7;">年柱管祖上与少年，月柱管父母与青年，日柱管自己与婚姻，时柱管子女与晚年——四根柱子，四幕戏。</div>';
+    for(var i=0;i<4;i++){
+      var gz=(r.pillars[i]&&r.pillars[i].gz)||'';
+      if(!gz||gz.length<2) continue;
+      var dg=r.pillars[2].gz.charAt(0);  /* 以日干论各柱十神 */
+      var key=COLS[i][0];
+      var theme;
+      if(key==='日'){ theme=ACT['日'][cls(ss(gz.charAt(0),gz.charAt(1)))]; }
+      else{ theme=ACT[key][cls(ss(dg,gz.charAt(0)))]; }
+      var shenHit=[];
+      SHEN_ORDER.forEach(function(nm){ if((ssByCol[COLS[i][1]]||[]).indexOf(nm)>=0&&shenHit.length<2) shenHit.push(nm); });
+      h+='<div style="margin-top:8px;padding:8px 11px;background:rgba(124,158,99,.07);border-radius:12px;font-size:12.5px;color:var(--text-sub);line-height:1.8;">'
+        +'<b style="color:var(--text);">'+MING[i]+'</b>（'+COLS[i][1]+' '+gz+'）<br>'+theme
+        +(shenHit.length?'<br><span style="color:var(--text-hint);font-size:11.5px;">✦ '+shenHit.map(function(nm){ return nm+'——'+SHEN_HINT[nm]; }).join('；')+'</span>':'')
+        +'</div>';
+    }
+    h+='</div>';
+    return h;
+  }catch(_e){ return ''; }
+}
+window._gongweiHTML = _gongweiHTML;
+
 function _dayPillarHTML(r){
   try{
     var gz=(r&&r.pillars&&r.pillars[2]&&r.pillars[2].gz)||'';
@@ -8093,6 +8186,7 @@ function calcBazi(){
     }
   }catch(__bz_e){}
   try{ __bzr.insertAdjacentHTML('beforeend', _dayPillarHTML(r)); }catch(_dp_e){}
+  try{ __bzr.insertAdjacentHTML('beforeend', _gongweiHTML(r)); }catch(_gw_e){}
   try{ __bzr.insertAdjacentHTML('beforeend', _hourPersonaHTML(r)); }catch(_hp_e){} /* v2.169.2 时辰人格卡 */
   document.getElementById("copyBar").style.display="flex";
   addHistory("bazi", {year:y,month:m,day:d,hour:h,minute:mn,gender:gd,cityLng:lng}, r, "");
