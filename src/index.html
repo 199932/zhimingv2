@@ -816,15 +816,23 @@ body.theme-dark .donate-qr-img{background:#f5f5f5;}
 .copy-bar .share-btn{flex:1;height:40px;background:var(--card);color:var(--pri);border:1px solid var(--pri);border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;}
 .copy-bar .share-btn.ok{background:var(--good);color:#fff;border-color:var(--good);}
 .today-main-card{background:linear-gradient(135deg,var(--pri-light) 0%,var(--card) 100%);border-radius:18px;padding:18px;margin-bottom:14px;border:1px solid var(--pri-light);min-height:auto;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.05);}
-.today-main-card .tmc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
-.today-main-card .tmc-date{font-size:48px;font-weight:900;color:var(--pri-dark);line-height:1;letter-spacing:-1px;}
-.today-main-card .tmc-md{font-size:13px;color:var(--text-sub);margin-top:4px;}
-.today-main-card .tmc-gz{display:inline-block;padding:3px 12px;border-radius:12px;border:2px solid var(--pri);color:var(--pri-dark);font-weight:700;font-size:13px;margin-top:4px;}
-.today-main-card .tmc-right{text-align:right;flex:1;min-width:0;}
-.today-main-card .tmc-lunar{font-size:15px;color:var(--pri-dark);font-weight:600;margin-top:4px;}
-.today-main-card .tmc-zodiac{font-size:12px;color:var(--text-sub);margin-top:2px;}
-.today-main-card .tmc-yiji{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
-.today-main-card .tmc-yi,.today-main-card .tmc-ji{background:var(--card);border-radius:10px;padding:8px 10px;}
+/* v2.180.0 排版精修：顶部改为两列严格顶部对齐，消除原 space-between 造成的基线错位与中间空洞 */
+.today-main-card .tmc-top{display:grid;grid-template-columns:auto 1fr;align-items:start;gap:14px;}
+.today-main-card .tmc-left{display:flex;flex-direction:column;align-items:flex-start;min-width:0;}
+.today-main-card .tmc-date{font-size:50px;font-weight:900;color:var(--pri-dark);line-height:1;letter-spacing:-2px;}
+.today-main-card .tmc-md{font-size:12.5px;color:var(--text-sub);margin-top:5px;white-space:nowrap;}
+.today-main-card .tmc-gz{display:inline-block;padding:3px 13px;border-radius:12px;border:1.5px solid var(--pri);color:var(--pri-dark);font-weight:700;font-size:13px;margin-top:9px;}
+.today-main-card .tmc-right{text-align:right;flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-end;padding-top:2px;}
+.today-main-card .tmc-lunar{font-size:15px;color:var(--pri-dark);font-weight:700;line-height:1.35;}
+.today-main-card .tmc-zodiac{font-size:11.5px;color:var(--text-sub);margin-top:3px;line-height:1.45;}
+.today-main-card .tmc-jq{margin-top:8px;font-size:11px;color:var(--pri);font-weight:600;line-height:1.4;}
+/* 宜忌两卡顶部对齐、各自贴合内容高度，消除原等高造成的"忌"卡底部空荡 */
+.today-main-card .tmc-yiji{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;align-items:start;}
+.today-main-card .tmc-yi,.today-main-card .tmc-ji{background:var(--card);border-radius:10px;padding:9px 11px;}
+/* 宜/忌标题图标方框 → 纯 CSS 几何符号（真机 WebView 无 emoji 方框） */
+.today-main-card .yj-t::before{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:6px;vertical-align:middle;}
+.today-main-card .tmc-yi .yj-t::before{background:var(--good);}
+.today-main-card .tmc-ji .yj-t::before{background:var(--bad);}
 .today-main-card .tmc-yi .yj-t{color:var(--good);font-weight:700;font-size:12px;margin-bottom:4px;}
 .today-main-card .tmc-ji .yj-t{color:var(--bad);font-weight:700;font-size:12px;margin-bottom:4px;}
 .today-main-card .tmc-yi .yj-list,.today-main-card .tmc-ji .yj-list{display:flex;flex-wrap:wrap;gap:4px;}
@@ -1483,7 +1491,8 @@ body.banner-show{padding-top:40px;}
 .today-main-card .tmc-lunar{ font-size:15.5px; }
 .today-main-card .switch-btn{ height:30px; font-size:11.5px; padding:0 12px; background:var(--card); border:1px solid var(--card-border); color:var(--text-hint); border-radius:15px; }
 .today-main-card .switch-btn.active{ background:var(--pri-light); border-color:var(--pri); color:var(--pri-dark); font-weight:600; }
-.today-main-card .tmc-yiji{ gap:10px; margin-top:10px; }
+.today-main-card .tmc-top{ gap:18px; }
+.today-main-card .tmc-yiji{ gap:10px; margin-top:6px; align-items:start; }
 .today-main-card .tmc-yi, .today-main-card .tmc-ji{ border-radius:12px; padding:10px 12px; }
 .today-main-card .tmc-yi .yj-t, .today-main-card .tmc-ji .yj-t{ font-size:12.5px; letter-spacing:.5px; }
 .today-main-card .tmc-yi .yj-tag, .today-main-card .tmc-ji .yj-tag{ padding:3px 9px; font-size:11.5px; border-radius:8px; }
@@ -1650,7 +1659,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.179.1</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.180.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2730,7 +2739,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.179.1-20261209'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.180.0-20261209'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -9767,11 +9776,11 @@ function renderToday(){
   wrap.innerHTML = `
     <div class="today-main-card">
       <div class="tmc-top">
-        <div>
+        <div class="tmc-left">
           <div class="tmc-date">${a.D}</div>
           <div class="tmc-md">${a.Y}年 ${a.M}月 · ${r.week}</div>
           <div class="tmc-gz">${a.dayGZ}日</div>
-          <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
+          <div style="margin-top:9px;display:flex;gap:6px;flex-wrap:wrap;">
             <button class="switch-btn ${_todayOffset===0?'active':''}" style="height:28px;font-size:11px;padding:0 10px;" onclick="window.switchTodayOffset(0)">今日</button>
             <button class="switch-btn ${_todayOffset===1?'active':''}" style="height:28px;font-size:11px;padding:0 10px;" onclick="window.switchTodayOffset(1)">明日</button>
           </div>
@@ -9780,12 +9789,12 @@ function renderToday(){
           <div class="tmc-lunar">${r.lunarStr}</div>
           <div class="tmc-zodiac">生肖：${a.zodiac} · ${a.chongsha}</div>
         ${(typeof window._chongshaHint==="function"?window._chongshaHint(a.chongsha):"")}
-          <div style="margin-top:6px;font-size:11px;color:var(--pri);font-weight:600;">${a.nearest.isToday?`🎉 今日${a.nearest.name}`:`下一个节气·${a.nearest.name}·还有${a.nearest.days}天`}</div>
+          <div class="tmc-jq">${a.nearest.isToday?`今日${a.nearest.name}`:`下一个节气 · ${a.nearest.name} · 还有${a.nearest.days}天`}</div>
         </div>
       </div>
       <div class="tmc-yiji">
-        <div class="tmc-yi"><div class="yj-t">✅ 宜</div><div class="yj-list">${yiList||'<span class="yj-tag">诸事皆宜</span>'}</div></div>
-        <div class="tmc-ji"><div class="yj-t">❌ 忌</div><div class="yj-list">${jiList||'<span class="yj-tag">无</span>'}</div></div>
+        <div class="tmc-yi"><div class="yj-t">宜</div><div class="yj-list">${yiList||'<span class="yj-tag">诸事皆宜</span>'}</div></div>
+        <div class="tmc-ji"><div class="yj-t">忌</div><div class="yj-list">${jiList||'<span class="yj-tag">无</span>'}</div></div>
       </div>
     </div>
     ${(function(){ var _b=null; try{ _b=window._bdReminder?window._bdReminder():_bdReminder(); }catch(_){ _b=null; } if(!_b) return ''; if(_b.mode==='today'){ return '<div style="margin-top:10px;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(233,88,138,.12),rgba(107,92,165,.10));border:1px solid rgba(233,88,138,.25);font-size:13px;font-weight:600;color:#8a4a76;cursor:pointer;display:flex;align-items:center;justify-content:space-between;" onclick="window._bdGo()"><span>🎂 今天是 '+_b.names+' 的生日</span><span style="font-size:11px;font-weight:400;">去看看 →</span></div>'; } return '<div style="margin-top:10px;padding:10px 14px;border-radius:14px;background:rgba(124,158,99,.07);border:1px dashed rgba(124,158,99,.4);font-size:12.5px;font-weight:500;color:var(--text-sub);cursor:pointer;display:flex;align-items:center;justify-content:space-between;" onclick="window._bdGo()"><span>⏳ '+_b.days+' 天后是 '+_b.names+' 的生日</span><span style="font-size:11px;font-weight:400;">去看看 →</span></div>'; })()}

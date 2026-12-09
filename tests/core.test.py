@@ -33,6 +33,7 @@
   T23 沉默与归来 —— 时间戳间隔计算/最长沉默/归来次数/当前断档/呼吸节奏/入口与长图函数（v2.178.0）
   T24 通知初始化未定义引用 —— _checkDailyNotifyOnInit window兜底+零ReferenceError（v2.178.0 hotfix）
   T25 首屏视觉焕新 —— 顶栏8按钮/5入口/主张卡内联SVG图标+切主题SVG不被覆盖（v2.179.0）
+  T26 黄历主卡排版 —— 三段式grid顶部对齐/宜忌贴合内容高度/标题纯CSS方块无emoji（v2.180.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -800,6 +801,35 @@ try:
         check('T25 功能入口SVG图标', vs.get('pabCount',0)>=5 and all(vs.get('pabIcons',[])), 'count=%s icons=%s' % (vs.get('pabCount'), vs.get('pabIcons')))
         check('T25 主张卡靶心SVG', vs.get('hero')==True, 'hero=%s' % vs.get('hero'))
         check('T25 切主题后SVG未被覆盖', vs.get('afterToggleSvg')==True, 'afterToggle=%s' % vs.get('afterToggleSvg'))
+        # ---------- T26: 黄历主卡排版精修（v2.180.0） ----------
+        # 背景: 原 tmc-top 用 space-between 左右两列自然高度致基线错位+中间空洞；宜忌两卡等高致"忌"卡空荡。
+        # 断言: 三段式结构(tmc-left/tmc-right grid 顶部对齐) + 宜忌 align-items:start + 标题纯CSS方块(无emoji)。
+        lay = pg.evaluate("""() => {
+          const card = document.querySelector('.today-main-card');
+          if(!card) return {missing:true};
+          const top = card.querySelector('.tmc-top');
+          const left = card.querySelector('.tmc-left');
+          const right = card.querySelector('.tmc-right');
+          const yiji = card.querySelector('.tmc-yiji');
+          const yi = card.querySelector('.tmc-yi .yj-t');
+          const ji = card.querySelector('.tmc-ji .yj-t');
+          const cs = el => el ? getComputedStyle(el) : {};
+          return {
+            hasLeft: !!left, hasRight: !!right, hasJq: !!card.querySelector('.tmc-jq'),
+            topDisplay: cs(top).display,
+            yijiAlign: cs(yiji).alignItems,
+            yiBefore: yi ? getComputedStyle(yi,'::before').content : '',
+            jiBefore: ji ? getComputedStyle(ji,'::before').content : '',
+            yiText: yi ? yi.textContent.trim() : '',
+            jiText: ji ? ji.textContent.trim() : '',
+            cardText: card.textContent
+          };
+        }""")
+        check('T26 主卡三段式结构', lay.get('hasLeft')==True and lay.get('hasRight')==True and lay.get('hasJq')==True and lay.get('topDisplay')=='grid',
+              'left=%s right=%s jq=%s display=%s' % (lay.get('hasLeft'),lay.get('hasRight'),lay.get('hasJq'),lay.get('topDisplay')))
+        check('T26 宜忌顶部对齐', lay.get('yijiAlign')=='start', 'align=%s' % lay.get('yijiAlign'))
+        check('T26 宜忌标题纯CSS方块(无emoji方框)', lay.get('yiText')=='宜' and lay.get('jiText')=='忌' and '✅' not in lay.get('cardText','') and '❌' not in lay.get('cardText',''),
+              'yi=%s ji=%s' % (lay.get('yiText'), lay.get('jiText')))
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
         # 断言合并产物两边都在：7 个 SVG 图标 + 成长页盖印册挂载 + 零报错，
