@@ -32,6 +32,7 @@
   T22 占卜生物钟 —— 时间戳聚合24h/星期节律/黄金时刻/灵感日/晨型夜型/入口与长图函数（v2.177.0）
   T23 沉默与归来 —— 时间戳间隔计算/最长沉默/归来次数/当前断档/呼吸节奏/入口与长图函数（v2.178.0）
   T24 通知初始化未定义引用 —— _checkDailyNotifyOnInit window兜底+零ReferenceError（v2.178.0 hotfix）
+  T25 首屏视觉焕新 —— 顶栏8按钮/5入口/主张卡内联SVG图标+切主题SVG不被覆盖（v2.179.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -773,6 +774,32 @@ try:
         check('T24 通知初始化window兜底存在', nt.get('hook')=='function' and nt.get('schedule')=='function',
               'hook=%s schedule=%s' % (nt.get('hook'), nt.get('schedule')))
         check('T24 通知初始化零ReferenceError', len(nt_errs)==0, ' || '.join(nt_errs[:2]))
+        # ---------- T25: 首屏视觉焕新 SVG 图标（v2.179.0） ----------
+        # 背景: 彩色 emoji 在 Android WebView(Chrome83) 显示成方框。首屏高频图标改内联 SVG。
+        # 断言: 顶栏8按钮/5入口/主张卡均含 svg，且切换主题后主题按钮 svg 不被 emoji 覆盖。
+        # 主张卡在 health 懒加载后异步渲染，先主动 ensure+render 并等待
+        try:
+            pg.evaluate("""async () => { try{ if(typeof window.__ensureMod==='function') await window.__ensureMod('health'); }catch(e){} try{ if(typeof window.renderHeroNow==='function') window.renderHeroNow(); }catch(e){} }""")
+            pg.wait_for_timeout(500)
+        except Exception:
+            pass
+        vs = pg.evaluate("""() => {
+          const qs = s => document.querySelector(s);
+          const hasSvg = el => !!(el && el.querySelector('svg'));
+          const ids = ['themeBtn','profileBtn','glossBtn','histBtn','btBtn','diaryBtn','btn-liupai','donateBtn'];
+          const topIcons = ids.map(id=>hasSvg(qs('#'+id)));
+          const pabs = [...document.querySelectorAll('.primary-action .pab .emj')];
+          const pabIcons = pabs.map(e=>hasSvg(e));
+          const hero = hasSvg(qs('#heroNowSlot'));
+          // 切换主题后主题按钮仍保留 svg（回归防护）
+          let afterToggleSvg = null;
+          try{ if(typeof window.toggleTheme==='function'){ window.toggleTheme(); afterToggleSvg = hasSvg(qs('#themeBtn')); } }catch(e){ afterToggleSvg = 'ERR:'+e.message; }
+          return {topIcons, pabIcons, pabCount:pabs.length, hero, afterToggleSvg};
+        }""")
+        check('T25 顶栏8按钮SVG图标', len(vs.get('topIcons',[]))==8 and all(vs['topIcons']), str(vs.get('topIcons')))
+        check('T25 功能入口SVG图标', vs.get('pabCount',0)>=5 and all(vs.get('pabIcons',[])), 'count=%s icons=%s' % (vs.get('pabCount'), vs.get('pabIcons')))
+        check('T25 主张卡靶心SVG', vs.get('hero')==True, 'hero=%s' % vs.get('hero'))
+        check('T25 切主题后SVG未被覆盖', vs.get('afterToggleSvg')==True, 'afterToggle=%s' % vs.get('afterToggleSvg'))
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
         # 断言合并产物两边都在：7 个 SVG 图标 + 成长页盖印册挂载 + 零报错，
