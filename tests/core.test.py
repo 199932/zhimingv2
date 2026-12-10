@@ -38,6 +38,7 @@
   T28 去 tofu 方框 —— 睡眠Banner/主张卡按钮/成长引导弹窗无裸emoji，改内联SVG或纯文字（v2.182.1）
   T29 资源加载失败分类 —— RESERR 归 RES_LOAD 低危而非 UNKNOWN，且不再弹红横幅（v2.182.2）
   T30 三解读卡懒加载 —— 日柱/四幕/格局从主包迁 mod-chart，window守卫+ensureMod异步补渲染，主包gzip<450KB（v2.183.0）
+  T31 深色主题对比度 —— cn/wu/忌标签深底浅字配对，根治黄历卡浅底浅字糊成一片（v2.184.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -957,6 +958,39 @@ try:
         check('T30 三卡挂window且可渲染', t30_ok, 'fns=%s/%s/%s card=%s' % (t30.get('geju'),t30.get('gongwei'),t30.get('dayp'),t30.get('gejuCard')))
         check('T30 三卡迁移零报错', len(t30_errs)==0, ' || '.join(t30_errs[:2]))
         t30_ctx.close()
+        # ---------- T31: 深色主题对比度配对（v2.184.0） ----------
+        # 背景: theme-cn/theme-wu 深色底却复用 :root 浅色 --pri-light → 黄历卡浅底浅字糊成一片。
+        # 修复: cn/wu 各补深色 pri 变量族(--pri-light/--pri-dark)，与 --card/--text-sub 成对；
+        #       忌标签深色覆盖扩展到 cn/wu/al。断言真浏览器计算色: cn/wu 的 --pri-light 为深色(R<110)且农历文字为浅色(R>150)。
+        t31_ctx=b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        t31_pg=t31_ctx.new_page()
+        t31_errs=[]; t31_pg.on('pageerror', lambda e: t31_errs.append(str(e)))
+        t31_pg.goto(f'http://localhost:{PORT}/index.html?v=t31'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        t31_pg.wait_for_timeout(1500)
+        t31=t31_pg.evaluate("""() => {
+          const out={};
+          ['cn','wu','dark'].forEach(function(t){
+            window.setTheme(t);
+            var cs=getComputedStyle(document.body);
+            function rgb(s){ var m=s.match(/\\d+/g); return m?+m[0]:-1; }
+            var pl=cs.getPropertyValue('--pri-light').trim();
+            var card=document.querySelector('.today-main-card');
+            var lunar=card?card.querySelector('.tmc-lunar'):null;
+            // 用临时元素把CSS变量解析成计算后的rgb(...)字符串,兼容hex/rgb两种写法
+            var probe=document.createElement('div'); probe.style.color='var(--pri-light)'; document.body.appendChild(probe);
+            var plComputed=getComputedStyle(probe).color; document.body.removeChild(probe);
+            out[t]={ priLight:pl, priLightR:rgb(plComputed), lunarR:lunar?rgb(getComputedStyle(lunar).color):-1 };
+          });
+          return out;
+        }""")
+        def _dark(v): return 0 <= v < 110
+        def _light(v): return v > 150
+        cn_ok=_dark(t31.get('cn',{}).get('priLightR',-1)) and _light(t31.get('cn',{}).get('lunarR',-1))
+        wu_ok=_dark(t31.get('wu',{}).get('priLightR',-1)) and _light(t31.get('wu',{}).get('lunarR',-1))
+        check('T31 国风主题深底浅字配对', cn_ok, 'priLight=%s lunarR=%s' % (t31.get('cn',{}).get('priLight'),t31.get('cn',{}).get('lunarR')))
+        check('T31 星夜主题深底浅字配对', wu_ok, 'priLight=%s lunarR=%s' % (t31.get('wu',{}).get('priLight'),t31.get('wu',{}).get('lunarR')))
+        check('T31 对比度修复零报错', len(t31_errs)==0, ' || '.join(t31_errs[:2]))
+        t31_ctx.close()
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
         # 断言合并产物两边都在：7 个 SVG 图标 + 成长页盖印册挂载 + 零报错，

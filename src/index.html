@@ -146,6 +146,12 @@ body.theme-wu{
   --shadow: 0 4px 16px rgba(0,0,0,0.4);
   --wu-shadow-card: 0 4px 16px rgba(0,0,0,0.4);
   --pri-soft: rgba(107,92,165,0.15);
+  /* v2.184.2 对比度修复: 深色主题须配深色pri族,否则黄历卡渐变起点用:root浅色→浅底浅字 */
+  --pri-cn: #8a7dc0; --pri-cn-light: #352f50; --pri-cn-dark: #a89bd8;
+  --pri-wu: #8a7dc0; --pri-wu-light: #352f50; --pri-wu-dark: #a89bd8;
+  --pri-al: #b87150; --pri-al-light: #4a3426; --pri-al-dark: #d09878;
+  --pri: var(--pri-wu); --pri-light: var(--pri-wu-light); --pri-dark: var(--pri-wu-dark);
+  --good: #50c878; --bad: #e06050; --warn: #d4a040;
 }
 /* 星空粒子背景（纯 CSS，GPU 加速，pointer-events:none） */
 body.theme-wu::before{
@@ -182,6 +188,12 @@ body.theme-cn{
   --track-bg: #231F1A;
   --btab-bg: #231F1A;
   --btab-border: rgba(139,111,71,0.20);
+  /* v2.184.2 对比度修复: 国风深底须配深色pri族,根治黄历卡浅底浅字 */
+  --pri-cn: #a89170; --pri-cn-light: #3f382c; --pri-cn-dark: #cbb694;
+  --pri-wu: #8a7dc0; --pri-wu-light: #352f50; --pri-wu-dark: #a89bd8;
+  --pri-al: #b87150; --pri-al-light: #4a3426; --pri-al-dark: #d09878;
+  --pri: var(--pri-cn); --pri-light: var(--pri-cn-light); --pri-dark: var(--pri-cn-dark);
+  --good: #50c878; --bad: #e06050; --warn: #d4a040;
 }
 body.theme-cn .card{background:#2A2620;border:1px solid rgba(139,111,71,0.25);box-shadow:0 4px 24px rgba(0,0,0,0.35);}
 body.theme-cn .btn-primary{background:linear-gradient(135deg,#8B6F47,#A89170);box-shadow:0 4px 14px rgba(139,111,71,0.35);}
@@ -840,7 +852,8 @@ body.theme-dark .donate-qr-img{background:#f5f5f5;}
 .today-main-card .tmc-yi .yj-tag{background:var(--pri-light);color:var(--pri-dark);}
 .today-main-card .tmc-ji .yj-tag{background:#FCEAEA;color:var(--bad);}
 body.theme-dark .tmc-yi .yj-tag{background:var(--pri-light);color:var(--pri-dark);}
-body.theme-dark .tmc-ji .yj-tag{background:#5a2a28;color:#f0a090;}
+/* v2.184.2: 所有深色主题(含国风/星夜/玄学)的忌标签统一深红底浅红字,避免深色卡上浅粉底跳色 */
+body.theme-dark .tmc-ji .yj-tag,body.theme-cn .tmc-ji .yj-tag,body.theme-wu .tmc-ji .yj-tag,body.theme-al .tmc-ji .yj-tag{background:#5a2a28;color:#f0a090;}
 /* ========== 今日运势大卡（10维度） ========== */
 .fortune-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:14px 0;}
 @media (min-width:420px){.fortune-grid{grid-template-columns:repeat(3,1fr);}}
@@ -1659,7 +1672,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.184.1</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.184.2</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2739,7 +2752,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.184.1-20261210'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.184.2-20261210'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
