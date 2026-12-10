@@ -1,6 +1,16 @@
 <<<<<<< HEAD
-const CACHE = 'zhiming_v2_7cc48f2f750a';
-const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.084ad101.js', './assets/mod-health.f3a07588.js', './assets/mod-chart.5e471372.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.0e3bd378.js', './assets/mod-extra.5483640d.js', './assets/style.cbe2c034.css', './og-card.png'];
+<<<<<<< HEAD
+const CACHE = 'zhiming_v2_14264f6fd363';
+const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.c0bf874f.js', './assets/style.cbe2c034.css', './og-card.png'];
+=======
+<<<<<<< HEAD
+const CACHE = 'zhiming_v2_64daad871bf9';
+const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.d0b643b5.js', './assets/style.31e43c33.css', './og-card.png'];
+=======
+const CACHE = 'zhiming_v2_3cafd31fc85d';
+const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.685706fc.js', './assets/mod-health.f3a07588.js', './assets/mod-chart.5e471372.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.0e3bd378.js', './assets/mod-extra.5483640d.js', './assets/style.css', './og-card.png'];
+>>>>>>> 9858759 (v2.186.2 排版体系竖线化（TA深夜吐槽「排版太垃」当日闭环）：卡内条目全去圆角盒——统一 .dp-item 左竖线（2px主题色+留白+行高1.8）+dpgreen/dpwarn重定义为竖线风+每日一柱去渐变底——15处条目盒清零（保留SVG弧线图/引导虚线条2处功能形态）；暗色自动兼容；E2E三页截图确认视觉轻60%)
+>>>>>>> 18d5520 (v2.191.0 🧰全部功能·目录（对标测测「更多」页——TA命题「比测测好，逐项对比」）：①逐项对比表交付（15维度：知命胜8/平2/测测胜2——测测胜在20种盘型+社区真人，知命胜在合参/对账/人话词典/纯本地/免费）；②全站23功能分组直达目录弹层（核心5+命理9+西玄8+养生2——switchTab+switchSec直达+esc栈自动覆盖+mask点击关）+今日页/黄历页双入口按钮——「打开产品一眼就懂」收口落地；③发现wu5/wu6决策币重复section（历史遗留，目录只收一处）)
 =======
 <<<<<<< HEAD
 const CACHE = 'zhiming_v2_459c4a13d903';

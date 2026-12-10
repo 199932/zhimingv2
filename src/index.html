@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.191.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.192.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -1848,6 +1848,10 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <div class="page" id="page-today">
   <div class="section active" id="sec-today1">
+    <div style="display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 12px;border:1px dashed var(--card-border);border-radius:12px;">
+      <span style="font-size:12.5px;color:var(--text-sub);flex:1;">🧰 全站功能一页看全</span>
+      <button class="btn-secondary" style="width:auto;padding:6px 14px;font-size:12px;" onclick="window._openToolBox()">打开目录</button>
+    </div>
     <div id="today-body"></div>
     <div class="foot-disclaimer">※ 今日综合参考整合黄历/星座/塔罗三模块，仅供娱乐与自我觉察</div>
   </div>
@@ -2636,6 +2640,15 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 
 <!-- ===== 历史 Modal ===== -->
+<div class="modal-mask" id="toolboxModal" onclick="if(event.target===this)window._closeToolBox()">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head">
+      <h3>🧰 全部功能 · 目录</h3>
+      <button class="modal-close" onclick="window._closeToolBox()">✕</button>
+    </div>
+    <div class="modal-body" id="toolboxBody"></div>
+  </div>
+</div>
 <div class="modal-mask" id="histModal" onclick="if(event.target===this)closeHistory()">
   <div class="modal">
     <div class="modal-head">
@@ -2885,7 +2898,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.191.0-20261211'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.192.0-20261211'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -7455,6 +7468,79 @@ document.addEventListener("click", e=>{
   _hideTermPop();
 });
 document.addEventListener("scroll", _hideTermPop, true);
+/* ---- 🧰 全部功能·目录（v2.191.0）：全站29子页分组直达——「打开产品一眼就懂」---- */
+window._toolBoxHTML=function(){
+  var G=[
+    ['⭐ 核心','今日就用的 5 件事',[
+      ['today','today1','🏠 今日页','此刻最该做/黄历/十神日记/每日一柱'],
+      ['cn','cn1','⛰️ 八字排盘','你的命盘与全部解读（含命书）'],
+      ['wu','wu10','🌌 本命星盘','行星落宫/相位/四轴/行运'],
+      ['al','al1','📅 黄历','宜忌/择日/三吉时/合参今日卡'],
+      ['grow','grow1','🌱 成长中心','打卡/复盘/工具箱/封印坛']
+    ]],
+    ['🔮 命理工具','中式主轴 · 算命解命',[
+      ['cn','cn8','六爻纳甲','起卦+应期+历史对账'],
+      ['cn','cn7','梅花易数','起卦占卜'],
+      ['cn','cn4','奇门遁甲','问事排盘'],
+      ['cn','cn7d','大六壬','占课排盘'],
+      ['cn','cn5','小六壬','马前课·一键起课'],
+      ['cn','cn3','六十四卦','金钱卦'],
+      ['cn','cn6','测字','字理数象'],
+      ['cn','cn10','紫微斗数','十四主星+大限+八字互参'],
+      ['cn','cn9','解梦','68条梦象人话'],
+      ['cn','cn1b','回测验证','四法共振判定']
+    ]],
+    ['✨ 西玄工具','占星·卡牌·卜具',[
+      ['wu','wu1','塔罗日签','每日一签+日记+同牌回声'],
+      ['wu','wu2','十二星座','运势速查'],
+      ['wu','wu8','占星骰子','对着本命盘问'],
+      ['wu','wu9','雷诺曼卡','36张牌阵'],
+      ['wu','wu3','生命灵数','能量密码'],
+      ['wu','wu4','卢恩符文','北欧古文字'],
+      ['wu','wu5','决策币','快决策'],
+      ['wu','wu7','决定转盘','转一个']
+    ]],
+    ['🌿 养生与自察','身体是本钱',[
+      ['health','health1','养生页','呼吸/穴位/食单/拍打/导引'],
+      ['grow','grow1','观察自己','情绪/睡眠/体质/月度复盘']
+    ]]
+  ];
+  var h='<div style="font-size:12px;color:var(--text-hint);line-height:1.7;">全站 '+ (11+8+2+2) +' 个功能一页看全。点任何一个直达——不用再翻子签找。</div>';
+  G.forEach(function(g){
+    h+='<div class="dp-sec">'+g[0]+' · '+g[1]+'</div>';
+    g[2].forEach(function(it){
+      h+='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding:9px 11px;border:1px solid var(--card-border);border-radius:12px;">'
+        +'<div style="min-width:0;"><div style="font-size:13px;font-weight:700;color:var(--text);">'+it[2]+'</div>'
+        +'<div style="font-size:11px;color:var(--text-hint);margin-top:2px;">'+it[3]+'</div></div>'
+        +'<button class="btn-secondary" style="flex:none;padding:6px 12px;font-size:12px;width:auto;" onclick="window._goSec(\''+it[0]+'\',\''+it[1]+'\')">去</button>'
+        +'</div>';
+    });
+  });
+  h+='<div style="margin-top:10px;font-size:11px;color:var(--text-hint);">纯本地 · 无账号 · 无付费墙——所有解读免费且不出你的手机。</div>';
+  return h;
+};
+window._openToolBox=function(){
+  try{
+    var b=document.getElementById('toolboxBody');
+    if(b) b.innerHTML=window._toolBoxHTML();
+    window.__openModalById('toolboxModal');
+  }catch(_e){}
+};
+window._closeToolBox=function(){
+  try{
+    var m=document.getElementById('toolboxModal');
+    if(m){ m.classList.remove('show'); m.style.display='none'; }
+    if(window.__modalStack&&window.__modalStack.length){
+      for(var i=window.__modalStack.length-1;i>=0;i--){ if(window.__modalStack[i].id==='toolboxModal'){ window.__modalStack.splice(i,1); break; } }
+    }
+  }catch(_e){}
+};
+window._goSec=function(tab,sec){
+  window._closeToolBox();
+  try{ window.switchTab&&window.switchTab(tab); }catch(_e){}
+  setTimeout(function(){ try{ window.switchSec&&window.switchSec(tab,sec); }catch(_e){} },80);
+};
+
 
 /* ============================================================ */
 /* Section JS-08 主Tab+子Tab切换/导航/手势/键盘修复             */
@@ -9888,7 +9974,11 @@ function renderToday(){
           <div class="tmc-jq">${a.nearest.isToday?`今日${a.nearest.name}`:`下一个节气 · ${a.nearest.name} · 还有${a.nearest.days}天`}</div>
         </div>
       </div>
-      <div class="tmc-yiji">
+      <div style="display:flex;align-items:center;gap:8px;margin:10px 0;padding:9px 12px;border:1px dashed var(--card-border);border-radius:12px;">
+      <span style="font-size:12.5px;color:var(--text-sub);flex:1;">🧰 全部功能一页看全</span>
+      <button class="btn-secondary" style="width:auto;padding:6px 14px;font-size:12px;" onclick="window._openToolBox()">打开目录</button>
+    </div>
+<div class="tmc-yiji">
         <div class="tmc-yi"><div class="yj-t">宜</div><div class="yj-list">${yiList||'<span class="yj-tag">诸事皆宜</span>'}</div></div>
         <div class="tmc-ji"><div class="yj-t">忌</div><div class="yj-list">${jiList||'<span class="yj-tag">无</span>'}</div></div>
       </div>
