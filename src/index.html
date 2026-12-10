@@ -1672,7 +1672,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.185.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.185.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2752,7 +2752,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.185.0-20261210'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.185.1-20261210'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -7404,8 +7404,10 @@ function switchTab(page){
     if(__t === 'auto') __t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
     document.body.classList.add(__t === 'dark' ? 'theme-dark' : (document.body.classList.contains('theme-'+__t) ? '' : 'theme-'+__t));
   }
+  /* v2.185.1: 用户选了完整皮肤(cn/wu/al)时不叠加 theme-today——其 CSS 定义在皮肤之后会覆盖 --pri 主色变量，导致切回今日/成长/健康页主题丢失 */
+  var __fullSkin = document.body.classList.contains("theme-cn")||document.body.classList.contains("theme-wu")||document.body.classList.contains("theme-al");
   if (page==="today") {
-    document.body.classList.add("theme-today");
+    if(!__fullSkin) document.body.classList.add("theme-today");
     if (typeof renderToday === "function") renderToday();
   }
   else if (page==="cn") ;
@@ -7429,13 +7431,13 @@ function switchTab(page){
     try{ if(typeof window.renderCalendar === 'function'){ window.renderCalendar(window._calState?window._calState.y:0, window._calState?window._calState.m:0); } }catch(_){}
   }
   else if (page==="grow") {
-    document.body.classList.add("theme-today");
+    if(!__fullSkin) document.body.classList.add("theme-today");
     try{ const cb=document.getElementById("copyBar"); if(cb) cb.style.display="none"; }catch(_){}
     try{ if(typeof window.renderGrow === 'function') window.renderGrow(); }catch(e){ console.warn('renderGrow:',e); }
     try{ if(typeof window._growOnboardShow === 'function') window._growOnboardShow(); }catch(_e){}
   }
   else if (page==="health") {
-    document.body.classList.add("theme-today");
+    if(!__fullSkin) document.body.classList.add("theme-today");
     if (typeof window.renderHealth === 'function') { try{ window.renderHealth(); }catch(e){ console.warn('renderHealth:',e); } }
     else if (window.__ensureMod) window.__ensureMod('health').then(function(){ try{ if(typeof window.renderHealth==='function') window.renderHealth(); }catch(_e2){} }).catch(function(_me2){}); /* mod-health 懒加载后渲染 */
   }

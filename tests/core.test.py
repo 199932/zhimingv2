@@ -39,6 +39,7 @@
   T29 资源加载失败分类 —— RESERR 归 RES_LOAD 低危而非 UNKNOWN，且不再弹红横幅（v2.182.2）
   T30 三解读卡懒加载 —— 日柱/四幕/格局从主包迁 mod-chart，window守卫+ensureMod异步补渲染，主包gzip<450KB（v2.183.0）
   T31 深色主题对比度 —— cn/wu/忌标签深底浅字配对，根治黄历卡浅底浅字糊成一片（v2.184.0）
+  T32 完整皮肤不被覆盖 —— cn/wu/al 切 today/grow/health 页时不再叠加 theme-today 冲掉主色，浅色主题行为不变（v2.185.1）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -991,6 +992,50 @@ try:
         check('T31 星夜主题深底浅字配对', wu_ok, 'priLight=%s lunarR=%s' % (t31.get('wu',{}).get('priLight'),t31.get('wu',{}).get('lunarR')))
         check('T31 对比度修复零报错', len(t31_errs)==0, ' || '.join(t31_errs[:2]))
         t31_ctx.close()
+        # ---------- T32: 完整皮肤不被 theme-today 覆盖（v2.185.1） ----------
+        # 背景: switchTab 切 today/grow/health 页时无条件 add('theme-today')，而 theme-today 的 CSS 定义在
+        #       theme-cn/wu/al 之后，--pri 主色变量被覆盖 → 用户选的国风/星夜/玄学皮肤切回今日页变蓝。
+        # 修复: 仅当用户未选完整皮肤(cn/wu/al)时才叠加 theme-today。
+        t32_ctx=b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        t32_pg=t32_ctx.new_page()
+        t32_errs=[]; t32_pg.on('pageerror', lambda e: t32_errs.append(str(e)))
+        t32_pg.goto(f'http://localhost:{PORT}/index.html?v=t32'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        t32_pg.wait_for_timeout(1500)
+        t32=t32_pg.evaluate("""() => {
+          const out={};
+          function priRGB(){
+            var probe=document.createElement('div'); probe.style.color='var(--pri)'; document.body.appendChild(probe);
+            var m=getComputedStyle(probe).color.match(/[0-9]+/g); document.body.removeChild(probe);
+            return m?m.slice(0,3).map(Number):[-1,-1,-1];
+          }
+          // 基准: 浅色主题切今日页 = theme-today 蓝色应正常生效
+          window.setTheme('light'); window.switchTab('today');
+          out.todayBlue=priRGB();
+          out.lightHasToday=document.body.classList.contains('theme-today');
+          // 三种完整皮肤: 设主题 → 记基准色 → 切今日 → 比对，并测 grow/health
+          ['cn','wu','al'].forEach(function(t){
+            window.setTheme(t);
+            var base=priRGB();
+            window.switchTab('today');
+            out[t]={ base:base, after:priRGB(), hasToday:document.body.classList.contains('theme-today'),
+                     hasSkin:document.body.classList.contains('theme-'+t) };
+            window.switchTab('grow'); out[t].growToday=document.body.classList.contains('theme-today');
+            window.switchTab('health'); out[t].healthToday=document.body.classList.contains('theme-today');
+          });
+          return out;
+        }""")
+        def _eq(a,b): return len(a)==3 and len(b)==3 and all(abs(x-y)<=6 for x,y in zip(a,b))
+        def _blue(c): return _eq(c, t32.get('todayBlue',[-999]*3))
+        def _skin(t):
+            d=t32.get(t,{}); return (not d.get('hasToday')) and d.get('hasSkin') and _eq(d.get('base'),d.get('after')) and not _blue(d.get('after'))
+        sub_ok=all((not t32.get(t,{}).get(k)) for t in ['cn','wu','al'] for k in ['growToday','healthToday'])
+        check('T32 浅色切今日仍叠加theme-today(未破坏)', t32.get('lightHasToday') is True, 'todayBlue=%s' % t32.get('todayBlue'))
+        check('T32 国风皮肤切今日不被覆盖', _skin('cn'), 'base=%s after=%s hasToday=%s' % (t32.get('cn',{}).get('base'),t32.get('cn',{}).get('after'),t32.get('cn',{}).get('hasToday')))
+        check('T32 星夜皮肤切今日不被覆盖', _skin('wu'), 'base=%s after=%s hasToday=%s' % (t32.get('wu',{}).get('base'),t32.get('wu',{}).get('after'),t32.get('wu',{}).get('hasToday')))
+        check('T32 玄学皮肤切今日不被覆盖', _skin('al'), 'base=%s after=%s hasToday=%s' % (t32.get('al',{}).get('base'),t32.get('al',{}).get('after'),t32.get('al',{}).get('hasToday')))
+        check('T32 成长/健康页同样不叠加', sub_ok, 'grow/health hasToday all false')
+        check('T32 主题切换零报错', len(t32_errs)==0, ' || '.join(t32_errs[:2]))
+        t32_ctx.close()
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
         # 断言合并产物两边都在：7 个 SVG 图标 + 成长页盖印册挂载 + 零报错，
