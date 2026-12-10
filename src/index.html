@@ -1672,7 +1672,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.188.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.190.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2752,7 +2752,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.188.0-20261210'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.190.0-20261210'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -7241,6 +7241,7 @@ function wrapTerms(htmlText){
         });
         c.parentNode.replaceChild(frag, c);
       } else if (c.nodeType === Node.ELEMENT_NODE){
+        try{ if(c.namespaceURI && String(c.namespaceURI).indexOf("svg")>=0) return; }catch(_svge){}
         if (c.classList && c.classList.contains("term")) return;
         if (c.classList && c.classList.contains("term-pop")) return;
         walk(c);
@@ -8034,7 +8035,7 @@ function calcBazi(){
   }catch(__bz_e){}
   /* v2.183.2: 三解读卡已迁 mod-chart 懒加载——同步守卫 + 异步补渲染，弱网/未预热也不丢卡 */
   try{
-    var _cards=[['_dayPillarHTML',r],['_gongweiHTML',r],['_gejuHTML',r]];
+    var _cards=[['_dayPillarHTML',r],['_gongweiHTML',r],['_gejuHTML',r],['_mingShuHTML',r]];
     var _mountCards=function(){
       var _tar=document.getElementById('bz-result'); if(!_tar) return;
       _cards.forEach(function(c){ try{ if(typeof window[c[0]]==='function') _tar.insertAdjacentHTML('beforeend', window[c[0]](c[1])); }catch(_e){} });
@@ -8046,11 +8047,15 @@ function calcBazi(){
   /* 懒加载解读卡：slot 占位+mod-chart 异步填充（主包零成本） */
   try{ __bzr.insertAdjacentHTML('beforeend', '<div id="geoRelSlot"></div><div id="ssDeepSlot"></div>');
     if(window.__ensureMod){ window.__ensureMod('chart').then(function(){
-      var e1=document.getElementById('geoRelSlot'); if(e1&&window._geoRelHTML){ var h1=window._geoRelHTML(r); if(h1) e1.outerHTML=h1; else e1.remove(); }
-      var e2=document.getElementById('ssDeepSlot'); if(e2&&window._ssDeepHTML){ var h2=window._ssDeepHTML(r); if(h2) e2.outerHTML=h2; else e2.remove(); }
+      var e1=document.getElementById('geoRelSlot'); if(e1&&window._geoRelHTML){ var h1=window._geoRelHTML(r); if(h1) e1.outerHTML=(typeof wrapTerms==='function'?wrapTerms(h1):h1); else e1.remove(); }
+      var e2=document.getElementById('ssDeepSlot'); if(e2&&window._ssDeepHTML){ var h2=window._ssDeepHTML(r); if(h2) e2.outerHTML=(typeof wrapTerms==='function'?wrapTerms(h2):h2); else e2.remove(); }
     })['catch'](function(_e){ try{ var q=document.getElementById('geoRelSlot'); if(q) q.remove(); var q2=document.getElementById('ssDeepSlot'); if(q2) q2.remove(); }catch(_e2){} }); }
   }catch(_gslot_e){}
+  try{ __bzr.insertAdjacentHTML('beforeend', _hourPersonaHTML(r)); }catch(_hp_e){} /* v2.169.2 ''
   try{ __bzr.insertAdjacentHTML('beforeend', _hourPersonaHTML(r)); }catch(_hp_e){} /* v2.169.2 时辰人格卡 */
+  /* v2.189.0 解读出口统一术语包裹：bz-result 容器级兜底（wrapTerms 幂等） */
+  try{ if(typeof wrapTerms==='function'){ var __bzt=document.getElementById('bz-result'); if(__bzt) __bzt.innerHTML=wrapTerms(__bzt.innerHTML); } }catch(_wt_e){}
+
   document.getElementById("copyBar").style.display="flex";
   addHistory("bazi", {year:y,month:m,day:d,hour:h,minute:mn,gender:gd,cityLng:lng}, r, "");
   try{showToast('✅ 分析完成','success',1200);}catch(_){}
@@ -9756,8 +9761,8 @@ function renderToday(){
       </div>
     </div>
     ${(function(){ var _b=null; try{ _b=window._bdReminder?window._bdReminder():_bdReminder(); }catch(_){ _b=null; } if(!_b) return ''; if(_b.mode==='today'){ return '<div style="margin-top:10px;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(233,88,138,.12),rgba(107,92,165,.10));border:1px solid rgba(233,88,138,.25);font-size:13px;font-weight:600;color:#8a4a76;cursor:pointer;display:flex;align-items:center;justify-content:space-between;" onclick="window._bdGo()"><span>🎂 今天是 '+_b.names+' 的生日</span><span style="font-size:11px;font-weight:400;">去看看 →</span></div>'; } return '<div style="margin-top:10px;padding:10px 14px;border-radius:14px;background:rgba(124,158,99,.07);border:1px dashed rgba(124,158,99,.4);font-size:12.5px;font-weight:500;color:var(--text-sub);cursor:pointer;display:flex;align-items:center;justify-content:space-between;" onclick="window._bdGo()"><span>⏳ '+_b.days+' 天后是 '+_b.names+' 的生日</span><span style="font-size:11px;font-weight:400;">去看看 →</span></div>'; })()}
-    ${(window._shishenTodayHTML?window._shishenTodayHTML(almDate):'')}
-    ${(window._dailyZhuHTML?window._dailyZhuHTML():'')}
+    ${(window._shishenTodayHTML?(typeof wrapTerms==='function'?wrapTerms(window._shishenTodayHTML(almDate)):window._shishenTodayHTML(almDate)):'')}
+    ${(window._dailyZhuHTML?(typeof wrapTerms==='function'?wrapTerms(window._dailyZhuHTML()):window._dailyZhuHTML()):'')}
     
     <div class="find-day-card" id="todayFindDayCard">
       <div class="fdc-title">🔍 找合适的日子</div>
@@ -31831,7 +31836,7 @@ function renderBody(){
     window._chartCurrent=ch; window._chartCurrentSv=null;
     h+='<button class="btn-secondary" id="chartTransitBtn" style="width:100%;margin-top:12px;" onclick="window._chartTransitToggle()">🛰 今日行运 · 天上的星星在戳你哪里</button>';
     h+='<div id="chartTransitBox" style="display:none;margin-top:10px;background:#F4F8FF;border:1px solid #C8E8FE;border-radius:12px;padding:12px;"></div>';
-    el.innerHTML=h;
+    el.innerHTML=(typeof wrapTerms==='function'?wrapTerms(h):h);
     try{ el.scrollIntoView({behavior:'smooth',block:'start'}); }catch(_e){}
   };
 
@@ -32909,6 +32914,97 @@ function _dayPillarHTML(r){
 }
 window._dayPillarHTML = _dayPillarHTML;
     window._gejuHTML=_gejuHTML; window._gongweiHTML=_gongweiHTML; window._dayPillarHTML=_dayPillarHTML;
+/* ============ 📜 一命一书·你的说明书（v2.189.0）：把命局实数拧成五章叙事——不是卡片堆，是一本书 ============ */
+window._mingShuHTML=function(r){
+  try{
+    if(!r||!r.dayGan||!r.wxScore) return '';
+    var WX={'甲':0,'乙':0,'丙':1,'丁':1,'戊':2,'己':2,'庚':3,'辛':3,'壬':4,'癸':4};
+    var W5={'木':0,'火':1,'土':2,'金':3,'水':4};
+    var YY={'甲':1,'乙':0,'丙':1,'丁':0,'戊':1,'己':0,'庚':1,'辛':0,'壬':1,'癸':0};
+    var SH={"木":"火","火":"土","土":"金","金":"水","水":"木"};
+    var KE={"木":"土","土":"水","水":"火","火":"金","金":"木"};
+    var GM={'甲':'木','乙':'木','丙':'火','丁':'火','戊':'土','己':'土','庚':'金','辛':'金','壬':'水','癸':'水'};
+    var dwx=GM[r.dayGan]||'木';
+    function shengWu(w){ var m={"木":"水","火":"木","土":"火","金":"土","水":"金"}; return m[w]; }
+    /* —— 章1 素材：日主气质 10 句 —— */
+    var DAYGAN={'甲':'像一棵直着长的树——有主见、认方向、吃软不吃硬，砍不动但可以弯','乙':'像藤蔓——看着柔，其实最会借力生长，韧劲藏在灵活里','丙':'像太阳——热度天生要给出去，藏不住，照亮别人时自己最亮','丁':'像灯烛——安静但有持续的暖，专注一件事时火苗最稳','戊':'像山——稳、慢、扛得住，答应的事就是压舱石','己':'像田土——能生养万物，包容会照料，但也会把情绪埋起来','庚':'像刀斧——果决硬朗，认理不认情，磨过了就是利器','辛':'像珠玉——外柔内韧，讲究体面，被低估时会悄悄较劲','壬':'像江河——心思活、流向多，环境越开阔越有劲','癸':'像雨露——细腻敏感，渗透力强，润物无声型选手'};
+    /* —— 章2 素材：四幕 ACT 精简（4×5）—— */
+    var CAT={'正印':'印','偏印':'印','比肩':'比','劫财':'比','食神':'食','伤官':'食','正财':'财','偏财':'财','正官':'官','七杀':'官'};
+    function ssGod(dg, hg){ var a=W5[GM[dg]], b=W5[GM[hg]], same=(YY[dg]===YY[hg]); var rel=((b-a+5)%5);
+      if(rel===0) return same?'比肩':'劫财'; if(rel===1) return same?'食神':'伤官';
+      if(rel===2) return same?'偏财':'正财'; if(rel===3) return same?'七杀':'正官';
+      return same?'偏印':'正印'; }
+    var ACT={'年':{'印':'少年有人疼，读书运开得早','比':'少年早早学会独立','食':'少年有才气坐不住','财':'少年早熟懂现实','官':'少年规矩重，后来成了骨头'},'月':{'印':'青年起步比人顺','比':'青年先行一步也先吃苦','食':'青年技能是吃饭家伙','财':'青年早有账本意识','官':'青年责任来得早'},'日':{'印':'婚姻宫要的是安稳','比':'婚姻宫要平起平坐','食':'婚姻宫有话直说','财':'婚姻宫围着家转','官':'婚姻宫有人立规矩'},'时':{'印':'晚年心态平和子女缘暖','比':'晚年自立不服老','食':'晚年有乐子越活越松','财':'晚年攒得住','官':'晚年操心子女事'}};
+    /* —— 数据实数 —— */
+    var sc=r.wxScore, tot=0; Object.keys(sc).forEach(function(k){ tot+=(sc[k]||0); });
+    var cnt=r.shiShenCount||{};
+    var topSS=Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a]; })[0];
+    var bang=(sc[dwx]||0)+(sc[shengWu(dwx)]||0);
+    var hao=(sc[KE[dwx]]||0)+(sc[SH[dwx]]||0)+(sc[KE[SH[dwx]]]||0);
+    var ws=r.wangshuai||'中和';
+    var xy=r.xiYong||[];
+    /* 大运当前 */
+    var cur=null,next=null;
+    try{ var dl=(r.dayun&&r.dayun.list)||[]; var nowY=new Date().getFullYear();
+      var sui=nowY-(r.input&&r.input.year?r.input.year:nowY)+1;
+      dl.forEach(function(d){ if(sui>=d.startSui&&sui<=d.endSui) cur=d; });
+      if(cur){ var di=dl.indexOf(cur); next=dl[di+1]||null; } }catch(_e){}
+    /* 格局判定（重算，同 _gejuHTML 判据） */
+    var ge='';
+    try{
+      var yin=sc[shengWu(dwx)]||0, wo=sc[dwx]||0, shang=sc[SH[dwx]]||0, cai=sc[KE[dwx]]||0, guan=sc[KE[shengWu(dwx)]]||0;
+      if(hao>bang*2.8 && (yin/tot)<=0.06 && (wo/tot)<=0.08){
+        var mx=Math.max(guan,shang,cai);
+        if(mx===cai&&cai>(guan+shang)*1.2) ge='从财'; else if(mx===guan&&guan>(shang+cai)*1.2) ge='从杀';
+        else if(mx===shang&&shang>(guan+cai)*1.2) ge='从儿'; else ge='从势';
+      } else if(bang>hao*2.8 && (wo/tot)>=0.55 && ((wo+(sc[shengWu(dwx)]||0))/tot)>=0.85){ ge='专旺'; }
+    }catch(_e){}
+    var SSMEAN={'印':'你的命局里「被照顾、学习、吸收」的力量最足——安全感是你的燃料，学东西快，但想太多也是它','比':'你的命局里「自己扛、自己拿主意」的力量最足——独立是底色，固执也是','食':'你的命局里「表达、手艺、享受生活」的力量最足——才华和口福都在，产出型选手','财':'你的命局里「现实、钱、掌控资源」的力量最足——务实是天赋，别让它变成焦虑','官':'你的命局里「规矩、责任、自我要求」的力量最足——扛事的料，注意别把自己管太死'};
+    var CHAPTER1='<b>'+r.dayGan+'日主（'+dwx+'）</b>——'+(DAYGAN[r.dayGan]||'')+'。'
+      +'你的命局里<b>'+(topSS||'比劫')+'</b>力量最突出：'+(SSMEAN[CAT[topSS]]||'')+'。'
+      +'整体'+(ws==='偏旺'?'偏旺——能量足，适合往外泄（做事、表达、竞争），憋着反而难受':ws==='偏弱'?'偏弱——适合借力（贵人、学习、抱团），硬扛不是你的最优解':'中和——进可攻退可守，节奏自己说了算')+'。'
+      +(ge?'<b>格局视角</b>：你的盘成「'+ge+'」——「打不过就加入」的顺势格局，顺着大势走反而顺（详见排盘页格局卡）。':'');
+    var CH2='';
+    var CN=['年','月','日','时'], MING=['少年','青年','中年','晚年'];
+    for(var i=0;i<4;i++){
+      var gz=(r.pillars[i]&&r.pillars[i].gz)||''; if(gz.length<2) continue;
+      var key=CN[i];
+      var thm;
+      if(key==='日'){ thm=ACT['日'][CAT[ssGod(gz.charAt(0),gz.charAt(1))]]||''; }
+      else { thm=ACT[key][CAT[ssGod(r.dayGan,gz.charAt(0))]]||''; }
+      CH2+='<div class="dp-item" data-m="'+MING[i]+'">'+MING[i]+'（'+key+'柱 '+gz+'）：'+thm+'。</div>';
+    }
+    /* 章3：财路+关系（日支主气十神） */
+    var dzhi=(r.pillars[2]&&r.pillars[2].gz.charAt(1))||'';
+    var MATE={'印':'婚姻里要的是像港湾一样的安稳，找个让人踏实的比找个热闹的重要','比':'婚姻像搭档制，各有一摊、彼此尊重——谁也别想支使谁','食':'婚姻里有话直说才舒服，日子过得有声音','财':'婚姻务实，两个人一起把日子过厚','官':'婚姻里总得有人立规矩——多半是你'};
+    var caiW=(sc[KE[dwx]]||0), guanW=(sc[KE[shengWu(dwx)]]||0);
+    var CH3='财路上你是「'+(caiW>guanW?'实干攒钱型——钱要看得见摸得着才安心，擅长把爱好变现':'跟趋势、跟平台型——借势成事比单打独斗顺')+'」。'
+      +'感情与婚姻（日支 '+dzhi+'）：'+(MATE[CAT[ssGod(r.dayGan,(r.pillars[2]&&r.pillars[2].gz.charAt(1))||r.dayGan)]]||'')+'。';
+    /* 章4：节奏 */
+    var CH4='当前大运：<b>'+(cur?(cur.ganZhi||cur.gz||cur.name||'行进中')+'（'+cur.startSui+'-'+cur.endSui+' 岁）':'排盘后可见')+'</b>'
+      +(cur&&cur.jiXiong&&cur.jiXiong.label?('，基调「'+cur.jiXiong.label+'」'):'')
+      +(next?('；<b>'+(next.startSui)+' 岁换入 '+(next.ganZhi||next.gz||next.name||'下一运')+'</b>——换运前半年收尾旧事，别开新摊子。'):'。')
+      +'月度节奏用排盘页的流月能量曲线看：大事放在你自己的旺月，低谷月蓄力别硬冲。';
+    /* 章5：使用说明 */
+    var XYO={};
+    xy.forEach(function(w){ XYO[w]=1; });
+    var CH5='你的充电五行是<b>'+(xy.join('、')||'日主同气')+'</b>——穿、吃、住、环境多贴近它们，状态自然回来。'
+      +(xy.length?'避开长期泡在与它们相冲的环境里。':'')
+      +'一句话说明书：'+(ws==='偏旺'?'你的命是「泄」字诀——多做、多输出、多竞争，能量出去了人就顺。':ws==='偏弱'?'你的命是「借」字诀——靠学习、贵人、团队，借力使力不费力。':ws==='中和'&&ge?'你的命是「顺」字诀——顺势而为，跟着大势走。':'你的命是「稳」字诀——不偏不倚，稳扎稳打，节奏对了事事顺。');
+    var h='<div class="card" style="margin-top:8px;">'
+      +'<details class="fold"><summary style="cursor:pointer;font-weight:700;font-size:13.5px;color:var(--text);">📜 一命一书 · 你的说明书（约 5 分钟读完）<span style="font-size:11px;color:var(--text-hint);font-weight:400;margin-left:6px;">点击展开</span></summary>'
+      +'<div style="margin-top:10px;font-size:12.5px;color:var(--text-sub);line-height:1.85;">'
+      +'<div class="dp-sec">第一章 · 你是谁</div>'+CHAPTER1
+      +'<div class="dp-sec">第二章 · 你的人生剧本（四幕）</div>'+CH2
+      +'<div class="dp-sec">第三章 · 财路与婚姻</div>'+CH3
+      +'<div class="dp-sec">第四章 · 你的节奏</div>'+CH4
+      +'<div class="dp-sec">第五章 · 使用说明</div>'+CH5
+      +'<div style="margin-top:12px;padding-top:8px;border-top:1px dashed var(--card-border);font-size:11.5px;color:var(--text-hint);">文中带虚线的词，点一下就有大白话解释。命书由排盘实数生成——同盘同书，选择不同结局不同。</div>'
+      +'</div></details></div>';
+    return h;
+  }catch(_e){ return ''; }
+};
+
   })();
   })();
 /* ============ 🔗 地支关系·四柱连线+纳音是什么命（mod-chart 懒加载版，全自足不依赖 core 块）============
