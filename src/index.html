@@ -1672,7 +1672,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.184.2</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.185.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2752,7 +2752,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.184.2-20261210'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.185.0-20261210'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -9755,6 +9755,7 @@ function renderToday(){
     </div>
     ${(function(){ var _b=null; try{ _b=window._bdReminder?window._bdReminder():_bdReminder(); }catch(_){ _b=null; } if(!_b) return ''; if(_b.mode==='today'){ return '<div style="margin-top:10px;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(233,88,138,.12),rgba(107,92,165,.10));border:1px solid rgba(233,88,138,.25);font-size:13px;font-weight:600;color:#8a4a76;cursor:pointer;display:flex;align-items:center;justify-content:space-between;" onclick="window._bdGo()"><span>🎂 今天是 '+_b.names+' 的生日</span><span style="font-size:11px;font-weight:400;">去看看 →</span></div>'; } return '<div style="margin-top:10px;padding:10px 14px;border-radius:14px;background:rgba(124,158,99,.07);border:1px dashed rgba(124,158,99,.4);font-size:12.5px;font-weight:500;color:var(--text-sub);cursor:pointer;display:flex;align-items:center;justify-content:space-between;" onclick="window._bdGo()"><span>⏳ '+_b.days+' 天后是 '+_b.names+' 的生日</span><span style="font-size:11px;font-weight:400;">去看看 →</span></div>'; })()}
     ${(window._shishenTodayHTML?window._shishenTodayHTML(almDate):'')}
+    ${(window._dailyZhuHTML?window._dailyZhuHTML():'')}
     
     <div class="find-day-card" id="todayFindDayCard">
       <div class="fdc-title">🔍 找合适的日子</div>
@@ -23149,6 +23150,86 @@ window._shishenTodayHTML=function(almDate){
       +'</div>';
   }catch(_e){ return ''; }
 };
+/* ---- 🗓 每日一柱（v2.185.0）：四柱轮播×三视角（十神主题/纳音意象/今日关系）——12天一循环，每天有新的一句可看 ---- */
+window._dailyZhuHTML=function(){
+  try{
+    var _bz=null; try{ _bz=JSON.parse(localStorage.getItem('zhiming_bazi_v1')||'null'); }catch(_e){}
+    if(!_bz||!_bz.y||!_bz.m||!_bz.d) return '';
+    var _sig=_bz.y+'-'+_bz.m+'-'+_bz.d+'-'+(_bz.h||12);
+    if(typeof window._dzMemo==='undefined'||window._dzMemo.sig!==_sig){
+      var _r=null;
+      try{ if(typeof baziCalc==='function') _r=baziCalc({year:_bz.y,month:_bz.m,day:_bz.d,hour:_bz.h||12}); }catch(_e2){}
+      if(!_r||!_r.pillars||_r.pillars.length<4) return '';
+      window._dzMemo={sig:_sig, r:_r};
+    }
+    var R=window._dzMemo.r;
+    var dd=new Date();
+    var doy=Math.floor((dd-new Date(dd.getFullYear(),0,0))/864e5);
+    var col=doy%4, view=Math.floor(doy/4)%3;
+    var CN=['年柱','月柱','日柱','时柱'], MING=['少年幕','青年幕','中年幕','晚年幕'], STAGE=['1-16 岁左右','17-32 岁左右','33-48 岁左右','49 岁往后'];
+    var gz=(R.pillars[col]&&R.pillars[col].gz)||''; if(gz.length<2) return '';
+    var dayG=R.pillars[2].gz.charAt(0);
+    var WX={'甲':'木','乙':'木','丙':'火','丁':'火','戊':'土','己':'土','庚':'金','辛':'金','壬':'水','癸':'水'};
+    var YY={'甲':1,'乙':0,'丙':1,'丁':0,'戊':1,'己':0,'庚':1,'辛':0,'壬':1,'癸':0};
+    var SH={'木':'火','火':'土','土':'金','金':'水','水':'木'};
+    var KE={'木':'土','土':'水','水':'火','火':'金','金':'木'};
+    var W5={'木':0,'火':1,'土':2,'金':3,'水':4};
+    function ssGod(dg, hg){ /* dg=日主 hg=目标干 —— 数值五行相距定十神 */
+      var a=W5[WX[dg]], b=W5[WX[hg]], same=(YY[dg]===YY[hg]);
+      var rel=((b-a+5)%5);
+      if(rel===0) return same?'比肩':'劫财';
+      if(rel===1) return same?'食神':'伤官';
+      if(rel===2) return same?'偏财':'正财';
+      if(rel===3) return same?'七杀':'正官';
+      return same?'偏印':'正印';
+    }
+    var GZ_CAT={'正印':'印','偏印':'印','比肩':'比','劫财':'比','食神':'食','伤官':'食','正财':'财','偏财':'财','正官':'官','七杀':'官'};
+    var ACT={'年':{'印':'长辈给的爱实打实，读书运开得早','比':'早早学会独立','食':'调皮聪明，点子比作业多','财':'早熟，对钱和日子敏感','官':'家里规矩重，后来成了你的骨头'},'月':{'印':'父母是助力，起步顺','比':'先行一步也先吃苦一步','食':'技能是吃饭家伙，越折腾越活','财':'二十来岁就有账本意识','官':'责任来得早，扛过去就成熟'},'日':{'印':'伴侣像港湾，日子求稳','比':'夫妻像搭档各有一摊','食':'家里不闷，说话直来直去','财':'日子绕着钱和家转','官':'立规矩的多半是你'},'时':{'印':'心态平和，子女缘暖','比':'不服老，自己的事自己做主','食':'兴趣口福，越活越松弛','财':'攒得住，儿孙不愁钱','官':'操心型，子女事件件都问'}};
+    var NAYIN={'甲子':'海中金','乙丑':'海中金','丙寅':'炉中火','丁卯':'炉中火','戊辰':'大林木','己巳':'大林木','庚午':'路旁土','辛未':'路旁土','壬申':'剑锋金','癸酉':'剑锋金','甲戌':'山头火','乙亥':'山头火','丙子':'涧下水','丁丑':'涧下水','戊寅':'城头土','己卯':'城头土','庚辰':'白蜡金','辛巳':'白蜡金','壬午':'杨柳木','癸未':'杨柳木','甲申':'泉中水','乙酉':'泉中水','丙戌':'屋上土','丁亥':'屋上土','戊子':'霹雳火','己丑':'霹雳火','庚寅':'松柏木','辛卯':'松柏木','壬辰':'长流水','癸巳':'长流水','甲午':'沙中金','乙未':'沙中金','丙申':'山下火','丁酉':'山下火','戊戌':'平地木','己亥':'平地木','庚子':'壁上土','辛丑':'壁上土','壬寅':'金箔金','癸卯':'金箔金','甲辰':'覆灯火','乙巳':'覆灯火','丙午':'天河水','丁未':'天河水','戊申':'大驿土','己酉':'大驿土','庚戌':'钗钏金','辛亥':'钗钏金','壬子':'桑柘木','癸丑':'桑柘木','甲寅':'大溪水','乙卯':'大溪水','丙辰':'沙中土','丁巳':'沙中土','戊午':'天上火','己未':'天上火','庚申':'石榴木','辛酉':'石榴木','壬戌':'大海水','癸亥':'大海水'};
+    var NY30={'海中金':'深藏不露，大器晚成','炉中火':'温暖有度，越炼越精','大林木':'根基厚，众人里出挑','路旁土':'平凡里有用','剑锋金':'百炼成锋，磨出来的强','山头火':'才华外露，谁都看得见','涧下水':'灵活低调，绕得过坎','城头土':'可靠，被人依靠','白蜡金':'底子好，火候未到','杨柳木':'身段软，弯而不断','泉中水':'内在源源不断','屋上土':'守住该守的','霹雳火':'一鸣惊人','松柏木':'越冷越挺','长流水':'细水长流成大事','沙中金':'真材实料，别急等伯乐','山下火':'光和热刚好','平地木':'路子宽，哪儿都能扎根','壁上土':'顾家，管好自己的场子','金箔金':'好看是天赋，别太薄','覆灯火':'小而亮，在自己的领域发光','天河水':'格局大，想的事不一样','大驿土':'人脉枢纽，哪儿都接得上','钗钏金':'精致型，细节见真章','桑柘木':'付出型，越滋养越茂','大溪水':'有目标的流动','沙中土':'杂事堆里出秩序','天上火':'热度顶配，别只照一处','石榴木':'种什么收什么','大海水':'量大管饱，情绪深不见底'};
+    var ZL=['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+    var body='';
+    var zhud=GZ_CAT[ssGod(dayG, gz.charAt(0))]||'';
+    if(view===0){
+      var g=ssGod(dayG, gz.charAt(0))||'';
+      var cat=GZ_CAT[g]||'';
+      body='<b>'+gz.charAt(0)+' '+g+'</b>——'+(ACT[CN[col].charAt(0)]&&ACT[CN[col].charAt(0)][cat]||'')+'。<br><span style="color:var(--text-hint);font-size:11.5px;">'+CN[col]+' '+gz+' 主'+MING[col]+'（'+STAGE[col]+'），天干十神是这一幕的主调。</span><br>👉 今天留意：这一幕里'+({'印':'被照顾/学习的部分','比':'自己拿主意的部分','食':'表达和手艺的部分','财':'钱与实际的部分','官':'规矩与责任的部分'}[cat]||'')+'是否又上场了。';
+    } else if(view===1){
+      var ny=NAYIN[gz]||'';
+      body='这柱纳音 <b>'+ny+'</b>——'+(NY30[ny]||'')+'。<br><span style="color:var(--text-hint);font-size:11.5px;">纳音是老一辈问「你什么命」的那种命——'+CN[col]+'的成色。</span><br>👉 今天用一句形容这柱：'+(NY30[ny]||'')+'，做事时带着这个底色试试。';
+    } else {
+      var _idx=dayGanZhiIdxFromDate(dd.getFullYear(), dd.getMonth()+1, dd.getDate(), 12);
+      var tG=(typeof GAN!=='undefined')?GAN[_idx%10]:gz.charAt(0);
+      var tZ=(typeof ZHI!=='undefined')?ZHI[Math.floor(_idx/10)%12]:gz.charAt(1);
+      var zc=gz.charAt(1);
+      var rel='';
+      var HE={'甲己':1,'乙庚':1,'丙辛':1,'丁壬':1,'戊癸':1};
+      var CH={'子午':1,'丑未':1,'寅申':1,'卯酉':1,'辰戌':1,'巳亥':1};
+      function kk(a,b){ var ia=ZL.indexOf(a), ib=ZL.indexOf(b); return ia<ib? a+b : b+a; }
+      if(tG===gz.charAt(0)) rel='今日天干与这柱天干同气——今天这柱管的事「跟你是一伙的」，顺势推进';
+      else if(HE[[tG,gz.charAt(0)].sort().join('')]) rel='今日天干与这柱天干相合——今天这一柱管的事格外顺，好事容易凑到一起';
+      else if(KE[WX[tG]]===WX[gz.charAt(0)]) rel='今日天干克这柱天干——今天这一幕有压力，别硬顶，缓一步';
+      else if(KE[WX[gz.charAt(0)]]===WX[tG]) rel='今日天干被这柱天干克——今天是你主导这一幕的日子，该出手';
+      else rel='今日天干生扶这柱——这一柱管的事今天有能量，推一把';
+      var rel2='';
+      if(tZ===zc) rel2='今日地支与这柱地支同支——加倍应验';
+      else if(CH[kk(tZ,zc)]) rel2='今日地支冲这柱地支——这一幕今天有波动，大事缓办';
+      else if(kk(tZ,zc)==='子丑'||kk(tZ,zc)==='寅亥'||kk(tZ,zc)==='卯戌'||kk(tZ,zc)==='辰酉'||kk(tZ,zc)==='巳申'||kk(tZ,zc)==='午未') rel2='今日地支合这柱地支——这一幕今天顺滑，可推进';
+      else rel2='今日地支与这柱地支平——不加分不减分';
+      body=rel+'。<br>'+rel2+'。<br>👉 今天这一柱（'+CN[col]+' '+gz+'）管的事：'+(rel.indexOf('顺')>=0||rel2.indexOf('顺')>=0?'可以主动安排。':(rel2.indexOf('冲')>=0?'稳字当头。':'按部就班就好。'));
+    }
+    var arch=null; try{ arch=JSON.parse(localStorage.getItem('zhiming_dailyzhu_v1')||'null'); }catch(_e){}
+    var today=dd.getFullYear()+'-'+(dd.getMonth()+1)+'-'+dd.getDate();
+    var n=arch&&arch.n?arch.n:0;
+    if(!(arch&&arch.d===today)){ n=n+1; try{ localStorage.setItem('zhiming_dailyzhu_v1', JSON.stringify({d:today, n:n})); }catch(_e3){} }
+    var h='<div style="margin:8px 0;padding:10px 12px;background:linear-gradient(135deg,#FFF9F0,#FDF6EA);border-radius:14px;">'
+      +'<div style="font-size:11px;color:#9A8468;">🗓 每日一柱 · 第'+(n)+'天（'+CN[col]+'·'+MING[col]+'）</div>'
+      +'<div style="font-size:12.5px;color:#5A4A2A;line-height:1.8;margin-top:3px;">'+body+'</div>'
+      +'</div>';
+    return h;
+  }catch(_e){ return ''; }
+};
+
 /* ---- 中西合参·今日卡（v2.128.0）：中式十神倾向×西式月相倾向→同指/分歧，C钩子存档喂回测 ---- */
 window._hecanVec={ /* 十神→行动向量（理由引用ACT宜忌原文口径） */
   '比肩':['启动','出力帮人、正面刚'], '劫财':['收敛','记账查漏，别大额支出'],

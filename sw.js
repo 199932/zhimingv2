@@ -1,5 +1,10 @@
-const CACHE = 'zhiming_v2_1efd38ecf3d9';
-const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.54b40578.js', './assets/mod-health.f3a07588.js', './assets/mod-chart.862bbace.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.0e3bd378.js', './assets/mod-extra.5483640d.js', './assets/style.css', './og-card.png'];
+<<<<<<< HEAD
+const CACHE = 'zhiming_v2_b25e22485e9e';
+const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.f7fbecdf.js', './assets/mod-health.f3a07588.js', './assets/mod-chart.862bbace.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.0e3bd378.js', './assets/mod-extra.5483640d.js', './assets/style.css', './og-card.png'];
+=======
+const CACHE = 'zhiming_v2_b25e22485e9e';
+const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.f7fbecdf.js', './assets/style.css', './og-card.png'];
+>>>>>>> be7af20 (v2.185.0 🗓每日一柱：四柱轮播×三视角12天循环（天干十神主题/纳音意象/今日流日关系）——黄历页十神日记行后同款插值；今日干支×柱干支合克冲同四态人话+行动句；zhiming_dailyzhu_v1天数计数（同日不重复）；无档案诚实降级；修ssGod字符串相减NaN（数值五行表W5）)
 
 self.addEventListener('install', e => {
   e.waitUntil(
