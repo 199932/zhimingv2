@@ -40,6 +40,7 @@
   T30 三解读卡懒加载 —— 日柱/四幕/格局从主包迁 mod-chart，window守卫+ensureMod异步补渲染，主包gzip<450KB（v2.183.0）
   T31 深色主题对比度 —— cn/wu/忌标签深底浅字配对，根治黄历卡浅底浅字糊成一片（v2.184.0）
   T32 完整皮肤不被覆盖 —— cn/wu/al 切 today/grow/health 页时不再叠加 theme-today 冲掉主色，浅色主题行为不变（v2.185.1）
+  T33 CSS hash 化 —— 样式产物带内容 hash、裸 style.css 清除、SW PRECACHE+isHashed 全覆盖，改样式一次刷新即生效（v2.186.2）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -83,12 +84,16 @@ def _t9():
     modhashes = sorted(_re.findall(r"mod-[a-z]+\.([0-9a-f]{8})\.js", sw))
     if not modhashes:
         return False, 'mod hash 缺失'
-    # 与 build.js 一致：按 MOD_URLS 顺序（sw PRECACHE 顺序）拼 mod hash
+    # 与 build.js 一致：按 MOD_URLS 顺序拼 mod hash，末尾加 css hash（v2.186.2）
     ordered = _re.findall(r"mod-[a-z]+\.([0-9a-f]{8})\.js", sw)
-    seed = app + '|' + '|'.join(ordered)
+    cssm = _re.search(r"style\.([0-9a-f]{8})\.css", sw)
+    if not cssm:
+        return False, 'style css hash 缺失（CSS 未 hash 化）'
+    css = cssm.group(1)
+    seed = app + '|' + '|'.join(ordered) + '|' + css
     expect = _hl.sha256(seed.encode()).hexdigest()[:12]
     ok = (cache != app) and (cache == expect)
-    return ok, 'CACHE=%s app=%s mods=%d expect=%s' % (cache, app, len(ordered), expect)
+    return ok, 'CACHE=%s app=%s mods=%d css=%s expect=%s' % (cache, app, len(ordered), css, expect)
 
 # ---------- T11: 语义块锚点（v2.168.0，替代脆弱的序号锚点） ----------
 # 背景: build.js 原用硬编码序号分配块角色（core=0/phase3=1/health=3/chart=4/cities=13/zh=14/extra=5~12），
@@ -114,10 +119,29 @@ def _t11():
         opens, len(marks), roles, by_mark, no_raw)
     return ok, detail
 
+# ---------- T33: CSS hash 化全链路（v2.186.2：根治纯样式改动要刷两次缓存） ----------
+def _t33():
+    import re as _re
+    html = (ROOT / 'index.html').read_text(encoding='utf-8')
+    sw = (ROOT / 'sw.js').read_text(encoding='utf-8')
+    linkm = _re.search(r'<link rel="stylesheet" href="assets/(style\.[0-9a-f]{8}\.css)">', html)
+    if not linkm:
+        return False, 'index.html 未引用 hash 版 CSS'
+    cssfile = linkm.group(1)
+    exists = (ROOT / 'assets' / cssfile).exists()
+    bare_gone = not (ROOT / 'assets' / 'style.css').exists()
+    in_precache = ("'./assets/" + cssfile + "'") in sw
+    hashed_css_rule = 'style\\.[0-9a-f]{8}\\.css' in sw
+    ok = exists and bare_gone and in_precache and hashed_css_rule
+    return ok, 'css=%s exists=%s bareGone=%s precache=%s isHashedCss=%s' % (
+        cssfile, exists, bare_gone, in_precache, hashed_css_rule)
+
 srv = ensure_server()
 try:
     t9ok, t9detail = _t9()
     check('T9 SW 缓存名随模块变化（纯 mod 更新也能刷新缓存）', t9ok, t9detail)
+    t33ok, t33detail = _t33()
+    check('T33 CSS hash 化全链路（改样式一次刷新即生效）', t33ok, t33detail)
     t11ok, t11detail = _t11()
     check('T11 语义块锚点完整+按标记定位（增删script块不错位）', t11ok, t11detail)
     with sync_playwright() as p:

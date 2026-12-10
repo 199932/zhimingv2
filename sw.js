@@ -1,6 +1,6 @@
 <<<<<<< HEAD
-const CACHE = 'zhiming_v2_cbf36f8fa827';
-const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.c1cd8b41.js', './assets/mod-health.f3a07588.js', './assets/mod-chart.0cb364d2.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.0e3bd378.js', './assets/mod-extra.5483640d.js', './assets/style.css', './og-card.png'];
+const CACHE = 'zhiming_v2_83c8082599e7';
+const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.51a6a192.js', './assets/mod-health.f3a07588.js', './assets/mod-chart.0cb364d2.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.0e3bd378.js', './assets/mod-extra.5483640d.js', './assets/style.31e43c33.css', './og-card.png'];
 =======
 <<<<<<< HEAD
 const CACHE = 'zhiming_v2_459c4a13d903';
@@ -36,7 +36,7 @@ self.addEventListener('fetch', e => {
 
   // 2026-11-09 重写（坑93）：旧实现缓存命中也 await 一次网络往返，弱网等满全程——注释与实现不一致。
   // 现策略：哈希资源（URL即版本）cache-first 纯秒回；其余（页面/静态）SWR——缓存命中立即返回+后台刷新，离线兜底保留。
-  const isHashed = /\/assets\/(app|mod-[a-z]+)[.-][0-9a-f]{8}\.js$/.test(url.pathname);
+  const isHashed = /\/assets\/(app|mod-[a-z]+)\.[0-9a-f]{8}\.js$/.test(url.pathname) || /\/assets\/style\.[0-9a-f]{8}\.css$/.test(url.pathname); // v2.186.2: CSS 也 hash 化 → 一并 cache-first 秒回
   const isLegacyApp = url.pathname.endsWith('/assets/app.js'); // 坑96退场：旧缓存设备裸名请求 → 重定向到当前 hash 版
   const isPage = url.pathname.endsWith('/') || url.pathname.endsWith('.html');
   if (isLegacyApp) {
