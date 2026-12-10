@@ -1,6 +1,6 @@
 <<<<<<< HEAD
-const CACHE = 'zhiming_v2_83c8082599e7';
-const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.51a6a192.js', './assets/mod-health.f3a07588.js', './assets/mod-chart.0cb364d2.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.0e3bd378.js', './assets/mod-extra.5483640d.js', './assets/style.31e43c33.css', './og-card.png'];
+const CACHE = 'zhiming_v2_1144b37537cf';
+const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.58c6961b.js', './assets/mod-health.f3a07588.js', './assets/mod-chart.0cb364d2.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.0e3bd378.js', './assets/mod-extra.5483640d.js', './assets/style.31e43c33.css', './og-card.png'];
 =======
 <<<<<<< HEAD
 const CACHE = 'zhiming_v2_459c4a13d903';

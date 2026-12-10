@@ -41,6 +41,7 @@
   T31 深色主题对比度 —— cn/wu/忌标签深底浅字配对，根治黄历卡浅底浅字糊成一片（v2.184.0）
   T32 完整皮肤不被覆盖 —— cn/wu/al 切 today/grow/health 页时不再叠加 theme-today 冲掉主色，浅色主题行为不变（v2.185.1）
   T33 CSS hash 化 —— 样式产物带内容 hash、裸 style.css 清除、SW PRECACHE+isHashed 全覆盖，改样式一次刷新即生效（v2.186.2）
+  T34 并发新增功能守护 —— 每日一柱(_dailyZhuHTML)三视角渲染 + 西玄深读函数挂载，防 rebase 丢失（v2.187.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -1060,6 +1061,40 @@ try:
         check('T32 成长/健康页同样不叠加', sub_ok, 'grow/health hasToday all false')
         check('T32 主题切换零报错', len(t32_errs)==0, ' || '.join(t32_errs[:2]))
         t32_ctx.close()
+        # ---------- T34: 并发新增功能守护——每日一柱 + 西玄深读（v2.187.0） ----------
+        # 背景: 对方 v2.185.0 加「每日一柱」(_dailyZhuHTML，今日页四柱轮播三视角)、v2.186.1 加「西玄深读双卡」
+        #       (_wenMark/_wenTimingHTML 等)，我方测试零覆盖。按 T8 并发共存经验补断言，防 rebase/重建悄悄弄丢。
+        t34_ctx=b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        t34_pg=t34_ctx.new_page()
+        t34_errs=[]; t34_pg.on('pageerror', lambda e: t34_errs.append(str(e)))
+        t34_pg.goto(f'http://localhost:{PORT}/index.html?v=t34'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        t34_pg.wait_for_timeout(1500)
+        t34=t34_pg.evaluate("""() => {
+          const out={};
+          out.dailyFn = typeof window._dailyZhuHTML==='function';
+          // 无档案：应安全返回空串，不抛
+          try{ localStorage.removeItem('zhiming_bazi_v1'); window._dzMemo=undefined;
+               out.noProfile = window._dailyZhuHTML(); }catch(e){ out.noProfileErr=String(e); }
+          // 有档案：固定八字，资金产出含「这一幕/主调」或「纳音」或「今天」的 HTML
+          try{ localStorage.setItem('zhiming_bazi_v1', JSON.stringify({y:1990,m:5,d:15,h:12}));
+               window._dzMemo=undefined;
+               var h=window._dailyZhuHTML(); out.withProfile=h||''; }catch(e){ out.withProfileErr=String(e); }
+          // 西玄深读函数挂 window 且可调用
+          out.wenFns = ['_wenMark','_wenTimingHTML','_wenSS','_wenAsk'].map(function(f){return typeof window[f]==='function';});
+          return out;
+        }""")
+        no_profile_ok = t34.get('noProfile')=='' and 'noProfileErr' not in t34
+        wp=t34.get('withProfile','')
+        with_profile_ok = len(wp)>40 and any(k in wp for k in ['这一幕','主调','纳音','今天','留意','底色'])
+        # 模板挂载点：静态检查源码里的今日页模板含 _dailyZhuHTML 调用
+        src34 = (ROOT/'src'/'index.html').read_text(encoding='utf-8')
+        mount_ok = '${(window._dailyZhuHTML?window._dailyZhuHTML():\'\')}' in src34
+        wen_ok = all(t34.get('wenFns',[]))
+        check('T34 每日一柱函数挂载且无档案安全返回空', t34.get('dailyFn') is True and no_profile_ok, 'dailyFn=%s noProfile=%r err=%s' % (t34.get('dailyFn'),t34.get('noProfile'),t34.get('noProfileErr','')))
+        check('T34 每日一柱有档案产出三视角HTML', with_profile_ok and mount_ok, 'len=%d mount=%s err=%s' % (len(wp),mount_ok,t34.get('withProfileErr','')))
+        check('T34 西玄深读函数挂window可调用', wen_ok, 'wenFns=%s' % t34.get('wenFns'))
+        check('T34 并发新增功能零报错', len(t34_errs)==0, ' || '.join(t34_errs[:2]))
+        t34_ctx.close()
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
         # 断言合并产物两边都在：7 个 SVG 图标 + 成长页盖印册挂载 + 零报错，
