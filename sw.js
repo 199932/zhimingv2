@@ -1,5 +1,15 @@
-const CACHE = 'zhiming_v2_b6ea2580f7f6';
-const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.8a13ef9c.js', './assets/mod-health.f3a07588.js', './assets/mod-chart.862bbace.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.0e3bd378.js', './assets/mod-extra.5483640d.js', './assets/style.css', './og-card.png'];
+<<<<<<< HEAD
+const CACHE = 'zhiming_v2_cbf36f8fa827';
+const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.c1cd8b41.js', './assets/mod-health.f3a07588.js', './assets/mod-chart.0cb364d2.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.0e3bd378.js', './assets/mod-extra.5483640d.js', './assets/style.css', './og-card.png'];
+=======
+<<<<<<< HEAD
+const CACHE = 'zhiming_v2_459c4a13d903';
+const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.aa8b39d8.js', './assets/style.css', './og-card.png'];
+=======
+const CACHE = 'zhiming_v2_b25e22485e9e';
+const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.f7fbecdf.js', './assets/style.css', './og-card.png'];
+>>>>>>> be7af20 (v2.185.0 🗓每日一柱：四柱轮播×三视角12天循环（天干十神主题/纳音意象/今日流日关系）——黄历页十神日记行后同款插值；今日干支×柱干支合克冲同四态人话+行动句；zhiming_dailyzhu_v1天数计数（同日不重复）；无档案诚实降级；修ssGod字符串相减NaN（数值五行表W5）)
+>>>>>>> c4a7627 (v2.186.0 🌟📐西玄深读双卡（主轴第8次敲打·点名西玄）：①行星逐星落宫——内5星60条实文案（太阳=发光的主场/月亮=安全感/水星=思考/金星=审美/火星=行动×12宫）+外5星动词模板+四轴三段（天顶事业/天底家的根/下降吸引的人——整宫制宫头近似诚实标注）；②相位逐相人话——5性质模板+星义拼装+高频星对实文案（日月/月土/金火/日土/水木）；全走ch.houses/ch.aspects实数+HOUSE_MEAN复用；mod-chart懒加载主包零成本；E2E实数全对（TA盘太阳水瓶10宫/水星摩羯9宫/日月合相PAIR命中）)
 
 self.addEventListener('install', e => {
   e.waitUntil(

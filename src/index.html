@@ -1672,7 +1672,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.185.1</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.186.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2752,7 +2752,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.185.1-20261210'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.186.1-20261210'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -31824,12 +31824,89 @@ function renderBody(){
     h+=window._chartYearHTML(ch);
     // 今日天象（联动本命）
     h+=window._chartTodayHTML(ch);
+    // 西玄深读双卡（v2.186.0）：行星逐星落宫+相位逐相
+    h+=window._chartStarsHTML(ch);
+    h+=window._chartAspectsHTML(ch);
     // 今日行运（懒加载展开）
     window._chartCurrent=ch; window._chartCurrentSv=null;
     h+='<button class="btn-secondary" id="chartTransitBtn" style="width:100%;margin-top:12px;" onclick="window._chartTransitToggle()">🛰 今日行运 · 天上的星星在戳你哪里</button>';
     h+='<div id="chartTransitBox" style="display:none;margin-top:10px;background:#F4F8FF;border:1px solid #C8E8FE;border-radius:12px;padding:12px;"></div>';
     el.innerHTML=h;
     try{ el.scrollIntoView({behavior:'smooth',block:'start'}); }catch(_e){}
+  };
+
+  /* ---- 🌟 西玄深读双卡（v2.186.0）：①行星逐星落宫（内5星60条实文案+外5星动词模板+四轴三段）②相位逐相人话（5性质模板+星义拼装+高频星对实文案）——全部用 ch.houses/ch.aspects 实数，HOUSE_MEAN/SIGN_FLAVOR 同 IIFE 复用 ---- */
+  window._chartStarsHTML=function(ch){
+    try{
+      if(!ch||!ch.houses||!ch.lons) return '';
+      var signOf=window._chartSignOf, FLA=window._chartSignFlavor;
+      var P=['太阳','月亮','水星','金星','火星'];
+      var DEEP={
+        '太阳':['你的存在感本身就带光——走到哪都像主角，把「做自己」当正经事。','自信跟钱包挂钩——靠本事赚钱最提气，价值感自己挣。','说话就是你的光——表达、学习、串门，都是发光通道。','光往家里照——你是家里的主心骨，家安顿好才亮。','天生会玩——恋爱、创作、玩票，这类事里最像自己。','光落在日常——把日子过成作品，工作里藏着存在感。','光靠别人点——重要关系里你才完整，伴侣是你的镜子。','光往深处打——别人的资源、深水区的事，最能激发你。','光往远方照——远方、学问、信念，是你的能量场。','天生该被看见——事业名声是你的主场，站出来就对了。','光属于人群——圈子、理想、未来感，混在集体里最有劲。','光在暗处蓄——独处才充上电，内心比外表大得多。'],
+        '月亮':['情绪写在脸上——需要被看见的感受，装不住。','安全感等于存折数字——攒钱让你平静。','心事靠聊——说出来的那一刻情绪就落地。','月亮回自己家——家是情绪充电桩。','开心靠玩——爱好、恋爱、创造，快乐通道全在这。','情绪跟作息绑——规律生活是情绪稳定器。','靠亲密充电——有贴心关系，情绪就稳。','情绪深不见底——感受浓烈，信任慢慢给。','远方安抚你——旅行读书看世界观，出口在远方。','情绪与成就绑——被认可才安心。','朋友是情绪锚——混在人群里才踏实。','情绪藏最深处——独处和梦里消化，写下来会好。'],
+        '水星':['嘴快脑子快——行走的沟通机，第一印象靠口才。','脑子围着钱转——对数字、交易、价值敏感。','学习机器——信息处理是天赋，别浪费。','在家想事——书房家常聊天是思考场。','脑子用来玩——创意、游戏、恋爱聊天，越有趣越来劲。','细节控——工作里脑子最锋利，清单党。','脑子靠对话——商量谈判找人聊，思维才打开。','侦探型头脑——专攻深水区问题。','大格局思考——哲学外语宏观问题，天生往大想。','脑子就是事业——靠思维表达吃饭。','点子最多的人——头脑风暴你贡献想法。','直觉型思维——想得多说得少，灵感来自安静处。'],
+        '金星':['自带魅力值——审美在脸上气质里，人缘天赐。','爱美也爱钱——花钱有品味，赚钱靠审美。','甜嘴讨喜——说话好听是社交货币。','家要美——布置、家人关系都往舒服里弄。','恋爱是你的主场——艺术细胞加桃花体质。','审美用在日常——工作环境舒服才干活。','桃花旺——伴侣缘分是你的课题。','爱得深——感情浓度高，亲密里才有真快乐。','异域缘——容易喜欢远方的人事物。','形象即事业——公众形象、品味行业，美能变现。','朋友圈润滑剂——审美社交两开花。','爱藏在心里——喜欢不说，暗暗守护型。'],
+        '火星':['行动派本体——想到就干，脾气来得快去得快。','赚钱有冲劲——为钱能拼，花钱也快。','嘴上带刀——争论辩论是你的运动，别伤人。','家里待不住——在家也折腾，动手能力用在家务。','玩就玩刺激的——竞技、追求，火力全开。','干活最猛——执行力是招牌，防过劳。','容易遇火柴——伴侣或对手都带劲，关系有火花。','欲望深水区——野心藏暗处，爆发力惊人。','为信念而战——远方的事最能点燃你。','事业上的斗士——干就完了。','为理想冲锋——社群里的行动派。','力气藏暗处——暗自发力型，欲望不外露。']
+      };
+      var OUT={'木星':'这个领域「给什么都不嫌多」——是你的福地，但小心过度膨胀。','土星':'这个领域是长期功课——年轻时吃力，年岁越大越见功力。','天王星':'这个领域经常「说变就变」——与众不同的活法在这。','海王星':'这个领域总有点雾里看花——理想化，但也容易迷。','冥王星':'这个领域经历过「推倒重来」——深处藏着你的真本事。'};
+      var h='<div class="card" style="margin-top:12px;">'
+        +'<div class="card-title">🌟 行星逐个说 · 每颗星落在你哪一宫</div>'
+        +'<div style="font-size:12px;color:var(--text-hint);line-height:1.7;">整宫制：上升星座起第 1 宫。星=你的某种能量，宫=它发挥的场子——组合起来就是这张盘的性格地图。</div>';
+      var keys=['太阳','月亮','水星','金星','火星','木星','土星','天王星','海王星','冥王星'];
+      keys.forEach(function(k){
+        var lon=ch.lons[k]; if(lon===undefined||lon===null) return;
+        var hg=ch.houses[k]; if(!hg) return;
+        var sg=signOf(lon);
+        var line;
+        if(DEEP[k]){ line=DEEP[k][hg-1]; }
+        else { line=OUT[k]||''; }
+        h+='<div style="margin-top:7px;padding:8px 11px;background:rgba(74,144,226,.07);border-radius:11px;font-size:12px;color:var(--text-sub);line-height:1.75;">'
+          +'<b style="color:var(--text);">'+k+'（'+sg.name+'）落第'+hg+'宫</b>：'+line+'</div>';
+      });
+      /* 四轴：整宫制宫头近似（上升黄经顺推），诚实标注 */
+      if(ch.asc!==undefined){
+        var AXIS=[['上升 ASC','你给世界的第一印象（已有三件套）',0],['下降 DSC','你吸引的人、你缺的那一半',6],['天底 IC','家的底色、你的根',9],['天顶 MC','事业方向、你被看见的位置',9]];
+        var axAsc=signOf(ch.asc);
+        var dsc=signOf((ch.asc+180)%360);
+        var ic=signOf((ch.asc+270)%360);
+        var mc=signOf((ch.asc+90)%360);
+        h+='<div style="margin-top:9px;padding:9px 11px;" class="dpgreen"><b style="color:var(--text);">四轴速览</b>（整宫制近似）<br>'
+          +'🔺 天顶 MC（事业方向）：'+mc.name+'——'+FLA[mc.idx]+'<br>'
+          +'🔻 天底 IC（家的根）：'+ic.name+'——'+FLA[ic.idx]+'<br>'
+          +'⇅ 下降 DSC（你吸引的人）：'+dsc.name+'——'+FLA[dsc.idx]
+          +'<br><span style="font-size:11px;color:var(--text-hint);">上升已知（'+axAsc.name+'），与你已知的三件套对读。</span></div>';
+      }
+      h+='</div>';
+      return h;
+    }catch(_e){ return ''; }
+  };
+  window._chartAspectsHTML=function(ch){
+    try{
+      if(!ch||!ch.aspects||!ch.aspects.length) return '';
+      var T={'合相':'天然融合——两股劲拧在一起，不自觉就用同一套','六合':'顺手协作——互相搭把手，不费力就配合','刑相':'摩擦内耗——两股劲互相顶，磨出来的才是本事','冲相':'拉扯对峙——像拔河来回摆，找平衡是终身课题','拱相':'天赋顺流——不用练就会，别浪费在躺平上'};
+      var STAR={'太阳':'核心自我','月亮':'情绪安全感','水星':'思维表达','金星':'爱与审美','火星':'行动与欲望','木星':'扩张与乐观','土星':'责任与课题','天王星':'突变与自由','海王星':'梦想与直觉','冥王星':'深层与重生','上升点':'外在形象'};
+      var PAIR={
+        '太阳|月亮':'自我与情绪的关系是这张盘的头号主题——想清楚「我要的」和「我舒服的」怎么共存',
+        '月亮|土星':'情绪上有把闸——克制是成熟，但别把需要人这件事当成丢人',
+        '金星|火星':'喜欢和行动绑在一起——爱得直接，魅力外露，别管东管西',
+        '太阳|土星':'自我与规矩长年谈判——小时候被要求，长大后自我要求',
+        '水星|木星':'嘴上有格局——想得大说得开，细节偶尔丢'
+      };
+      var list=ch.aspects.slice(0,6);
+      var h='<div class="card" style="margin-top:12px;">'
+        +'<div class="card-title">📐 相位逐个说 · 星与星的关系</div>'
+        +'<div style="font-size:12px;color:var(--text-hint);line-height:1.7;">相位=两颗星的夹角关系。合=融合、拱=天赋、六合=顺、刑=摩擦、冲=拉扯——你盘里的每一组都是一种内在对话。</div>';
+      list.forEach(function(x){
+        var key=[x.a,x.b].sort().join('|');
+        var sa=STAR[x.a]||x.a, sb=STAR[x.b]||x.b;
+        var pairTxt=PAIR[key]||('「'+sa+'」与「'+sb+'」'+(T[x.t]||x.t)+'.这两股劲在你身上总是一起出现，学会配合就顺了。');
+        h+='<div style="margin-top:7px;padding:8px 11px;background:rgba(74,144,226,.07);border-radius:11px;font-size:12px;color:var(--text-sub);line-height:1.75;">'
+          +'<b style="color:var(--text);">'+x.a+' '+x.t+' '+x.b+'</b>：'+pairTxt+'</div>';
+      });
+      if(ch.aspects.length>6) h+='<div style="margin-top:6px;font-size:11.5px;color:var(--text-hint);">还有 '+(ch.aspects.length-6)+' 组次要相位——主看上面这些。</div>';
+      h+='</div>';
+      return h;
+    }catch(_e){ return ''; }
   };
 
   /* 八字×星盘对照：五行分布 vs 四元素分布 + 互译结论 */
