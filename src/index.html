@@ -1659,7 +1659,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.182.2</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.183.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2739,7 +2739,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.182.2-20261210'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.183.1-20261210'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -8251,6 +8251,13 @@ function calcBazi(){
   try{ __bzr.insertAdjacentHTML('beforeend', _dayPillarHTML(r)); }catch(_dp_e){}
   try{ __bzr.insertAdjacentHTML('beforeend', _gongweiHTML(r)); }catch(_gw_e){}
   try{ __bzr.insertAdjacentHTML('beforeend', _gejuHTML(r)); }catch(_gj_e){}
+  /* 懒加载解读卡：slot 占位+mod-chart 异步填充（主包零成本） */
+  try{ __bzr.insertAdjacentHTML('beforeend', '<div id="geoRelSlot"></div><div id="ssDeepSlot"></div>');
+    if(window.__ensureMod){ window.__ensureMod('chart').then(function(){
+      var e1=document.getElementById('geoRelSlot'); if(e1&&window._geoRelHTML){ var h1=window._geoRelHTML(r); if(h1) e1.outerHTML=h1; else e1.remove(); }
+      var e2=document.getElementById('ssDeepSlot'); if(e2&&window._ssDeepHTML){ var h2=window._ssDeepHTML(r); if(h2) e2.outerHTML=h2; else e2.remove(); }
+    })['catch'](function(_e){ try{ var q=document.getElementById('geoRelSlot'); if(q) q.remove(); var q2=document.getElementById('ssDeepSlot'); if(q2) q2.remove(); }catch(_e2){} }); }
+  }catch(_gslot_e){}
   try{ __bzr.insertAdjacentHTML('beforeend', _hourPersonaHTML(r)); }catch(_hp_e){} /* v2.169.2 时辰人格卡 */
   document.getElementById("copyBar").style.display="flex";
   addHistory("bazi", {year:y,month:m,day:d,hour:h,minute:mn,gender:gd,cityLng:lng}, r, "");
@@ -32717,6 +32724,145 @@ try{ window._chartInit(); }catch(_e){}
     window.__skySecBound=1;
   }
 })();
+/* ============ 🔗 地支关系·四柱连线+纳音是什么命（mod-chart 懒加载版，全自足不依赖 core 块）============
+   六合/三合/相冲/相害/相刑 两两扫描四柱地支+SVG 弧线图；年柱纳音=「你是什么命」（长辈问的那种命）。 */
+function _geoRelHTML(r){
+  try{
+    if(!r||!r.pillars||r.pillars.length<4) return '';
+    var Z=['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+    var gz4=r.pillars.map(function(p){ return (p&&p.gz)||''; });
+    var z4=gz4.map(function(g){ return g.length>1?g.charAt(1):''; });
+    var CN=['年','月','日','时'];
+    /* 关系映射（键=双支排序串） */
+    var LIUHE={'子丑':1,'寅亥':1,'卯戌':1,'辰酉':1,'巳申':1,'午未':1};
+    var CHONG={'子午':1,'丑未':1,'寅申':1,'卯酉':1,'辰戌':1,'巳亥':1};
+    var HAI={'子未':1,'丑午':1,'寅巳':1,'卯辰':1,'申亥':1,'酉戌':1};
+    var SANHE={'申子辰':'水','巳酉丑':'金','寅午戌':'火','亥卯未':'木'};
+    var XING=[['寅','巳','申'],['丑','戌','未'],['子','卯']];
+    function kk(a,b){ return [a,b].sort(function(x,y){ return Z.indexOf(x)-Z.indexOf(y); }).join(''); }
+    /* 纳音（60 甲子按干支对） */
+    var NAYIN={'甲子':'海中金','乙丑':'海中金','丙寅':'炉中火','丁卯':'炉中火','戊辰':'大林木','己巳':'大林木','庚午':'路旁土','辛未':'路旁土','壬申':'剑锋金','癸酉':'剑锋金','甲戌':'山头火','乙亥':'山头火','丙子':'涧下水','丁丑':'涧下水','戊寅':'城头土','己卯':'城头土','庚辰':'白蜡金','辛巳':'白蜡金','壬午':'杨柳木','癸未':'杨柳木','甲申':'泉中水','乙酉':'泉中水','丙戌':'屋上土','丁亥':'屋上土','戊子':'霹雳火','己丑':'霹雳火','庚寅':'松柏木','辛卯':'松柏木','壬辰':'长流水','癸巳':'长流水','甲午':'沙中金','乙未':'沙中金','丙申':'山下火','丁酉':'山下火','戊戌':'平地木','己亥':'平地木','庚子':'壁上土','辛丑':'壁上土','壬寅':'金箔金','癸卯':'金箔金','甲辰':'覆灯火','乙巳':'覆灯火','丙午':'天河水','丁未':'天河水','戊申':'大驿土','己酉':'大驿土','庚戌':'钗钏金','辛亥':'钗钏金','壬子':'桑柘木','癸丑':'桑柘木','甲寅':'大溪水','乙卯':'大溪水','丙辰':'沙中土','丁巳':'沙中土','戊午':'天上火','己未':'天上火','庚申':'石榴木','辛酉':'石榴木','壬戌':'大海水','癸亥':'大海水'};
+    var NYMEAN={'金':'金字招牌——讲义气、有原则，形硬内韧。老一辈问「你什么命」，答这个。','木':'向上生长型——仁厚有韧性，越挫越想活。','水':'流动智慧型——适应力强，环境越活越顺。','火':'热情光亮型——感染力强，藏不住。','土':'厚实承载型——稳重能扛，慢热但持久。'};
+    var RELTXT={
+      '合':'六合——这两柱走得近，相互成就；管的事也常绑在一起发生。',
+      '冲':'相冲——这两柱对撞，对应的人生阶段容易有变动、搬家、换轨；不是坏事，是节奏。',
+      '害':'相害——这两柱暗中别劲，小事上互相拖一下，留意就好。',
+      '刑':'相刑——这两柱较劲，规矩和规矩打架；给自己留缓冲就顺。',
+      '半合':'半合局——两支带上了三合局的一半，同类力量拧成一股。'
+    };
+    var pairs=[], rels=[];
+    for(var i=0;i<4;i++) for(var j=i+1;j<4;j++){
+      var a=z4[i], b=z4[j]; if(!a||!b) continue;
+      var k=kk(a,b), typ=null, wx=null;
+      if(LIUHE[k]) typ='合';
+      else if(CHONG[k]) typ='冲';
+      else if(HAI[k]) typ='害';
+      else {
+        for(var x=0;x<XING.length;x++){ var g=XING[x];
+          if(g.indexOf(a)>=0&&g.indexOf(b)>=0){ typ='刑'; break; } }
+      }
+      if(!typ){ for(var sn in SANHE){ var gg=SANHE[sn];
+        if(sn.indexOf(a)>=0&&sn.indexOf(b)>=0){ typ='半合'; wx=gg; break; } } }
+      if(typ){ pairs.push([i,j,typ]); rels.push(CN[i]+'支'+a+' 与 '+CN[j]+'支'+b+(typ==='半合'?' 半合（'+wx+'局）':' '+typ)); }
+    }
+    var Gong={'年':'祖上/少年','月':'父母/青年','日':'自己/婚姻','时':'子女/晚年'};
+    function lineFor(i,j,typ){
+      var l=CN[i]+'柱'+Gong[CN[i]]+'、'+CN[j]+'柱'+Gong[CN[j]]+'——';
+      if(typ==='合') return l+'这两幕相互帮衬，好事容易一起到。';
+      if(typ==='冲') return l+'这两幕此起彼伏，人生节奏在这里换挡，别在冲的年份硬摊大饼。';
+      if(typ==='害') return l+'这两幕暗中别劲，交界年纪（'+(i===0?'少年转青年':i===1?'青年转中年':'中年转晚年')+'前后）多留个心眼。';
+      if(typ==='刑') return l+'这两幕较劲，规矩打架——给自己留缓冲就顺。';
+      return l+'两股同类力量拧在一起，这一段走得比看起来快。';
+    }
+    /* SVG 弧线图 */
+    var W=340, cx=[52,131,210,289], cy=64, rr=22;
+    var CL={'合':'#3E9B5E','冲':'#C0392B','害':'#D68910','刑':'#8E44AD','半合':'#2E86C1'};
+    var arcs='';
+    pairs.forEach(function(pr){
+      var i=pr[0], j=pr[1], typ=pr[2];
+      var x1=cx[i], x2=cx[j];
+      var mx=(x1+x2)/2, dist=Math.abs(j-i);
+      var bow=dist===1?26:dist===2?48:66;
+      var dir=typ==='冲'?-1:1;
+      arcs+='<path d="M '+x1+' '+(cy-rr-4)+' Q '+mx+' '+(cy-bow*dir)+' '+x2+' '+(cy-rr-4)+'" fill="none" stroke="'+CL[typ]+'" stroke-width="1.6"'+(typ==='冲'||typ==='害'?' stroke-dasharray="4 3"':'')+' opacity=".85"/>';
+      arcs+='<circle cx="'+mx+'" cy="'+(cy-bow*dir+(dir<0?12:8))+'" r="8" fill="'+CL[typ]+'"><title>'+typ+'</title></circle>';
+      arcs+='<text x="'+mx+'" y="'+(cy-bow*dir+(dir<0?16:12))+'" text-anchor="middle" font-size="9" fill="#fff">'+typ+'</text>';
+    });
+    var dots='';
+    for(var i=0;i<4;i++){
+      dots+='<circle cx="'+cx[i]+'" cy="'+cy+'" r="'+rr+'" fill="rgba(124,158,99,.14)" stroke="#7C9E63" stroke-width="1.4"/>'
+        +'<text x="'+cx[i]+'" y="'+(cy-4)+'" text-anchor="middle" font-size="9" fill="var(--text-hint)">'+CN[i]+'柱</text>'
+        +'<text x="'+cx[i]+'" y="'+(cy+13)+'" text-anchor="middle" font-size="15" font-weight="600" fill="var(--text)">'+z4[i]+'</text>';
+    }
+    var nyN=NAYIN[gz4[0]]||'';
+    var nyW=nyN?nyN.charAt(nyN.length-1):'';
+    var nyOther='';
+    for(var i=1;i<4;i++){ var nn=NAYIN[gz4[i]]; if(nn) nyOther+='　'+CN[i]+'柱·'+nn; }
+    var h='<div class="card" style="margin-top:8px;">'
+      +'<div class="card-title">🔗 四柱连线 · 地支关系'+(nyN?'（'+nyN+'命）':'')+'</div>'
+      +'<svg viewBox="0 0 '+W+' 110" style="width:100%;display:block;">'+arcs+dots+'</svg>'
+      +(pairs.length
+        ? '<div style="margin-top:6px;">'+pairs.map(function(pr){ return '<div style="margin-top:6px;padding:7px 10px;background:rgba(124,158,99,.07);border-radius:10px;font-size:12px;color:var(--text-sub);line-height:1.75;"><b style="color:'+CL[pr[2]]+';">'+(pr[2]==='半合'?'半合':'地支'+pr[2])+'</b>（'+CN[pr[0]]+z4[pr[0]]+'·'+CN[pr[1]]+z4[pr[1]]+'）：'+lineFor(pr[0],pr[1],pr[2])+'</div>'; }).join('')+'</div>'
+        : '<div style="font-size:12px;color:var(--text-hint);margin-top:4px;">四个地支之间没有合冲刑害——盘面清爽，人生节奏由大运主导，四柱不打架。</div>')
+      +(nyN?'<div style="margin-top:8px;padding:8px 11px;" class="dpgreen"><b style="color:var(--text);">你的年命纳音：'+nyN+'</b>——'+NYMEAN[nyW]+'<br><span style="color:var(--text-hint);font-size:11px;">四柱纳音：'+CN[0]+'·'+nyN+nyOther+'</span></div>':'')
+      +'</div>';
+    return h;
+  }catch(_e){ return ''; }
+}
+window._geoRelHTML = _geoRelHTML;
+
+/* ============ 📊 十神逐神·在你命局里（mod-chart 懒加载版，全自足）============
+   天干+藏干全扫计数，逐十神一段「数量×位置」人话——每盘 4~7 段可看。 */
+function _ssDeepHTML(r){
+  try{
+    if(!r||!r.pillars||r.pillars.length<4) return '';
+    var WX={'甲':0,'乙':0,'丙':1,'丁':1,'戊':2,'己':2,'庚':3,'辛':3,'壬':4,'癸':4};
+    var YY={'甲':1,'乙':0,'丙':1,'丁':0,'戊':1,'己':0,'庚':1,'辛':0,'壬':1,'癸':0};
+    var CG={'子':['癸'],'丑':['己','癸','辛'],'寅':['甲','丙','戊'],'卯':['乙'],'辰':['戊','乙','癸'],'巳':['丙','戊','庚'],'午':['丁','己'],'未':['己','丁','乙'],'申':['庚','壬','戊'],'酉':['辛'],'戌':['戊','辛','丁'],'亥':['壬','甲']};
+    function ss(dg, hg){
+      var a=WX[dg], b=WX[hg], same=YY[dg]===YY[hg];
+      var rel=((b-a+5)%5);
+      if(rel===0) return same?'比肩':'劫财';
+      if(rel===1) return same?'食神':'伤官';
+      if(rel===2) return same?'偏财':'正财';
+      if(rel===3) return same?'七杀':'正官';
+      return same?'偏印':'正印';
+    }
+    var dg=r.pillars[2].gz.charAt(0);
+    var CN=['年','月','日','时'], Gong={'年':'少年','月':'青年','日':'自己/婚姻','时':'晚年'};
+    var cnt={}, where={};
+    function add(ssName, col){ cnt[ssName]=(cnt[ssName]||0)+1; (where[ssName]=where[ssName]||[]).push(CN[col]); }
+    for(var i=0;i<4;i++){
+      var gz=(r.pillars[i]&&r.pillars[i].gz)||''; if(gz.length<2) continue;
+      if(i!==2){ add(ss(dg,gz.charAt(0)), i); }  /* 日干是日主本身不计 */
+      var cs=CG[gz.charAt(1)]||[];
+      for(var c=0;c<cs.length;c++){ add(ss(dg,cs[c]), i); }
+    }
+    var TXT={
+      '正官':'管你的力量——规矩、职务、名声。多：责任感重，也容易自我压制；落在哪幕，哪幕就「被要求」。','偏印':'独门的心思——想得深、有偏才，但也容易想太多。多：直觉强，防内耗。',
+      '七杀':'压力与魄力同体——逼你的东西也是成就你的东西。多：能扛大事，但要防硬撑。','偏财':'活钱与机会——敢给敢赚，来了就走。多：手松但路子活。',
+      '食神':'口福与松弛——生活情趣、才艺产出。多：会享受也能创作，心态偏稳。','伤官':'才气与锋芒——表达欲强、不服管。多：聪明外露，成也在嘴，卡也在嘴。',
+      '比肩':'自立与同伴——自己扛事，朋友同担。多：有主见，但固执也随涨。','劫财':'冲劲与破耗——敢拼敢抢，钱来钱去。多：行动力爆棚，先立规矩再出手。',
+      '正印':'正统的靠山——学识、长辈、名声。多：学习运好，被人照顾，防依赖。','正财':'稳定的财——踏实积累，细水长流。多：财商稳，安全感足。'
+    };
+    var ORDER=['正官','七杀','正印','偏印','比肩','劫财','食神','伤官','正财','偏财'];
+    var items='';
+    ORDER.forEach(function(nm){
+      var n=cnt[nm]||0; if(n<=0) return;
+      var wp=where[nm]||[];
+      items+='<div style="margin-top:6px;padding:7px 10px;background:rgba(124,158,99,.07);border-radius:10px;font-size:12px;color:var(--text-sub);line-height:1.75;"><b style="color:var(--text);">'+nm+'×'+n+'</b>（落在'+wp.map(function(c){ return c+'柱·'+Gong[c]; }).join('、')+'）<br>'+TXT[nm]+'</div>';
+    });
+    var missing=ORDER.filter(function(nm){ return !(cnt[nm]>0); });
+    var h='<div class="card" style="margin-top:8px;">'
+      +'<div class="card-title">📊 十神逐个说 · 你命局里的每个「角色」</div>'
+      +'<div style="font-size:12px;color:var(--text-hint);line-height:1.7;">十神是你命局里的十种角色——天干+地支藏干全算上，出现几个、落在哪幕，性格和际遇就从这里来。</div>'
+      +items
+      +(missing.length?'<div style="margin-top:6px;font-size:11.5px;color:var(--text-hint);">你命局里没有：'+missing.join('、')+'——缺的不是不好，是这类事在你的剧本里戏份少，遇上了靠借力。</div>':'')
+      +'</div>';
+    return h;
+  }catch(_e){ return ''; }
+}
+window._ssDeepHTML = _ssDeepHTML;
 </script>
 <script>
 /* @BUILD:extra */
