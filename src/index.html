@@ -1659,7 +1659,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.183.2</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.184.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2739,7 +2739,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.183.2-20261210'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.184.1-20261210'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -32756,6 +32756,7 @@ function _geoRelHTML(r){
     function kk(a,b){ return [a,b].sort(function(x,y){ return Z.indexOf(x)-Z.indexOf(y); }).join(''); }
     /* 纳音（60 甲子按干支对） */
     var NAYIN={'甲子':'海中金','乙丑':'海中金','丙寅':'炉中火','丁卯':'炉中火','戊辰':'大林木','己巳':'大林木','庚午':'路旁土','辛未':'路旁土','壬申':'剑锋金','癸酉':'剑锋金','甲戌':'山头火','乙亥':'山头火','丙子':'涧下水','丁丑':'涧下水','戊寅':'城头土','己卯':'城头土','庚辰':'白蜡金','辛巳':'白蜡金','壬午':'杨柳木','癸未':'杨柳木','甲申':'泉中水','乙酉':'泉中水','丙戌':'屋上土','丁亥':'屋上土','戊子':'霹雳火','己丑':'霹雳火','庚寅':'松柏木','辛卯':'松柏木','壬辰':'长流水','癸巳':'长流水','甲午':'沙中金','乙未':'沙中金','丙申':'山下火','丁酉':'山下火','戊戌':'平地木','己亥':'平地木','庚子':'壁上土','辛丑':'壁上土','壬寅':'金箔金','癸卯':'金箔金','甲辰':'覆灯火','乙巳':'覆灯火','丙午':'天河水','丁未':'天河水','戊申':'大驿土','己酉':'大驿土','庚戌':'钗钏金','辛亥':'钗钏金','壬子':'桑柘木','癸丑':'桑柘木','甲寅':'大溪水','乙卯':'大溪水','丙辰':'沙中土','丁巳':'沙中土','戊午':'天上火','己未':'天上火','庚申':'石榴木','辛酉':'石榴木','壬戌':'大海水','癸亥':'大海水'};
+    var NY30={'海中金':'金沉海底，深藏不露——大器晚成型，潜力要时间泡出来。','炉中火':'火在炉里，有控制的光和热——温暖有度，越炼越精。','大林木':'成林的木，群势茂盛——根基厚，众人里出挑。','路旁土':'路边的土，养万物但不显眼——踏实过日子，平凡里有用。','剑锋金':'剑刃之金，百炼成锋——锋利果决，磨出来的强。','山头火':'山顶的火，高处显眼——才华外露，谁都看得见。','涧下水':'山涧的水，往低处流得很活——灵活低调，绕得过所有的坎。','城头土':'城墙之土，护着一城人——可靠，被人依靠的那种。','白蜡金':'初炼之金，质地纯净但还软——底子好，火候未到。','杨柳木':'柳条柔韧，随风不折——身段软，弯而不断。','泉中水':'井泉之水，取之不尽——内在源源不断，越用越有。','屋上土':'房顶的土，庇护实在——守住该守的，家里人最清楚。','霹雳火':'雷中之火，一鸣惊人——爆发力强，平时不显关键时刻炸场。','松柏木':'岁寒不凋——抗打击能力强，越冷越挺。','长流水':'流不停的水——耐力型，细水长流成大事。','沙中金':'沙里淘金——真材实料但要被看见，别急着等伯乐。','山下火':'山脚的火，温和照人——光和热刚好，不烫人。','平地木':'平原之木，四通八达——路子宽，哪儿都能扎根。','壁上土':'墙内之土，守内不守外——顾家，管好自己的场子。','金箔金':'贴饰之金，精美但薄——好看是天赋，别太薄。','覆灯火':'灯盏之火，照亮一屋——小而亮，在自己的领域里发光。','天河水':'银河之水，源头高远——格局大，想的事跟别人不一样。','大驿土':'驿站之土，四通八达——人脉枢纽型，哪儿都接得上。','钗钏金':'首饰之金，精工细作——精致型，细节里见真章。','桑柘木':'养蚕之木，滋养别人——付出型，越滋养越茂。','大溪水':'山溪之水，奔流有向——有目标的流动，冲劲足。','沙中土':'沙散聚成土——松散里能聚，杂事堆里出秩序。','天上火':'太阳之火，普照万物——热度顶配，别浪费在只照一处。','石榴木':'果木，花开结果——付出有回报型，种什么收什么。','大海水':'纳百川——包容型，量大管饱，情绪深不见底。'};
     var NYMEAN={'金':'金字招牌——讲义气、有原则，形硬内韧。老一辈问「你什么命」，答这个。','木':'向上生长型——仁厚有韧性，越挫越想活。','水':'流动智慧型——适应力强，环境越活越顺。','火':'热情光亮型——感染力强，藏不住。','土':'厚实承载型——稳重能扛，慢热但持久。'};
     var RELTXT={
       '合':'六合——这两柱走得近，相互成就；管的事也常绑在一起发生。',
@@ -32775,6 +32776,10 @@ function _geoRelHTML(r){
         for(var x=0;x<XING.length;x++){ var g=XING[x];
           if(g.indexOf(a)>=0&&g.indexOf(b)>=0){ typ='刑'; break; } }
       }
+      if(!typ){
+        var ANHE={'丑寅':1,'卯申':1,'午亥':1}; /* 键=Z序排序序（kk()统一） */
+        if(ANHE[k] && !(LIUHE[k]||CHONG[k]||HAI[k])) typ='暗合';
+      }
       if(!typ){ for(var sn in SANHE){ var gg=SANHE[sn];
         if(sn.indexOf(a)>=0&&sn.indexOf(b)>=0){ typ='半合'; wx=gg; break; } } }
       if(typ){ pairs.push([i,j,typ]); rels.push(CN[i]+'支'+a+' 与 '+CN[j]+'支'+b+(typ==='半合'?' 半合（'+wx+'局）':' '+typ)); }
@@ -32786,11 +32791,12 @@ function _geoRelHTML(r){
       if(typ==='冲') return l+'这两幕此起彼伏，人生节奏在这里换挡，别在冲的年份硬摊大饼。';
       if(typ==='害') return l+'这两幕暗中别劲，交界年纪（'+(i===0?'少年转青年':i===1?'青年转中年':'中年转晚年')+'前后）多留个心眼。';
       if(typ==='刑') return l+'这两幕较劲，规矩打架——给自己留缓冲就顺。';
+      if(typ==='暗合') return l+'表面不搭，底下连着——藏干在偷偷相合。那种「说不上来的默契」就是它。';
       return l+'两股同类力量拧在一起，这一段走得比看起来快。';
     }
     /* SVG 弧线图 */
     var W=340, cx=[52,131,210,289], cy=64, rr=22;
-    var CL={'合':'#3E9B5E','冲':'#C0392B','害':'#D68910','刑':'#8E44AD','半合':'#2E86C1'};
+    var CL={'合':'#3E9B5E','冲':'#C0392B','害':'#D68910','刑':'#8E44AD','半合':'#2E86C1','暗合':'#1ABC9C'};
     var arcs='';
     pairs.forEach(function(pr){
       var i=pr[0], j=pr[1], typ=pr[2];
@@ -32818,7 +32824,7 @@ function _geoRelHTML(r){
       +(pairs.length
         ? '<div style="margin-top:6px;">'+pairs.map(function(pr){ return '<div style="margin-top:6px;padding:7px 10px;background:rgba(124,158,99,.07);border-radius:10px;font-size:12px;color:var(--text-sub);line-height:1.75;"><b style="color:'+CL[pr[2]]+';">'+(pr[2]==='半合'?'半合':'地支'+pr[2])+'</b>（'+CN[pr[0]]+z4[pr[0]]+'·'+CN[pr[1]]+z4[pr[1]]+'）：'+lineFor(pr[0],pr[1],pr[2])+'</div>'; }).join('')+'</div>'
         : '<div style="font-size:12px;color:var(--text-hint);margin-top:4px;">四个地支之间没有合冲刑害——盘面清爽，人生节奏由大运主导，四柱不打架。</div>')
-      +(nyN?'<div style="margin-top:8px;padding:8px 11px;" class="dpgreen"><b style="color:var(--text);">你的年命纳音：'+nyN+'</b>——'+NYMEAN[nyW]+'<br><span style="color:var(--text-hint);font-size:11px;">四柱纳音：'+CN[0]+'·'+nyN+nyOther+'</span></div>':'')
+      +(nyN?'<div style="margin-top:8px;padding:8px 11px;" class="dpgreen"><b style="color:var(--text);">你的年命纳音：'+nyN+'</b>——'+(NY30[nyN]||NYMEAN[nyW])+'<br><span style="color:var(--text-hint);font-size:11px;">四柱纳音：'+CN[0]+'·'+nyN+nyOther+'</span></div>':'')
       +'</div>';
     return h;
   }catch(_e){ return ''; }
