@@ -1,6 +1,11 @@
 <<<<<<< HEAD
-const CACHE = 'zhiming_v2_1144b37537cf';
-const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.58c6961b.js', './assets/mod-health.f3a07588.js', './assets/mod-chart.0cb364d2.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.0e3bd378.js', './assets/mod-extra.5483640d.js', './assets/style.31e43c33.css', './og-card.png'];
+<<<<<<< HEAD
+const CACHE = 'zhiming_v2_ba71ae1fe3fb';
+const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.4fe4d561.js', './assets/style.31e43c33.css', './og-card.png'];
+=======
+const CACHE = 'zhiming_v2_3cafd31fc85d';
+const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.685706fc.js', './assets/mod-health.f3a07588.js', './assets/mod-chart.f363e73c.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.0e3bd378.js', './assets/mod-extra.5483640d.js', './assets/style.css', './og-card.png'];
+>>>>>>> 9858759 (v2.186.2 排版体系竖线化（TA深夜吐槽「排版太垃」当日闭环）：卡内条目全去圆角盒——统一 .dp-item 左竖线（2px主题色+留白+行高1.8）+dpgreen/dpwarn重定义为竖线风+每日一柱去渐变底——15处条目盒清零（保留SVG弧线图/引导虚线条2处功能形态）；暗色自动兼容；E2E三页截图确认视觉轻60%)
 =======
 <<<<<<< HEAD
 const CACHE = 'zhiming_v2_459c4a13d903';

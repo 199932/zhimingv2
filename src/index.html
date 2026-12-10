@@ -1672,7 +1672,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.187.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.188.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2752,7 +2752,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.187.0-20261210'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.188.0-20261210'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -23224,7 +23224,7 @@ window._dailyZhuHTML=function(){
     var today=dd.getFullYear()+'-'+(dd.getMonth()+1)+'-'+dd.getDate();
     var n=arch&&arch.n?arch.n:0;
     if(!(arch&&arch.d===today)){ n=n+1; try{ localStorage.setItem('zhiming_dailyzhu_v1', JSON.stringify({d:today, n:n})); }catch(_e3){} }
-    var h='<div style="margin:8px 0;padding:10px 12px;background:linear-gradient(135deg,#FFF9F0,#FDF6EA);border-radius:14px;">'
+    var h='<div style="margin:10px 0;padding:6px 0 6px 12px;border-left:2px solid rgba(124,158,99,.55);">'
       +'<div style="font-size:11px;color:#9A8468;">🗓 每日一柱 · 第'+(n)+'天（'+CN[col]+'·'+MING[col]+'）</div>'
       +'<div style="font-size:12.5px;color:#5A4A2A;line-height:1.8;margin-top:3px;">'+body+'</div>'
       +'</div>';
@@ -31860,7 +31860,7 @@ function renderBody(){
         var line;
         if(DEEP[k]){ line=DEEP[k][hg-1]; }
         else { line=OUT[k]||''; }
-        h+='<div style="margin-top:7px;padding:8px 11px;background:rgba(74,144,226,.07);border-radius:11px;font-size:12px;color:var(--text-sub);line-height:1.75;">'
+        h+='<div style="class="dp-item dp-item-blue"">'
           +'<b style="color:var(--text);">'+k+'（'+sg.name+'）落第'+hg+'宫</b>：'+line+'</div>';
       });
       /* 四轴：整宫制宫头近似（上升黄经顺推），诚实标注 */
@@ -31900,7 +31900,7 @@ function renderBody(){
         var key=[x.a,x.b].sort().join('|');
         var sa=STAR[x.a]||x.a, sb=STAR[x.b]||x.b;
         var pairTxt=PAIR[key]||('「'+sa+'」与「'+sb+'」'+(T[x.t]||x.t)+'.这两股劲在你身上总是一起出现，学会配合就顺了。');
-        h+='<div style="margin-top:7px;padding:8px 11px;background:rgba(74,144,226,.07);border-radius:11px;font-size:12px;color:var(--text-sub);line-height:1.75;">'
+        h+='<div style="class="dp-item dp-item-blue"">'
           +'<b style="color:var(--text);">'+x.a+' '+x.t+' '+x.b+'</b>：'+pairTxt+'</div>';
       });
       if(ch.aspects.length>6) h+='<div style="margin-top:6px;font-size:11.5px;color:var(--text-hint);">还有 '+(ch.aspects.length-6)+' 组次要相位——主看上面这些。</div>';
@@ -32814,7 +32814,7 @@ function _gongweiHTML(r){
       else{ theme=ACT[key][cls(ss(dg,gz.charAt(0)))]; }
       var shenHit=[];
       SHEN_ORDER.forEach(function(nm){ if((ssByCol[COLS[i][1]]||[]).indexOf(nm)>=0&&shenHit.length<2) shenHit.push(nm); });
-      h+='<div style="margin-top:8px;padding:8px 11px;background:rgba(124,158,99,.07);border-radius:12px;font-size:12.5px;color:var(--text-sub);line-height:1.8;">'
+      h+='<div style="class="dp-item" data-s="5"">'
         +'<b style="color:var(--text);">'+MING[i]+'</b>（'+COLS[i][1]+' '+gz+'）<br>'+theme
         +(shenHit.length?'<br><span style="color:var(--text-hint);font-size:11.5px;">✦ '+shenHit.map(function(nm){ return nm+'——'+SHEN_HINT[nm]; }).join('；')+'</span>':'')
         +'</div>';
@@ -32995,7 +32995,7 @@ function _geoRelHTML(r){
       +'<div class="card-title">🔗 四柱连线 · 地支关系'+(nyN?'（'+nyN+'命）':'')+'</div>'
       +'<svg viewBox="0 0 '+W+' 110" style="width:100%;display:block;">'+arcs+dots+'</svg>'
       +(pairs.length
-        ? '<div style="margin-top:6px;">'+pairs.map(function(pr){ return '<div style="margin-top:6px;padding:7px 10px;background:rgba(124,158,99,.07);border-radius:10px;font-size:12px;color:var(--text-sub);line-height:1.75;"><b style="color:'+CL[pr[2]]+';">'+(pr[2]==='半合'?'半合':'地支'+pr[2])+'</b>（'+CN[pr[0]]+z4[pr[0]]+'·'+CN[pr[1]]+z4[pr[1]]+'）：'+lineFor(pr[0],pr[1],pr[2])+'</div>'; }).join('')+'</div>'
+        ? '<div style="margin-top:6px;">'+pairs.map(function(pr){ return '<div style="class="dp-item" data-s="2""><b style="color:'+CL[pr[2]]+';">'+(pr[2]==='半合'?'半合':'地支'+pr[2])+'</b>（'+CN[pr[0]]+z4[pr[0]]+'·'+CN[pr[1]]+z4[pr[1]]+'）：'+lineFor(pr[0],pr[1],pr[2])+'</div>'; }).join('')+'</div>'
         : '<div style="font-size:12px;color:var(--text-hint);margin-top:4px;">四个地支之间没有合冲刑害——盘面清爽，人生节奏由大运主导，四柱不打架。</div>')
       +(nyN?'<div style="margin-top:8px;padding:8px 11px;" class="dpgreen"><b style="color:var(--text);">你的年命纳音：'+nyN+'</b>——'+(NY30[nyN]||NYMEAN[nyW])+'<br><span style="color:var(--text-hint);font-size:11px;">四柱纳音：'+CN[0]+'·'+nyN+nyOther+'</span></div>':'')
       +'</div>';
@@ -33043,7 +33043,7 @@ function _ssDeepHTML(r){
     ORDER.forEach(function(nm){
       var n=cnt[nm]||0; if(n<=0) return;
       var wp=where[nm]||[];
-      items+='<div style="margin-top:6px;padding:7px 10px;background:rgba(124,158,99,.07);border-radius:10px;font-size:12px;color:var(--text-sub);line-height:1.75;"><b style="color:var(--text);">'+nm+'×'+n+'</b>（落在'+wp.map(function(c){ return c+'柱·'+Gong[c]; }).join('、')+'）<br>'+TXT[nm]+'</div>';
+      items+='<div style="class="dp-item" data-s="2""><b style="color:var(--text);">'+nm+'×'+n+'</b>（落在'+wp.map(function(c){ return c+'柱·'+Gong[c]; }).join('、')+'）<br>'+TXT[nm]+'</div>';
     });
     var missing=ORDER.filter(function(nm){ return !(cnt[nm]>0); });
     var h='<div class="card" style="margin-top:8px;">'
