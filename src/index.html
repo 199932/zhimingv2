@@ -1659,7 +1659,7 @@ body{ padding-bottom:160px; }
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.183.1</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.183.2</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2739,7 +2739,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.183.1-20261210'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.183.2-20261210'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -7628,238 +7628,7 @@ window._baziToChart=function(){
   }catch(_e5){}
 };
 /* ---- 🕐 时辰人格·你是几点的人（v2.169.2）：出生时支→十二时辰人格——传统（十二经络当令×时辰意象）×现代节律学互证（出生时段光照→chronotype 作息型，2000 年前后两条路指向同一件事）×行动句（什么时段放什么任务）。文案十二型全量+行动句全部可执行；效果属观察智慧非定论，卡头统一轻提示 ---- */
-/* ============ 🎋 六十日柱·坐下意象：日支藏干×日主十神实算+60日柱经典断语（v2.177.1）============
-   日柱=命局里「自己」最浓缩的一柱；日支=坐下/配偶宫。藏干十神引擎内联自足（坑46：不依赖嵌套局部函数）。
-   结构：底色（主气十神）+加味（中气）+暗牌（余气）+60日柱经典意象一句+配偶宫彩蛋。 */
-/* ============ 🎭 四柱宫位·人生四幕剧：年少年/月青年/日中年/时晚年×十神主题+神煞入宫（v2.179.2）============
-   传统宫位论：年柱=祖上与少年、月柱=父母与青年、日柱=自己与婚姻、时柱=子女与晚年。
-   天干十神判主题（日柱幕用日支主气——干是自己支是伴侣）；r.shensha 按 pillar 分组点缀。十神内联自足（坑46）。 */
-/* ============ ⚖️ 真格局判定：从格（从财/从杀/从儿/从势）与专旺（曲直/炎上/稼穑/从革/润下）（v2.182.0）============
-   判据（实数）：从格=hao>bang×2.8 且印≤6% 且比劫≤8%（无根无依）；专旺=bang>hao×2.8 且本行≥55% 且本行+生我≥85%。
-   从格喜用反转（顺克泄耗忌印比）、专旺喜顺势。争议大——卡内诚实标注「仅格局视角，其他功能仍按普通旺衰算」。 */
-function _gejuHTML(r){
-  try{
-    if(!r||!r.dayGan||!r.wxScore) return '';
-    var SH={"金":"水","水":"木","木":"火","火":"土","土":"金"};   /* 我生：食伤五行 */
-    var KE={"金":"木","木":"土","土":"水","水":"火","火":"金"};   /* 我克：财五行；KE[dwx]=克我：官杀五行 */
-    var dwx=(typeof WUXING_GAN!=='undefined'&&WUXING_GAN[r.dayGan])?WUXING_GAN[r.dayGan]:(({'甲':'木','乙':'木','丙':'火','丁':'火','戊':'土','己':'土','庚':'金','辛':'金','壬':'水','癸':'水'}[r.dayGan]||'木'));
-    var sc=r.wxScore, tot=0;
-    Object.keys(sc).forEach(function(k){ tot+=(sc[k]||0); });
-    if(tot<=0) return '';
-    function shengWu(w){ var m={"木":"水","火":"木","土":"火","金":"土","水":"金"}; return m[w]; } /* 生我：印五行 */
-    var wo=sc[dwx]||0;               /* 比劫 */
-    var yin=sc[shengWu(dwx)]||0;     /* 印 */
-    var shang=sc[SH[dwx]]||0;        /* 食伤=我生 */
-    var cai=sc[KE[dwx]]||0;          /* 财=我克 */
-    var guan=sc[({"木":"金","火":"水","土":"木","金":"火","水":"土"})[dwx]]||0; /* 官杀=克我 */
-    var bang=wo+yin, hao=guan+shang+cai;
-    var ge=null;
-    if(hao>bang*2.8 && (yin/tot)<=0.06 && (wo/tot)<=0.08){
-      var mx=Math.max(guan,shang,cai);
-      if(mx===cai && cai>(guan+shang)*1.2){ ge='从财'; }
-      else if(mx===guan && guan>(shang+cai)*1.2){ ge='从杀'; }
-      else if(mx===shang && shang>(guan+cai)*1.2){ ge='从儿'; }
-      else { ge='从势'; }
-    } else if(bang>hao*2.8 && (wo/tot)>=0.55 && ((wo+yin)/tot)>=0.85){
-      var N={'木':'曲直','火':'炎上','土':'稼穑','金':'从革','水':'润下'};
-      ge='专旺·'+N[dwx];
-    }
-    if(!ge) return ''; /* 不成格→不显示卡（诚实：大多数命局不成特殊格局） */
-    var TXT={
-      '从财':'满盘是财，弱日主顺着财走——「打不过就加入」，反而主富：顺现实利益则顺，硬扛则累。',
-      '从杀':'官杀成势——跟对人、进大平台、借势成事，反而主贵。',
-      '从儿':'满盘食伤泄秀——靠手艺表达创意吃饭，管你的人越多你越废。',
-      '从势':'财官伤混成势——随势借力，哪儿有势往哪儿走。',
-      '专旺':'一行独旺，气势成格——你的底色是<b style="color:var(--text);">'+({'木':'生长创造，仁厚正直','火':'热情表达，照亮别人','土':'厚重承载，经营囤积','金':'刚毅决断，变革肃清','水':'智慧流通，顺势思考'}[dwx]||'')+'</b>。这种命不怕旺就怕抑：顺着自己的势走是正路，硬压反而出问题。'
-    };
-    var isZhuan=ge.indexOf('专旺')===0;
-    var XY=isZhuan?'比劫与印星（顺势更旺）+食伤（泄秀为美）':'财官食伤（顺着大势走）';
-    var JI=isZhuan?'官杀（逆势克我）':'印星比劫（帮扶=逆势硬扛）';
-    var h='<div class="card" style="margin-top:8px;">'
-      +'<div class="card-title">⚖️ 特殊格局 · '+ge+'</div>'
-      +'<div style="font-size:12.5px;color:var(--text-sub);line-height:1.85;">你的命局<b style="color:var(--text);">成「'+ge+'」</b>——'+(TXT[isZhuan?'专旺':ge]||'')+'</div>'
-      +'<div class="dpgreen">'
-      +'<b style="color:var(--text);">格局视角下的喜忌</b>（'+(isZhuan?'顺势而旺':'「打不过就加入」')+'）：<br>✅ 喜：<b style="color:#3E9B5E;">'+XY+'</b><br>⚠️ 忌：<b style="color:#C0392B;">'+JI+'</b></div>'
-      +'<div class="dpwarn">⚠️ 从格/专旺是命理学争议最大的判法，各家阈值不同——此卡仅格局视角，其他功能仍按普通旺衰算。自验：体感「顺势就顺、硬扛就累」则此卡准。</div>'
-      +'</div>';
-    return h;
-  }catch(_e){ return ''; }
-}
-window._gejuHTML = _gejuHTML;
 
-function _gongweiHTML(r){
-  try{
-    if(!r||!r.pillars||r.pillars.length<4) return '';
-    var WX={甲:0,乙:0,丙:1,丁:1,戊:2,己:2,庚:3,辛:3,壬:4,癸:4};
-    var YY={甲:1,乙:0,丙:1,丁:0,戊:1,己:0,庚:1,辛:0,壬:1,癸:0};
-    function ss(dg, hg){
-      var a=WX[dg], b=WX[hg], same=YY[dg]===YY[hg];
-      var rel=((b-a+5)%5);
-      if(rel===0) return same?'比肩':'劫财';
-      if(rel===1) return same?'食神':'伤官';
-      if(rel===2) return same?'偏财':'正财';
-      if(rel===3) return same?'七杀':'正官';
-      return same?'偏印':'正印';
-    }
-    function cls(t){
-      if(t==='正印'||t==='偏印') return '印';
-      if(t==='比肩'||t==='劫财') return '比';
-      if(t==='食神'||t==='伤官') return '食';
-      if(t==='正财'||t==='偏财') return '财';
-      return '官';
-    }
-    var ACT={
-      '年':{
-        '印':'少年有人疼，读书运开得早。',
-        '比':'少年靠自己，早早学会了独立。',
-        '食':'少年有才气，调皮坐不住，点子比作业多。',
-        '财':'少年懂现实，早熟，对钱比同龄人敏感。',
-        '官':'少年有约束，家里规矩重——这些规矩后来成了你的骨头。'
-      },
-      '月':{
-        '印':'青年有靠山，起步比人顺。',
-        '比':'青年靠自己闯，先行一步也先吃苦一步。',
-        '食':'青年有奔头，技能是吃饭家伙，越折腾越活。',
-        '财':'青年立业早，二十来岁就有账本意识。',
-        '官':'青年压力大，责任来得早——扛过去就成熟。'
-      },
-      '日':{
-        '印':'中年有退路，伴侣像港湾，日子求稳。',
-        '比':'中年平起平坐，夫妻像搭档各有一摊。',
-        '食':'中年有情趣，说话直来直去，家里不闷。',
-        '财':'中年财为重，日子绕着钱和家转，踏实。',
-        '官':'中年责任重，立规矩的多半是你。'
-      },
-      '时':{
-        '印':'晚年有福，子女缘是暖的。',
-        '比':'晚年自立，不服老，自己的事自己做主。',
-        '食':'晚年有乐子，兴趣口福，越活越松弛。',
-        '财':'晚年有余粮，攒得住，儿孙不愁钱。',
-        '官':'晚年有规矩，操心型，子女事件件都问。'
-      }
-    };
-    var SHEN_HINT={
-      '桃花':'人缘异性缘活跃',
-      '驿马':'这一幕多走动远行',
-      '文昌':'读书文书运旺',
-      '天乙贵人':'有贵人搭手',
-      '华盖':'独处艺术玄学缘深',
-      '禄神':'根基稳，衣食无忧'
-    };
-    var SHEN_ORDER=['天乙贵人','文昌','桃花','驿马','华盖','禄神'];
-    var COLS=[['年','年柱'],['月','月柱'],['日','日柱'],['时','时柱']];
-    var MING=['第一幕·少年','第二幕·青年','第三幕·中年','第四幕·晚年'];
-    var ssByCol={};
-    try{
-      (r.shensha||[]).forEach(function(x){ if(!ssByCol[x.pillar]) ssByCol[x.pillar]=[]; ssByCol[x.pillar].push(x.name); });
-    }catch(_e){}
-    var h='<div class="card" style="margin-top:8px;">'
-      +'<div class="card-title">🎭 你的四柱宫位 · 人生四幕</div>'
-      +'<div style="font-size:12px;color:var(--text-hint);line-height:1.7;">年柱管祖上与少年，月柱管父母与青年，日柱管自己与婚姻，时柱管子女与晚年——四根柱子，四幕戏。</div>';
-    for(var i=0;i<4;i++){
-      var gz=(r.pillars[i]&&r.pillars[i].gz)||'';
-      if(!gz||gz.length<2) continue;
-      var dg=r.pillars[2].gz.charAt(0);  /* 以日干论各柱十神 */
-      var key=COLS[i][0];
-      var theme;
-      if(key==='日'){ theme=ACT['日'][cls(ss(gz.charAt(0),gz.charAt(1)))]; }
-      else{ theme=ACT[key][cls(ss(dg,gz.charAt(0)))]; }
-      var shenHit=[];
-      SHEN_ORDER.forEach(function(nm){ if((ssByCol[COLS[i][1]]||[]).indexOf(nm)>=0&&shenHit.length<2) shenHit.push(nm); });
-      h+='<div style="margin-top:8px;padding:8px 11px;background:rgba(124,158,99,.07);border-radius:12px;font-size:12.5px;color:var(--text-sub);line-height:1.8;">'
-        +'<b style="color:var(--text);">'+MING[i]+'</b>（'+COLS[i][1]+' '+gz+'）<br>'+theme
-        +(shenHit.length?'<br><span style="color:var(--text-hint);font-size:11.5px;">✦ '+shenHit.map(function(nm){ return nm+'——'+SHEN_HINT[nm]; }).join('；')+'</span>':'')
-        +'</div>';
-    }
-    h+='</div>';
-    return h;
-  }catch(_e){ return ''; }
-}
-window._gongweiHTML = _gongweiHTML;
-
-function _dayPillarHTML(r){
-  try{
-    var gz=(r&&r.pillars&&r.pillars[2]&&r.pillars[2].gz)||'';
-    if(!gz||gz.length<2) return '';
-    var G='甲乙丙丁戊己庚辛壬癸', Z='子丑寅卯辰巳午未申酉戌亥';
-    var gi=G.indexOf(gz.charAt(0)), zi=Z.indexOf(gz.charAt(1));
-    if(gi<0||zi<0) return '';
-    /* 藏干表（内联自足） */
-    var HID=['癸','己癸辛','甲丙戊','乙','戊乙癸','丙庚戊','丁己','己丁乙','庚壬戊','辛','戊辛丁','壬甲'];
-    var WX={甲:0,乙:0,丙:1,丁:1,戊:2,己:2,庚:3,辛:3,壬:4,癸:4};
-    var YY={甲:1,乙:0,丙:1,丁:0,戊:1,己:0,庚:1,辛:0,壬:1,癸:0}; /* 1=阳 */
-    /* 十神：日干 vs 藏干 */
-    function ss(dg, hg){
-      var a=WX[dg], b=WX[hg], same=YY[dg]===YY[hg];
-      var rel=((b-a+5)%5); /* 0同我 1我生 2我克 3克我 4生我 */
-      if(rel===0) return same?'比肩':'劫财';
-      if(rel===1) return same?'食神':'伤官';
-      if(rel===2) return same?'偏财':'正财';
-      if(rel===3) return same?'七杀':'正官';
-      return same?'偏印':'正印';
-    }
-    var hid=HID[zi], dg=gz.charAt(0);
-    var s1=ss(dg,hid.charAt(0)), s2=hid.length>1?ss(dg,hid.charAt(1)):null, s3=hid.length>2?ss(dg,hid.charAt(2)):null;
-    /* 十神在坐下的含义（人话） */
-    var MEAN={
-      '正印':'心里有底像自带靠山，遇事有人兜',
-      '偏印':'心思深想得多，有独门手艺但易内耗',
-      '比肩':'自己扛事，独立要强，朋友缘不缺',
-      '劫财':'敢拼敢抢花钱大方，防朋友分财',
-      '食神':'有口福有才艺，靠兴趣也能吃饭',
-      '伤官':'才气外露嘴快心直，不服管但真有东西',
-      '偏财':'手松财活，机会型财敢给',
-      '正财':'踏实挣钱靠积累，给安全感多',
-      '七杀':'压力大动力也大，扛事的料',
-      '正官':'守规矩有责任感，走正路'
-    };
-    /* 60 日柱经典意象 */
-    var IM={
-      '甲子':'智慧仁慈，文才出众','乙丑':'盘根错节，财上有福','丙寅':'生生不息，气宇轩昂','丁卯':'灯火通明，聪慧文雅',
-      '戊辰':'厚重稳健，根基深厚','己巳':'温和踏实，秀外慧中','庚午':'烈火炼金，刚毅果决','辛未':'珠玉藏泥，外柔内韧',
-      '壬申':'江河奔流，机智灵敏','癸酉':'雨露珠玉，聪明秀气','甲戌':'栋梁立高岗，务实有成','乙亥':'花草逢春，仁厚福泽',
-      '丙子':'烈日映寒潭，外热内冷','丁丑':'星火燎原于寒夜，厚积薄发','戊寅':'高山卧虎，魄力十足','己卯':'田园逢春，柔中带刚',
-      '庚辰':'宝剑藏匣，贵气内敛','辛巳':'珠玉炼于炉，德才兼备','壬午':'江河润泽，财源广进','癸未':'雨露润田，操心劳碌',
-      '甲申':'大树参天经风雨，胆识过人','乙酉':'花果飘香，逆境成材','丙戌':'太阳落西山，慷慨大气','丁亥':'星火照夜海，志向高远',
-      '戊子':'山冈映月，务实聚财','己丑':'田园沃土，勤恳持家','庚寅':'金斧伐木，开拓进取','辛卯':'珠玉映春，灵秀财气',
-      '壬辰':'江河入海，气度不凡','癸巳':'雨露映虹，聪慧财丰','甲午':'栋梁化火炬，才华横溢','乙未':'花园结果，福寿安康',
-      '丙申':'烈日西行，事业有为','丁酉':'灯火照金，贵人得助','戊戌':'厚土连山，固执守信','己亥':'田园江畔，安稳富足',
-      '庚子':'金水相涵，聪明犀利','辛丑':'珠玉藏库，大器晚成','壬寅':'江浇丛林，文思泉涌','癸卯':'雨露滋花，才艺出众',
-      '甲辰':'青龙卧潭，胸怀大志','乙巳':'木火通明，秀气灵动','丙午':'烈日当空，光明磊落','丁未':'星火燎原，温厚有福',
-      '戊申':'山冈生金，智慧生财','己酉':'田园藏金，才艺立身','庚戌':'金剑出土，刚毅坚韧','辛亥':'珠玉沉江，聪明傲气',
-      '壬子':'江河并流，智勇双全','癸丑':'雨露凝霜，坚韧内敛','甲寅':'双木成林，自立自强','乙卯':'藤萝成荫，柔韧有余',
-      '丙辰':'烈日晒田，豁达厚道','丁巳':'炉火纯青，热情执着','戊午':'烈火烧山，厚重热烈','己未':'双田并立，勤恳守成',
-      '庚申':'双金相击，刚锐果断','辛酉':'珠玉满盘，秀气清高','壬戌':'江河绕山，胆略过人','癸亥':'百川归海，智慧深远'
-    };
-    /* 配偶宫：日支主气十神看伴侣特质 */
-    var MATE={
-      '正印':'踏实顾家型，像队友也像港湾',
-      '偏印':'聪明有主见型，需要慢慢读',
-      '比肩':'并肩作战型，像朋友多过像情人',
-      '劫财':'热血仗义型，钱上提前说清',
-      '食神':'松弛有趣型，日子有滋味',
-      '伤官':'才气个性型，从不无聊也不服软',
-      '偏财':'大方开朗型，给彼此留空间',
-      '正财':'稳定可靠型，把日子过扎实',
-      '七杀':'强势能干型，吵架你多半说不过',
-      '正官':'端正靠谱型，认准了就不变'
-    };
-    var zhiName=gz.charAt(1);
-    var h='<div class="card" style="margin-top:8px;">'
-      +'<div class="card-title">🎋 你的日柱 · '+gz+'日</div>'
-      +'<div style="font-size:12px;color:var(--text-hint);line-height:1.7;">日柱是命局里「你自己」最浓缩的一柱——日支「'+zhiName+'」里藏着'+hid.split('').join('、')+'，对你这个'+dg+'日主来说：</div>'
-      +'<div class="dpgreen">'
-      +'<b style="color:var(--text);">底色·'+s1+'</b>：'+MEAN[s1]
-      +(s2&&s2!==s1?'<br><b style="color:var(--text);">加味·'+s2+'</b>：'+MEAN[s2]:'')
-      +(s3&&s3!==s1&&s3!==s2?'<br><b style="color:var(--text);">暗牌·'+s3+'</b>：'+MEAN[s3]:'')
-      +'</div>'
-      +'<div style="margin-top:8px;font-size:12.5px;color:var(--text-sub);line-height:1.8;">📜 古人管'+gz+'日叫「<b style="color:var(--text);">'+(IM[gz]||'藏而不露')+'</b>」——上头的实算就是这句话的白话拆解。</div>'
-      +'<div style="margin-top:6px;font-size:12px;color:var(--text-sub);line-height:1.8;">💍 日支也是配偶宫——你的另一半底色多半是：<b style="color:var(--text);">'+MATE[s1]+'</b></div>'
-      +'</div>';
-    return h;
-  }catch(_e){ return ''; }
-}
-window._dayPillarHTML = _dayPillarHTML;
 
 function _hourPersonaHTML(r){
   try{
@@ -8248,9 +8017,17 @@ function calcBazi(){
       __bzr.insertAdjacentHTML('beforeend', __bhtml);
     }
   }catch(__bz_e){}
-  try{ __bzr.insertAdjacentHTML('beforeend', _dayPillarHTML(r)); }catch(_dp_e){}
-  try{ __bzr.insertAdjacentHTML('beforeend', _gongweiHTML(r)); }catch(_gw_e){}
-  try{ __bzr.insertAdjacentHTML('beforeend', _gejuHTML(r)); }catch(_gj_e){}
+  /* v2.183.2: 三解读卡已迁 mod-chart 懒加载——同步守卫 + 异步补渲染，弱网/未预热也不丢卡 */
+  try{
+    var _cards=[['_dayPillarHTML',r],['_gongweiHTML',r],['_gejuHTML',r]];
+    var _mountCards=function(){
+      var _tar=document.getElementById('bz-result'); if(!_tar) return;
+      _cards.forEach(function(c){ try{ if(typeof window[c[0]]==='function') _tar.insertAdjacentHTML('beforeend', window[c[0]](c[1])); }catch(_e){} });
+    };
+    var _cardsReady = typeof window._dayPillarHTML==='function' && typeof window._gongweiHTML==='function' && typeof window._gejuHTML==='function';
+    if(_cardsReady){ _mountCards(); }
+    else if(window.__ensureMod){ window.__ensureMod('chart').then(_mountCards).catch(function(){}); }
+  }catch(_cards_e){}
   /* 懒加载解读卡：slot 占位+mod-chart 异步填充（主包零成本） */
   try{ __bzr.insertAdjacentHTML('beforeend', '<div id="geoRelSlot"></div><div id="ssDeepSlot"></div>');
     if(window.__ensureMod){ window.__ensureMod('chart').then(function(){
@@ -32723,7 +32500,244 @@ try{ window._chartInit(); }catch(_e){}
     };
     window.__skySecBound=1;
   }
-})();
+
+  /* ==== v2.183.2 三解读卡从主包迁入(体积瘦身)——日柱/四幕/格局，原在 core 占7KB gzip ==== */
+  (function(){
+/* ============ 🎋 六十日柱·坐下意象：日支藏干×日主十神实算+60日柱经典断语（v2.177.1）============
+   日柱=命局里「自己」最浓缩的一柱；日支=坐下/配偶宫。藏干十神引擎内联自足（坑46：不依赖嵌套局部函数）。
+   结构：底色（主气十神）+加味（中气）+暗牌（余气）+60日柱经典意象一句+配偶宫彩蛋。 */
+/* ============ 🎭 四柱宫位·人生四幕剧：年少年/月青年/日中年/时晚年×十神主题+神煞入宫（v2.179.2）============
+   传统宫位论：年柱=祖上与少年、月柱=父母与青年、日柱=自己与婚姻、时柱=子女与晚年。
+   天干十神判主题（日柱幕用日支主气——干是自己支是伴侣）；r.shensha 按 pillar 分组点缀。十神内联自足（坑46）。 */
+/* ============ ⚖️ 真格局判定：从格（从财/从杀/从儿/从势）与专旺（曲直/炎上/稼穑/从革/润下）（v2.182.0）============
+   判据（实数）：从格=hao>bang×2.8 且印≤6% 且比劫≤8%（无根无依）；专旺=bang>hao×2.8 且本行≥55% 且本行+生我≥85%。
+   从格喜用反转（顺克泄耗忌印比）、专旺喜顺势。争议大——卡内诚实标注「仅格局视角，其他功能仍按普通旺衰算」。 */
+function _gejuHTML(r){
+  try{
+    if(!r||!r.dayGan||!r.wxScore) return '';
+    var SH={"金":"水","水":"木","木":"火","火":"土","土":"金"};   /* 我生：食伤五行 */
+    var KE={"金":"木","木":"土","土":"水","水":"火","火":"金"};   /* 我克：财五行；KE[dwx]=克我：官杀五行 */
+    var dwx=(typeof WUXING_GAN!=='undefined'&&WUXING_GAN[r.dayGan])?WUXING_GAN[r.dayGan]:(({'甲':'木','乙':'木','丙':'火','丁':'火','戊':'土','己':'土','庚':'金','辛':'金','壬':'水','癸':'水'}[r.dayGan]||'木'));
+    var sc=r.wxScore, tot=0;
+    Object.keys(sc).forEach(function(k){ tot+=(sc[k]||0); });
+    if(tot<=0) return '';
+    function shengWu(w){ var m={"木":"水","火":"木","土":"火","金":"土","水":"金"}; return m[w]; } /* 生我：印五行 */
+    var wo=sc[dwx]||0;               /* 比劫 */
+    var yin=sc[shengWu(dwx)]||0;     /* 印 */
+    var shang=sc[SH[dwx]]||0;        /* 食伤=我生 */
+    var cai=sc[KE[dwx]]||0;          /* 财=我克 */
+    var guan=sc[({"木":"金","火":"水","土":"木","金":"火","水":"土"})[dwx]]||0; /* 官杀=克我 */
+    var bang=wo+yin, hao=guan+shang+cai;
+    var ge=null;
+    if(hao>bang*2.8 && (yin/tot)<=0.06 && (wo/tot)<=0.08){
+      var mx=Math.max(guan,shang,cai);
+      if(mx===cai && cai>(guan+shang)*1.2){ ge='从财'; }
+      else if(mx===guan && guan>(shang+cai)*1.2){ ge='从杀'; }
+      else if(mx===shang && shang>(guan+cai)*1.2){ ge='从儿'; }
+      else { ge='从势'; }
+    } else if(bang>hao*2.8 && (wo/tot)>=0.55 && ((wo+yin)/tot)>=0.85){
+      var N={'木':'曲直','火':'炎上','土':'稼穑','金':'从革','水':'润下'};
+      ge='专旺·'+N[dwx];
+    }
+    if(!ge) return ''; /* 不成格→不显示卡（诚实：大多数命局不成特殊格局） */
+    var TXT={
+      '从财':'满盘是财，弱日主顺着财走——「打不过就加入」，反而主富：顺现实利益则顺，硬扛则累。',
+      '从杀':'官杀成势——跟对人、进大平台、借势成事，反而主贵。',
+      '从儿':'满盘食伤泄秀——靠手艺表达创意吃饭，管你的人越多你越废。',
+      '从势':'财官伤混成势——随势借力，哪儿有势往哪儿走。',
+      '专旺':'一行独旺，气势成格——你的底色是<b style="color:var(--text);">'+({'木':'生长创造，仁厚正直','火':'热情表达，照亮别人','土':'厚重承载，经营囤积','金':'刚毅决断，变革肃清','水':'智慧流通，顺势思考'}[dwx]||'')+'</b>。这种命不怕旺就怕抑：顺着自己的势走是正路，硬压反而出问题。'
+    };
+    var isZhuan=ge.indexOf('专旺')===0;
+    var XY=isZhuan?'比劫与印星（顺势更旺）+食伤（泄秀为美）':'财官食伤（顺着大势走）';
+    var JI=isZhuan?'官杀（逆势克我）':'印星比劫（帮扶=逆势硬扛）';
+    var h='<div class="card" style="margin-top:8px;">'
+      +'<div class="card-title">⚖️ 特殊格局 · '+ge+'</div>'
+      +'<div style="font-size:12.5px;color:var(--text-sub);line-height:1.85;">你的命局<b style="color:var(--text);">成「'+ge+'」</b>——'+(TXT[isZhuan?'专旺':ge]||'')+'</div>'
+      +'<div class="dpgreen">'
+      +'<b style="color:var(--text);">格局视角下的喜忌</b>（'+(isZhuan?'顺势而旺':'「打不过就加入」')+'）：<br>✅ 喜：<b style="color:#3E9B5E;">'+XY+'</b><br>⚠️ 忌：<b style="color:#C0392B;">'+JI+'</b></div>'
+      +'<div class="dpwarn">⚠️ 从格/专旺是命理学争议最大的判法，各家阈值不同——此卡仅格局视角，其他功能仍按普通旺衰算。自验：体感「顺势就顺、硬扛就累」则此卡准。</div>'
+      +'</div>';
+    return h;
+  }catch(_e){ return ''; }
+}
+window._gejuHTML = _gejuHTML;
+
+function _gongweiHTML(r){
+  try{
+    if(!r||!r.pillars||r.pillars.length<4) return '';
+    var WX={甲:0,乙:0,丙:1,丁:1,戊:2,己:2,庚:3,辛:3,壬:4,癸:4};
+    var YY={甲:1,乙:0,丙:1,丁:0,戊:1,己:0,庚:1,辛:0,壬:1,癸:0};
+    function ss(dg, hg){
+      var a=WX[dg], b=WX[hg], same=YY[dg]===YY[hg];
+      var rel=((b-a+5)%5);
+      if(rel===0) return same?'比肩':'劫财';
+      if(rel===1) return same?'食神':'伤官';
+      if(rel===2) return same?'偏财':'正财';
+      if(rel===3) return same?'七杀':'正官';
+      return same?'偏印':'正印';
+    }
+    function cls(t){
+      if(t==='正印'||t==='偏印') return '印';
+      if(t==='比肩'||t==='劫财') return '比';
+      if(t==='食神'||t==='伤官') return '食';
+      if(t==='正财'||t==='偏财') return '财';
+      return '官';
+    }
+    var ACT={
+      '年':{
+        '印':'少年有人疼，读书运开得早。',
+        '比':'少年靠自己，早早学会了独立。',
+        '食':'少年有才气，调皮坐不住，点子比作业多。',
+        '财':'少年懂现实，早熟，对钱比同龄人敏感。',
+        '官':'少年有约束，家里规矩重——这些规矩后来成了你的骨头。'
+      },
+      '月':{
+        '印':'青年有靠山，起步比人顺。',
+        '比':'青年靠自己闯，先行一步也先吃苦一步。',
+        '食':'青年有奔头，技能是吃饭家伙，越折腾越活。',
+        '财':'青年立业早，二十来岁就有账本意识。',
+        '官':'青年压力大，责任来得早——扛过去就成熟。'
+      },
+      '日':{
+        '印':'中年有退路，伴侣像港湾，日子求稳。',
+        '比':'中年平起平坐，夫妻像搭档各有一摊。',
+        '食':'中年有情趣，说话直来直去，家里不闷。',
+        '财':'中年财为重，日子绕着钱和家转，踏实。',
+        '官':'中年责任重，立规矩的多半是你。'
+      },
+      '时':{
+        '印':'晚年有福，子女缘是暖的。',
+        '比':'晚年自立，不服老，自己的事自己做主。',
+        '食':'晚年有乐子，兴趣口福，越活越松弛。',
+        '财':'晚年有余粮，攒得住，儿孙不愁钱。',
+        '官':'晚年有规矩，操心型，子女事件件都问。'
+      }
+    };
+    var SHEN_HINT={
+      '桃花':'人缘异性缘活跃',
+      '驿马':'这一幕多走动远行',
+      '文昌':'读书文书运旺',
+      '天乙贵人':'有贵人搭手',
+      '华盖':'独处艺术玄学缘深',
+      '禄神':'根基稳，衣食无忧'
+    };
+    var SHEN_ORDER=['天乙贵人','文昌','桃花','驿马','华盖','禄神'];
+    var COLS=[['年','年柱'],['月','月柱'],['日','日柱'],['时','时柱']];
+    var MING=['第一幕·少年','第二幕·青年','第三幕·中年','第四幕·晚年'];
+    var ssByCol={};
+    try{
+      (r.shensha||[]).forEach(function(x){ if(!ssByCol[x.pillar]) ssByCol[x.pillar]=[]; ssByCol[x.pillar].push(x.name); });
+    }catch(_e){}
+    var h='<div class="card" style="margin-top:8px;">'
+      +'<div class="card-title">🎭 你的四柱宫位 · 人生四幕</div>'
+      +'<div style="font-size:12px;color:var(--text-hint);line-height:1.7;">年柱管祖上与少年，月柱管父母与青年，日柱管自己与婚姻，时柱管子女与晚年——四根柱子，四幕戏。</div>';
+    for(var i=0;i<4;i++){
+      var gz=(r.pillars[i]&&r.pillars[i].gz)||'';
+      if(!gz||gz.length<2) continue;
+      var dg=r.pillars[2].gz.charAt(0);  /* 以日干论各柱十神 */
+      var key=COLS[i][0];
+      var theme;
+      if(key==='日'){ theme=ACT['日'][cls(ss(gz.charAt(0),gz.charAt(1)))]; }
+      else{ theme=ACT[key][cls(ss(dg,gz.charAt(0)))]; }
+      var shenHit=[];
+      SHEN_ORDER.forEach(function(nm){ if((ssByCol[COLS[i][1]]||[]).indexOf(nm)>=0&&shenHit.length<2) shenHit.push(nm); });
+      h+='<div style="margin-top:8px;padding:8px 11px;background:rgba(124,158,99,.07);border-radius:12px;font-size:12.5px;color:var(--text-sub);line-height:1.8;">'
+        +'<b style="color:var(--text);">'+MING[i]+'</b>（'+COLS[i][1]+' '+gz+'）<br>'+theme
+        +(shenHit.length?'<br><span style="color:var(--text-hint);font-size:11.5px;">✦ '+shenHit.map(function(nm){ return nm+'——'+SHEN_HINT[nm]; }).join('；')+'</span>':'')
+        +'</div>';
+    }
+    h+='</div>';
+    return h;
+  }catch(_e){ return ''; }
+}
+window._gongweiHTML = _gongweiHTML;
+
+function _dayPillarHTML(r){
+  try{
+    var gz=(r&&r.pillars&&r.pillars[2]&&r.pillars[2].gz)||'';
+    if(!gz||gz.length<2) return '';
+    var G='甲乙丙丁戊己庚辛壬癸', Z='子丑寅卯辰巳午未申酉戌亥';
+    var gi=G.indexOf(gz.charAt(0)), zi=Z.indexOf(gz.charAt(1));
+    if(gi<0||zi<0) return '';
+    /* 藏干表（内联自足） */
+    var HID=['癸','己癸辛','甲丙戊','乙','戊乙癸','丙庚戊','丁己','己丁乙','庚壬戊','辛','戊辛丁','壬甲'];
+    var WX={甲:0,乙:0,丙:1,丁:1,戊:2,己:2,庚:3,辛:3,壬:4,癸:4};
+    var YY={甲:1,乙:0,丙:1,丁:0,戊:1,己:0,庚:1,辛:0,壬:1,癸:0}; /* 1=阳 */
+    /* 十神：日干 vs 藏干 */
+    function ss(dg, hg){
+      var a=WX[dg], b=WX[hg], same=YY[dg]===YY[hg];
+      var rel=((b-a+5)%5); /* 0同我 1我生 2我克 3克我 4生我 */
+      if(rel===0) return same?'比肩':'劫财';
+      if(rel===1) return same?'食神':'伤官';
+      if(rel===2) return same?'偏财':'正财';
+      if(rel===3) return same?'七杀':'正官';
+      return same?'偏印':'正印';
+    }
+    var hid=HID[zi], dg=gz.charAt(0);
+    var s1=ss(dg,hid.charAt(0)), s2=hid.length>1?ss(dg,hid.charAt(1)):null, s3=hid.length>2?ss(dg,hid.charAt(2)):null;
+    /* 十神在坐下的含义（人话） */
+    var MEAN={
+      '正印':'心里有底像自带靠山，遇事有人兜',
+      '偏印':'心思深想得多，有独门手艺但易内耗',
+      '比肩':'自己扛事，独立要强，朋友缘不缺',
+      '劫财':'敢拼敢抢花钱大方，防朋友分财',
+      '食神':'有口福有才艺，靠兴趣也能吃饭',
+      '伤官':'才气外露嘴快心直，不服管但真有东西',
+      '偏财':'手松财活，机会型财敢给',
+      '正财':'踏实挣钱靠积累，给安全感多',
+      '七杀':'压力大动力也大，扛事的料',
+      '正官':'守规矩有责任感，走正路'
+    };
+    /* 60 日柱经典意象 */
+    var IM={
+      '甲子':'智慧仁慈，文才出众','乙丑':'盘根错节，财上有福','丙寅':'生生不息，气宇轩昂','丁卯':'灯火通明，聪慧文雅',
+      '戊辰':'厚重稳健，根基深厚','己巳':'温和踏实，秀外慧中','庚午':'烈火炼金，刚毅果决','辛未':'珠玉藏泥，外柔内韧',
+      '壬申':'江河奔流，机智灵敏','癸酉':'雨露珠玉，聪明秀气','甲戌':'栋梁立高岗，务实有成','乙亥':'花草逢春，仁厚福泽',
+      '丙子':'烈日映寒潭，外热内冷','丁丑':'星火燎原于寒夜，厚积薄发','戊寅':'高山卧虎，魄力十足','己卯':'田园逢春，柔中带刚',
+      '庚辰':'宝剑藏匣，贵气内敛','辛巳':'珠玉炼于炉，德才兼备','壬午':'江河润泽，财源广进','癸未':'雨露润田，操心劳碌',
+      '甲申':'大树参天经风雨，胆识过人','乙酉':'花果飘香，逆境成材','丙戌':'太阳落西山，慷慨大气','丁亥':'星火照夜海，志向高远',
+      '戊子':'山冈映月，务实聚财','己丑':'田园沃土，勤恳持家','庚寅':'金斧伐木，开拓进取','辛卯':'珠玉映春，灵秀财气',
+      '壬辰':'江河入海，气度不凡','癸巳':'雨露映虹，聪慧财丰','甲午':'栋梁化火炬，才华横溢','乙未':'花园结果，福寿安康',
+      '丙申':'烈日西行，事业有为','丁酉':'灯火照金，贵人得助','戊戌':'厚土连山，固执守信','己亥':'田园江畔，安稳富足',
+      '庚子':'金水相涵，聪明犀利','辛丑':'珠玉藏库，大器晚成','壬寅':'江浇丛林，文思泉涌','癸卯':'雨露滋花，才艺出众',
+      '甲辰':'青龙卧潭，胸怀大志','乙巳':'木火通明，秀气灵动','丙午':'烈日当空，光明磊落','丁未':'星火燎原，温厚有福',
+      '戊申':'山冈生金，智慧生财','己酉':'田园藏金，才艺立身','庚戌':'金剑出土，刚毅坚韧','辛亥':'珠玉沉江，聪明傲气',
+      '壬子':'江河并流，智勇双全','癸丑':'雨露凝霜，坚韧内敛','甲寅':'双木成林，自立自强','乙卯':'藤萝成荫，柔韧有余',
+      '丙辰':'烈日晒田，豁达厚道','丁巳':'炉火纯青，热情执着','戊午':'烈火烧山，厚重热烈','己未':'双田并立，勤恳守成',
+      '庚申':'双金相击，刚锐果断','辛酉':'珠玉满盘，秀气清高','壬戌':'江河绕山，胆略过人','癸亥':'百川归海，智慧深远'
+    };
+    /* 配偶宫：日支主气十神看伴侣特质 */
+    var MATE={
+      '正印':'踏实顾家型，像队友也像港湾',
+      '偏印':'聪明有主见型，需要慢慢读',
+      '比肩':'并肩作战型，像朋友多过像情人',
+      '劫财':'热血仗义型，钱上提前说清',
+      '食神':'松弛有趣型，日子有滋味',
+      '伤官':'才气个性型，从不无聊也不服软',
+      '偏财':'大方开朗型，给彼此留空间',
+      '正财':'稳定可靠型，把日子过扎实',
+      '七杀':'强势能干型，吵架你多半说不过',
+      '正官':'端正靠谱型，认准了就不变'
+    };
+    var zhiName=gz.charAt(1);
+    var h='<div class="card" style="margin-top:8px;">'
+      +'<div class="card-title">🎋 你的日柱 · '+gz+'日</div>'
+      +'<div style="font-size:12px;color:var(--text-hint);line-height:1.7;">日柱是命局里「你自己」最浓缩的一柱——日支「'+zhiName+'」里藏着'+hid.split('').join('、')+'，对你这个'+dg+'日主来说：</div>'
+      +'<div class="dpgreen">'
+      +'<b style="color:var(--text);">底色·'+s1+'</b>：'+MEAN[s1]
+      +(s2&&s2!==s1?'<br><b style="color:var(--text);">加味·'+s2+'</b>：'+MEAN[s2]:'')
+      +(s3&&s3!==s1&&s3!==s2?'<br><b style="color:var(--text);">暗牌·'+s3+'</b>：'+MEAN[s3]:'')
+      +'</div>'
+      +'<div style="margin-top:8px;font-size:12.5px;color:var(--text-sub);line-height:1.8;">📜 古人管'+gz+'日叫「<b style="color:var(--text);">'+(IM[gz]||'藏而不露')+'</b>」——上头的实算就是这句话的白话拆解。</div>'
+      +'<div style="margin-top:6px;font-size:12px;color:var(--text-sub);line-height:1.8;">💍 日支也是配偶宫——你的另一半底色多半是：<b style="color:var(--text);">'+MATE[s1]+'</b></div>'
+      +'</div>';
+    return h;
+  }catch(_e){ return ''; }
+}
+window._dayPillarHTML = _dayPillarHTML;
+    window._gejuHTML=_gejuHTML; window._gongweiHTML=_gongweiHTML; window._dayPillarHTML=_dayPillarHTML;
+  })();
+  })();
 /* ============ 🔗 地支关系·四柱连线+纳音是什么命（mod-chart 懒加载版，全自足不依赖 core 块）============
    六合/三合/相冲/相害/相刑 两两扫描四柱地支+SVG 弧线图；年柱纳音=「你是什么命」（长辈问的那种命）。 */
 function _geoRelHTML(r){

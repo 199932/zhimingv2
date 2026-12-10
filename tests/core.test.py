@@ -37,6 +37,7 @@
   T27 好眠与好心情 —— 心情×就寝时间皮尔逊相关/早睡熬夜分组/心情差/双入口/长图函数（v2.181.0）
   T28 去 tofu 方框 —— 睡眠Banner/主张卡按钮/成长引导弹窗无裸emoji，改内联SVG或纯文字（v2.182.1）
   T29 资源加载失败分类 —— RESERR 归 RES_LOAD 低危而非 UNKNOWN，且不再弹红横幅（v2.182.2）
+  T30 三解读卡懒加载 —— 日柱/四幕/格局从主包迁 mod-chart，window守卫+ensureMod异步补渲染，主包gzip<450KB（v2.183.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -925,6 +926,37 @@ try:
         check('T29 RESERR归RES_LOAD低危', all_res, 'codes=%s' % [x.get('code') for x in rl])
         check('T29 建议含刷新且不再弹红横幅', fix_ok and no_banner, 'fixOk=%s noBanner=%s' % (fix_ok,no_banner))
         tf_ctx.close()
+        # ---------- T30: 三解读卡迁 mod-chart 懒加载（v2.183.0） ----------
+        # 背景: 主包 gzip 逼近 452KB 预算(余0.2KB)。日柱/四幕/格局三卡(7KB gzip)从 core 迁 chart 模块。
+        # 断言: 源码级——三函数在 @BUILD:chart 块内、调用点走 window 守卫 + ensureMod 异步补渲染；
+        #       真浏览器——三函数挂 window 且为 function、能产出 HTML、零报错。
+        with open(os.path.join(ROOT,'src','index.html'),encoding='utf-8') as _f30:
+            _s30=_f30.read()
+        _cs=_s30.index('/* @BUILD:chart */'); _ce=_s30.index('</script>',_cs)
+        _chart=_s30[_cs:_ce]
+        _core=_s30[:_cs]
+        src_ok = ('function _gejuHTML' in _chart and 'function _gongweiHTML' in _chart and 'function _dayPillarHTML' in _chart)                  and ('function _gejuHTML' not in _core and 'function _gongweiHTML' not in _core and 'function _dayPillarHTML' not in _core)                  and 'window._dayPillarHTML=_dayPillarHTML' in _chart
+        call_ok = "window.__ensureMod('chart').then(_mountCards)" in _s30 and 'window[c[0]](c[1])' in _s30
+        check('T30 三卡函数在chart块且移出core', src_ok, 'inChart=%s stillInCore=%s' % ('function _gejuHTML' in _chart,'function _gejuHTML' in _core))
+        check('T30 调用点window守卫+ensureMod异步', call_ok, 'ensureMod=%s winCall=%s' % ("window.__ensureMod('chart').then(_mountCards)" in _s30,'window[c[0]](c[1])' in _s30))
+        t30_ctx=b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        t30_pg=t30_ctx.new_page()
+        t30_errs=[]; t30_pg.on('pageerror', lambda e: t30_errs.append(str(e)))
+        t30_pg.goto(f'http://localhost:{PORT}/index.html?v=t30'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        t30_pg.wait_for_timeout(2500)
+        t30=t30_pg.evaluate("""() => {
+          const out={ geju:typeof window._gejuHTML, gongwei:typeof window._gongweiHTML, dayp:typeof window._dayPillarHTML };
+          try{
+            const r={dayGan:'甲',wxScore:{'木':80,'火':5,'土':3,'金':2,'水':10},pillars:[{gz:'丙寅'},{gz:'丁卯'},{gz:'甲子'},{gz:'戊辰'}],shensha:[{pillar:'年柱',name:'天乙贵人'}]};
+            out.html=window._gejuHTML?window._gejuHTML(r):'';
+            out.gejuCard=out.html.indexOf('<div class="card"')>=0;
+          }catch(e){ out.html=''; out.gejuCard=false; }
+          return out;
+        }""")
+        t30_ok = all(t30.get(k)=='function' for k in ('geju','gongwei','dayp')) and t30.get('gejuCard')==True
+        check('T30 三卡挂window且可渲染', t30_ok, 'fns=%s/%s/%s card=%s' % (t30.get('geju'),t30.get('gongwei'),t30.get('dayp'),t30.get('gejuCard')))
+        check('T30 三卡迁移零报错', len(t30_errs)==0, ' || '.join(t30_errs[:2]))
+        t30_ctx.close()
         # ---------- T8: 并发合并后双方功能共存（v2.166.0 实战验证固化） ----------
         # 背景: v2.166.0(我方导航SVG) 与 v2.167.0(对方七十二候盖印册) 并发提交、PR 合并。
         # 断言合并产物两边都在：7 个 SVG 图标 + 成长页盖印册挂载 + 零报错，
