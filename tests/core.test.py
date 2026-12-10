@@ -41,6 +41,8 @@
   T31 深色主题对比度 —— cn/wu/忌标签深底浅字配对，根治黄历卡浅底浅字糊成一片（v2.184.0）
   T32 完整皮肤不被覆盖 —— cn/wu/al 切 today/grow/health 页时不再叠加 theme-today 冲掉主色，浅色主题行为不变（v2.185.1）
   T33 CSS hash 化 —— 样式产物带内容 hash、裸 style.css 清除、SW PRECACHE+isHashed 全覆盖，改样式一次刷新即生效（v2.186.2）
+  T35 纸墨观测手稿设计系统 —— 纸墨令牌/2-3px圆角/去毛玻璃粒子斑马纹/等宽排盘数字/衬线标题/零网络请求/全局reduced-motion（v2.188.0）
+  T36 典籍级视觉精修 —— 今日青墨识别色/朱砂点睛/四色入口卡纸面色签/深色皮肤补--surface根治浅底浅字/衬线大日期（v2.188.0）
   T34 并发新增功能守护 —— 每日一柱(_dailyZhuHTML)三视角渲染 + 西玄深读函数挂载，防 rebase 丢失（v2.187.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
@@ -137,12 +139,61 @@ def _t33():
     return ok, 'css=%s exists=%s bareGone=%s precache=%s isHashedCss=%s' % (
         cssfile, exists, bare_gone, in_precache, hashed_css_rule)
 
+# ---------- T35: 纸墨观测手稿设计系统（v2.188.0：第一批令牌+组件底座） ----------
+def _t35():
+    import re as _re
+    src = (ROOT / 'src' / 'index.html').read_text(encoding='utf-8')
+    # 产物 CSS（hash 名）
+    linkm = _re.search(r'href="assets/(style\.[0-9a-f]{8}\.css)"', (ROOT / 'index.html').read_text(encoding='utf-8'))
+    css = (ROOT / 'assets' / linkm.group(1)).read_text(encoding='utf-8') if linkm else ''
+    # 令牌：纸墨四组齐全（源 + 产物）
+    tokens = ['--paper:#F6F1E7', '--surface:#FBF9F3', '--ink:#1F1B16', '--ink-2:#6B6257',
+              '--ink-3:#736A5C', '--rule:#D8CBB8', '--cinnabar:#B23A2E',
+              '--radius:3px', '--radius-sm:2px', '--mono:', '--serif:']
+    src_tok = all(t in src for t in tokens)
+    css_tok = all(t in css for t in tokens)
+    # 结构收口：去毛玻璃/去粒子/去斑马纹/等宽数字/衬线标题/reduced-motion
+    no_glass = 'backdrop-filter:blur' not in css
+    no_particle = 'starfieldDrift' not in css and 'radial-gradient(2px 2px' not in css
+    no_zebra = 'tr:nth-child(even)' not in css
+    mono_num = 'font-variant-numeric:tabular-nums' in css and 'var(--mono)' in css
+    serif_title = 'font-family:var(--serif)' in css
+    reduced = 'prefers-reduced-motion:reduce' in css
+    # 零网络请求：无 @import/@font-face/url(http)/外链字体
+    no_net = not any(x in css for x in ['@import', '@font-face', 'url(http', 'fonts.googleapis', 'cdn.'])
+    details = dict(srcTok=src_tok, cssTok=css_tok, noGlass=no_glass, noParticle=no_particle,
+                   noZebra=no_zebra, mono=mono_num, serif=serif_title, reduced=reduced, noNet=no_net)
+    ok = all(details.values())
+    return ok, ' '.join('%s=%s' % (k, v) for k, v in details.items())
+
+# ---------- T36: 典籍级视觉精修（v2.188.0 第二层） ----------
+def _t36():
+    import re as _re
+    src = (ROOT / 'src' / 'index.html').read_text(encoding='utf-8')
+    linkm = _re.search(r'href="assets/(style\.[0-9a-f]{8}\.css)"', (ROOT / 'index.html').read_text(encoding='utf-8'))
+    css = (ROOT / 'assets' / linkm.group(1)).read_text(encoding='utf-8') if linkm else ''
+    src_ok = all(s in src for s in ['--paper:#F6F1E7', '--cinnabar:#B23A2E'])
+    today_ink = 'body.theme-today{--pri:#3E5C6B' in src and 'body.theme-today{--pri:#4A6B8A' not in src
+    dark_surface = all(s in src for s in ['body.theme-dark{--surface:', 'body.theme-wu{--surface:',
+                                          'body.theme-cn{--surface:', 'body.theme-al{--surface:'])
+    cinnabar_use = all(s in src for s in ['var(--cinnabar)!important', 'pab-al{border-left-color:var(--cinnabar)'])
+    serif_big = 'font-family:var(--serif)!important' in src
+    css_inked = '--pri:#3E5C6B' in css and '--surface:#3A3530' in css
+    details = dict(srcTok=src_ok, todayInk=today_ink, darkSurface=dark_surface,
+                   cinnabar=cinnabar_use, serifBig=serif_big, cssBuilt=css_inked)
+    ok = all(details.values())
+    return ok, ' '.join('%s=%s' % (k, v) for k, v in details.items())
+
 srv = ensure_server()
 try:
     t9ok, t9detail = _t9()
     check('T9 SW 缓存名随模块变化（纯 mod 更新也能刷新缓存）', t9ok, t9detail)
     t33ok, t33detail = _t33()
     check('T33 CSS hash 化全链路（改样式一次刷新即生效）', t33ok, t33detail)
+    t35ok, t35detail = _t35()
+    check('T35 纸墨手稿设计系统（令牌+去装饰+等宽+零网络+reduced-motion）', t35ok, t35detail)
+    t36ok, t36detail = _t36()
+    check('T36 典籍级视觉精修（青墨识别+朱砂点睛+深色surface+衬线大日期）', t36ok, t36detail)
     t11ok, t11detail = _t11()
     check('T11 语义块锚点完整+按标记定位（增删script块不错位）', t11ok, t11detail)
     with sync_playwright() as p:
@@ -1087,8 +1138,11 @@ try:
         wp=t34.get('withProfile','')
         with_profile_ok = len(wp)>40 and any(k in wp for k in ['这一幕','主调','纳音','今天','留意','底色'])
         # 模板挂载点：静态检查源码里的今日页模板含 _dailyZhuHTML 调用
+        # v2.189.0 对方把输出经 wrapTerms 包裹做术语点译，兼容新旧两种写法
         src34 = (ROOT/'src'/'index.html').read_text(encoding='utf-8')
-        mount_ok = '${(window._dailyZhuHTML?window._dailyZhuHTML():\'\')}' in src34
+        mount_ok = ('${(window._dailyZhuHTML?window._dailyZhuHTML():\'\')}' in src34
+                    or '_dailyZhuHTML?window._dailyZhuHTML()' in src34
+                    or 'wrapTerms(window._dailyZhuHTML())' in src34)
         wen_ok = all(t34.get('wenFns',[]))
         check('T34 每日一柱函数挂载且无档案安全返回空', t34.get('dailyFn') is True and no_profile_ok, 'dailyFn=%s noProfile=%r err=%s' % (t34.get('dailyFn'),t34.get('noProfile'),t34.get('noProfileErr','')))
         check('T34 每日一柱有档案产出三视角HTML', with_profile_ok and mount_ok, 'len=%d mount=%s err=%s' % (len(wp),mount_ok,t34.get('withProfileErr','')))
