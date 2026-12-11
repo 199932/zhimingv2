@@ -48,6 +48,7 @@
   T38 内置自检零故障 —— 页面无「自发现N项问题」横幅、calcMeihuaDirect/baziCalc 冒烟可调用，防静默计算回归（v2.198.0）
   T39 本地命理问答引擎 —— 6类命理问题(fate意图+命盘实数个性化)/原记录类意图不抢占/零网络（v2.199.0）
   T40 本地西玄问答引擎 —— 5类西玄问题(west意图+星盘/灵数/星座/塔罗实数)/原意图不抢占/零网络（v2.200.0）
+  T41 语义意图识别 —— 口语/同义/长句(非按钮说法)命中正确领域且落到对应引擎,防回退到精确查表（v2.201.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -824,6 +825,55 @@ try:
         west_external=[u for u in west_net if 'localhost' not in u]
         check('T40 西玄问答零网络请求', len(west_external)==0, ' || '.join(west_external[:2]))
         west_ctx.close()
+        # ---------- T41: 语义意图识别（v2.201.0）----------
+        # 核心：用户不必背精确关键词/点按钮——口语、同义、长句都要命中正确领域。
+        # 复用西玄 context 的数据（档案+盘+历史），用非按钮说法验证 _zmSense 路由 + 引擎实数作答。
+        sense_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        sense_ctx.add_init_script("window.addEventListener('DOMContentLoaded',()=>{"
+            "localStorage.setItem('zhiming_v2_active_profile','fp');"
+            "localStorage.setItem('zhiming_v2_profiles',JSON.stringify([{id:'fp',name:'测试',gender:'男',"
+            "year:1995,month:3,day:21,hour:14,minute:30,cityName:'北京',cityLng:116.407,note:''}]));"
+            "localStorage.setItem('zhiming_chart_v1',JSON.stringify({y:1995,m:3,d:21,h:14,mi:30,city:0}));"
+            "localStorage.setItem('zhiming_zodiac_idx','0');"
+            "});")
+        sense_pg = sense_ctx.new_page()
+        sense_errs = []
+        sense_pg.on('pageerror', lambda e: sense_errs.append(str(e)))
+        sense_pg.goto(f'http://localhost:{PORT}/index.html?v=sense'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        sense_pg.wait_for_timeout(2200)
+        sense = sense_pg.evaluate("""async () => {
+          if(typeof window._zmSense!=='function') return {err:'no _zmSense'};
+          try{ await window.__ensureMod('chart'); }catch(_){}
+          // [问题, 期望领域] —— 全部是"非按钮"的口语/同义/长句
+          const C=[
+            ['我这个人性格咋样','fate'],
+            ['今年能不能赚到钱啊','fate'],
+            ['工作干得没劲想换跑道','fate'],
+            ['对象和我说分手了','fate'],
+            ['最近老咳嗽身体是不是虚','fate'],
+            ['帮我看下我的太阳月亮','west'],
+            ['灵数命运数字是几','west'],
+            ['咱们认识多长时间了','life'],
+            ['我判断到底准不准嘛','life'],
+            ['今天心情有点低落','life'],
+            ['你都能干些啥','life']
+          ];
+          return C.map(([q,want])=>({q,want,dom:window._zmSense(q),intent:window.zhimingRespond(q).intent}));
+        }""")
+        if not isinstance(sense, list) or not sense:
+            check('T41 语义意图识别', False, str(sense)[:120])
+        else:
+            dom_ok=all(x['dom']==x['want'] for x in sense)
+            # 引擎类专业问题须落到对应引擎意图（命/西玄），生活类落到具体生活意图
+            fate_ok=all(x['intent']=='fate' for x in sense if x['want']=='fate')
+            west_ok=all(x['intent']=='west' for x in sense if x['want']=='west')
+            life_ok=all(x['intent'] in ('companion','judgment','mood','today','hello') for x in sense if x['want']=='life')
+            check('T41 语义意图识别（口语同义长句命中领域）',
+                  dom_ok and fate_ok and west_ok and life_ok and not sense_errs,
+                  'dom=%s fate=%s west=%s life=%s wrong=%s errs=%s' % (
+                    dom_ok, fate_ok, west_ok, life_ok,
+                    [(x['q'],x['dom'],x['intent']) for x in sense if x['dom']!=x['want']], sense_errs[:2]))
+        sense_ctx.close()
         # ---------- T20: 塔罗牌魂（v2.175.0 新功能） ----------
         # 独立 context 注入带牌号(cardId)的塔罗 history，断言本命牌(出现最多)/共鸣牌(命中率最高且>=2次标记)
         # /元素聚合/起点牌(最早记录)/入口/长图函数存在/零报错。

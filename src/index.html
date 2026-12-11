@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.200.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.201.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2898,7 +2898,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.200.0-20261212'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.201.0-20261212'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -11774,14 +11774,28 @@ function _zmTodayDiary(){
  * 返回 null 表示不属于命理问题，交回 zhimingRespond 原有意图处理；无档案同样交回。
  * 所有分支 try-catch 兜底，任何异常都不影响原问答流程。
  */
+/* ============ 语义意图识别层（v2.201.0）：宽松词库 + 打分，取代"一个按钮一个问题"的查表 ============
+ * 用户不必背精确关键词——口语、同义、长句都能被理解。
+ * 领域打分竞争：west/fate/life 各计命中词数，取最高分；平局按声明顺序 west→fate→life。
+ */
+var _ZM_LEX={
+  west:'星盘 本命盘 太阳 月亮 上升 金星 火星 水星 木星 土星 行星 宫位 相位 元素 灵数 生命数字 命数 星座 白羊 金牛 双子 巨蟹 狮子 处女 天秤 天蝎 射手 摩羯 水瓶 双鱼 塔罗 抽牌 抽到 抽的 抽过 牌阵 逆位 正位 牌面 牌意 牌 日签',
+  fate:'八字 命格 命局 日主 五行 我的命 我的盘 我这个人 命盘 生辰 今年 明年 流年 大运 运势 事业 工作 职场 跳槽 升职 创业 前途 发展 感情 婚姻 对象 姻缘 恋爱 另一半 桃花 财运 赚钱 收入 理财 健康 身体 养生 体质',
+  life:'准不准 准吗 判断 直觉 状态 陪伴 认识 多久 多长时间 一起 心情 情绪 睡眠 失眠 疲惫 困 今天 今日 现在 此刻 该做 怎么办 日记 卦 占卜 节气 年字 一字 你好 嗨 你是谁 在吗 能做什么 能干 干啥 帮'
+};
+function _zmSense(q){
+  var best='default',bs=0;
+  for(var d in _ZM_LEX){ var s=0,ws=_ZM_LEX[d].split(' ');
+    for(var i=0;i<ws.length;i++) if(ws[i]&&q.indexOf(ws[i])>=0) s++;
+    if(s>bs){bs=s;best=d;}
+  }
+  return best;
+}
 function _zmFateAnswer(query){
   try{
     const q = String(query||'').trim();
-    // 命理问题判别：必须命中命/盘/八字/今年运势/事业/感情/财/健康等主题词
-    const FATE = /我的命|我的盘|我这个人|我的特点|命格|八字|命局|今年.*(运|怎么样|如何)|流年|事业|工作|跳槽|升职|感情|婚姻|对象|姻缘|财|钱|赚钱|健康|身体|健康运|今年|明年|大运/;
-    // 排除：记录类问题（准不准/陪伴/心情/卦/日记）优先给原引擎
-    const RECORD = /准不准|准吗|判断|陪伴|认识.*久|心情|情绪|睡眠|失眠|累|疲|困|我今天|今天.*(状态|日记)|卦|塔罗|占卜|抽到|算过|记录/;
-    if(!FATE.test(q) || RECORD.test(q)) return null;
+    // 语义路由（v2.201.0）：领域打分判别，口语/同义/长句都能命中，不再依赖精确关键词
+    if(_zmSense(q)!=='fate') return null;
 
     // 取当前档案 → 实时排盘
     const profile = (typeof getActiveProfile==='function') ? getActiveProfile() : null;
@@ -11905,12 +11919,8 @@ function _zmFateAnswer(query){
 function _zmWestAnswer(query){
   try{
     const q=String(query||'').trim();
-    // 西玄判别：必须命中星盘/太阳/月亮/上升/灵数/星座/塔罗等主题词
-    const WEST=/星盘|太阳|月亮|上升|本命|金星|火星|水星|行星|宫位|相位|元素|灵数|生命数字|命数|星座|白羊|金牛|双子|巨蟹|狮子|处女|天秤|天蝎|射手|摩羯|水瓶|双鱼|塔罗|抽牌|牌阵|逆位|正位|牌面|牌意/;
-    // 排除：命理引擎的地盘（命/八字/事业/财/健康/身体/大运）优先给命理；记录/状态类给原引擎
-    const CN=/我的命|我的盘|八字|命局|命格|事业|工作|跳槽|升职|财运|赚钱|收入|健康|身体|养生|大运|流年|日主|五行/;
-    const RECORD=/准不准|准吗|判断|陪伴|认识.*久|心情|情绪|睡眠|我今天|今天.*(状态|日记)|记录/;
-    if(!WEST.test(q) || CN.test(q) || RECORD.test(q)) return null;
+    // 语义路由（v2.201.0）：领域打分判别，交由 _zmSense 统一裁决，取代旧的三重互斥正则
+    if(_zmSense(q)!=='west') return null;
     const pick=(a)=>a[Math.floor(Math.random()*a.length)];
     const R={text:'', tags:[], intent:'west'};
 
@@ -12045,14 +12055,18 @@ function zhimingRespond(query){
   const pick=(arr)=>arr[Math.floor(Math.random()*arr.length)];
   const has=(re)=>re.test(q);
   try{
-    // 西玄问答：用户问星盘/太阳/月亮/上升/灵数/星座/塔罗时，读实时数据作答（v2.200.0）
-    const _west=(typeof _zmWestAnswer==='function')?_zmWestAnswer(q):null;
-    if(_west) return _west;
-    // 命理问答优先：用户问命盘/事业/感情/财/健康/流年时，读实时排盘作答（v2.199.0）
-    const _fate=(typeof _zmFateAnswer==='function')?_zmFateAnswer(q):null;
-    if(_fate) return _fate;
+    // 语义路由（v2.201.0）：先判领域再作答——口语/同义/长句都能被理解，不必背精确关键词
+    const _dom=_zmSense(q);
+    if(_dom==='west'){
+      const _w=(typeof _zmWestAnswer==='function')?_zmWestAnswer(q):null; if(_w)return _w;
+      R.intent='west'; R.text='你想问星盘、星座、塔罗这类——不过我还没读到你的盘。去「西玄」页排一次盘或选个星座，回来我按真实数据给你读，不说空话。'; R.tags=['需先排盘']; return R;
+    }
+    else if(_dom==='fate'){
+      const _f=(typeof _zmFateAnswer==='function')?_zmFateAnswer(q):null; if(_f)return _f;
+      R.intent='fate'; R.text='你想问自己的命——不过我还没读到你的档案。去存一份档案（生日、时辰、出生地），性格、今年、事业、感情、财、身体我都能按你的真实命盘解读。'; R.tags=['需先存档案']; return R;
+    }
     // 意图1：陪伴 / 多久 / 认识多久
-    if(has(/陪伴|多久|认识.*久|一起.*久|几个?月|几天了|陪我/)){
+    if(has(/陪伴|多久|多长时间|多长|认识.*(久|长)|一起.*(久|长)|几个?月|几天了|陪我/)){
       R.intent='companion';
       try{ const a=(typeof analyzeCompanion==='function')?analyzeCompanion():null;
         if(a&&a.ok){ R.text=pick([
@@ -12143,18 +12157,18 @@ function zhimingRespond(query){
       return R;
     }
     // 意图8：你好 / 你是谁
-    if(has(/你好|嗨|hi|hello|你是谁|在吗|能做什么|帮我/)){
+    if(has(/你好|嗨|hi|hello|你是谁|在吗|能做什么|能干|干啥|会什么|帮我/)){
       R.intent='hello';
-      R.text='我是知命里的"回应"——两件事都做得来：\n① 读你记下的数据："我今天怎么样""我判断准不准""我们认识多久了"。\n② 读你的命盘（需先存档案）："我这个人怎么样""今年运势如何""我适合什么事业""我财运如何"——都按你自己的盘实时解读。\n\n点下面的问题，或直接打出来。';
+      R.text='我是知命里的"回应"——两件事都做得来：\n① 读你记下的数据：状态、准头、陪伴了多久。\n② 读你的盘：性格、今年运势、事业、感情、财运、身体（中式八字）、星盘/灵数/星座/塔罗（西式）——先存档案或排过盘，都按你自己的真实数据解读。\n\n想到什么直接打出来就行，不用照着固定说法问。';
       R.tags=['今日','判断','陪伴']; return R;
     }
     // 默认：引导
     R.intent='default';
     R.text=pick([
-      '我能读两样东西：你记下的数据（问我"我今天怎么样"），还有你自己的命盘（问我"我今年运势""我适合什么事业"——先存好档案就能读）。',
-      '你问我状态、判断、陪伴、卦象，或问命盘、事业、感情、财运——我都试着按真实数据作答，不说空话。'
+      '你想到什么就直接说，别管措辞——状态、准头、陪伴多久，或者性格、今年、事业、感情、财、身体，星盘星座塔罗，我都会按你自己的真实数据作答。',
+      '不用照着固定说法问。存过档案就能问命盘，排过盘就能问星盘，都没存也能问我最近的状态和判断。'
     ]);
-    R.tags=['我这个人怎么样','我今年运势','我适合什么事业','我今天怎么样'];
+    R.tags=['性格怎么样','今年运势','星盘','今天怎么样'];
   }catch(_){ R.text='我这边走神了一下，再说一遍？'; R.tags=[]; }
   return R;
 }
@@ -12198,11 +12212,11 @@ function openZhiMingChat(){
     mask.onclick=function(ev){ if(ev.target===this) this.style.display='none'; };
     mask.innerHTML='<div class="modal" style="max-height:86vh;display:flex;flex-direction:column;">'
       +'<div class="modal-head"><h3>💬 知命回应</h3><button class="modal-close" onclick="document.getElementById(\'zmChatModal\').style.display=\'none\'">✕</button></div>'
-      +'<div style="padding:10px 14px 0;font-size:11px;color:var(--text-hint);line-height:1.6;">不联网、不上云——读懂你记下的数据，也读懂你的命盘与星盘（先存档案/排过盘）。所有回答都在本机实时生成。</div>'
+      +'<div style="padding:10px 14px 0;font-size:11px;color:var(--text-hint);line-height:1.6;">不联网、不上云——想到什么直接说，不用照固定说法。状态、准头、命盘、星盘、塔罗都能问，按你自己的真实数据在本机作答。</div>'
       +'<div id="zmChatBody" style="flex:1;overflow-y:auto;padding:14px;min-height:180px;">'
       +'<div style="text-align:center;font-size:12px;color:var(--text-hint);padding:8px;">— 想问什么？点个问题或自己打字 —</div></div>'
       +'<div style="padding:0 14px 8px;display:flex;flex-wrap:wrap;gap:6px;">'
-      +['我的星盘怎么样','我的灵数是多少','我是什么星座','我最近抽的塔罗','我这个人怎么样','我今年运势','我适合什么事业','我今天怎么样','我判断准不准','我们认识多久了'].map(x=>'<button class="btn-secondary small" style="font-size:11px;" onclick="document.getElementById(\'zmChatInput\').value=\''+x+'\';sendZhiMingChat()">'+x+'</button>').join('')
+      +['我这个人性格怎么样','今年运势如何','我的星盘','我最近状态怎么样','我判断准不准','我们认识多久了'].map(x=>'<button class="btn-secondary small" style="font-size:11px;" onclick="document.getElementById(\'zmChatInput\').value=\''+x+'\';sendZhiMingChat()">'+x+'</button>').join('')
       +'</div>'
       +'<div style="padding:8px 14px 14px;display:flex;gap:8px;">'
       +'<input id="zmChatInput" type="text" placeholder="问我一点关于你的事…" style="flex:1;min-width:0;width:100%;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:13px;outline:none;" onkeydown="if(event.key===\'Enter\')sendZhiMingChat()">'
@@ -12377,7 +12391,7 @@ function renderMyPatternsHTML(){
   // v2.174.0 · 知命回应（本地规则引擎对话，零录入零联网）
   html += `<div class="pat-section" id="zhiMingChatSection">
     <div class="pat-section-t">💬 知命回应</div>
-    <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">不联网、不上云——既读懂你记下的数据（"今天怎么样""判断准不准"），也读懂你的命盘与星盘（中式："我这个人怎么样""今年运势"；西式："我的星盘""我的灵数""我是什么星座""最近抽的塔罗"，先存档案/排过盘即可）。答案都在本机实时生成。</div>
+    <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">不联网、不上云——想到什么直接问，不用照固定说法、也不用点按钮。状态、准头、性格、今年运势、事业感情财、星盘灵数星座塔罗，我都按你自己的真实数据在本机解读（命理星盘需先存档案/排过盘）。</div>
     <button class="btn-primary" style="width:100%;" onclick="window.openZhiMingChat&&window.openZhiMingChat()">💬 问问我</button>
   </div>`;
   // v2.175.0 · 塔罗牌魂：从抽过的牌里认出本命牌（纯读取 history 塔罗记录，零新增录入）
