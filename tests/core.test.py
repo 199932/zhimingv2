@@ -47,6 +47,7 @@
   T37 定时器健康守护 —— 每个 setInterval 时钟都有对应 clearInterval 清理路径，防切页累积（v2.198.0）
   T38 内置自检零故障 —— 页面无「自发现N项问题」横幅、calcMeihuaDirect/baziCalc 冒烟可调用，防静默计算回归（v2.198.0）
   T39 本地命理问答引擎 —— 6类命理问题(fate意图+命盘实数个性化)/原记录类意图不抢占/零网络（v2.199.0）
+  T40 本地西玄问答引擎 —— 5类西玄问题(west意图+星盘/灵数/星座/塔罗实数)/原意图不抢占/零网络（v2.200.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -770,6 +771,59 @@ try:
         check('T39 命理问答零网络请求', len(fate_external)==0, ' || '.join(fate_external[:2]))
         check('T19 知命回应零报错', len(zm_errs)==0, ' || '.join(zm_errs[:2]))
         zm_ctx.close()
+        # ---------- T40: 本地西玄问答引擎（v2.200.0）----------
+        # 注入档案+星盘存档+塔罗历史 → ensureMod('chart') → 5类西玄问题应命中west意图且含实数；
+        # 原意图（今天/陪伴/准不准/命理事业）不得被抢占；零网络。
+        west_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        west_ctx.add_init_script("window.addEventListener('DOMContentLoaded',()=>{"
+            "localStorage.setItem('zhiming_v2_active_profile','fp');"
+            "localStorage.setItem('zhiming_v2_profiles',JSON.stringify([{id:'fp',name:'测试',gender:'男',"
+            "year:1995,month:3,day:21,hour:14,minute:30,cityName:'北京',cityLng:116.407,note:''}]));"
+            "localStorage.setItem('zhiming_chart_v1',JSON.stringify({y:1995,m:3,d:21,h:14,mi:30,city:0}));"
+            "localStorage.setItem('zhiming_zodiac_idx','0');"
+            "localStorage.setItem('zhiming_v2_history',JSON.stringify(["
+            "{id:'w1',ts:Date.now(),type:'tarot',input:{question:'感情走向',cards:[{id:0,reversed:false}]},result:{},note:''}]));"
+            "});")
+        west_pg = west_ctx.new_page()
+        west_errs = []
+        west_pg.on('pageerror', lambda e: west_errs.append(str(e)))
+        west_net = []
+        west_pg.on('request', lambda r: west_net.append(r.url) if ('api' in r.url.lower() and 'localhost' not in r.url) else None)
+        west_pg.goto(f'http://localhost:{PORT}/index.html?v=west'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        west_pg.wait_for_timeout(2200)
+        west = west_pg.evaluate("""async () => {
+          if(typeof window.zhimingRespond!=='function'||typeof window._zmWestAnswer!=='function') return {err:'fn missing'};
+          try{ await window.__ensureMod('chart'); }catch(_){}
+          const Q=['我的星盘怎么样','我的太阳月亮上升是什么','我的灵数是多少','我是什么星座今天运势如何','我最近抽的塔罗读一下'];
+          const KEEP=['我今天怎么样','我们认识多久了','我判断准不准','我适合什么事业'];
+          const rs=Q.map(q=>window.zhimingRespond(q));
+          const keep=KEEP.map(q=>window.zhimingRespond(q));
+          return {rs, keep, hasEngine: typeof window._zmWestAnswer==='function',
+                  chartReady: typeof window._chartCalc==='function'};
+        }""")
+        if west.get('err'):
+            check('T40 西玄问答引擎', False, west['err'])
+        else:
+            rs=west['rs']; keep=west['keep']
+            all_west=all(r['intent']=='west' for r in rs)
+            all_nonempty=all(len(r['text'])>30 for r in rs)
+            # 引擎专属措辞：读你的星盘/生命灵数是/座今天/塔罗抽到
+            markers=['读你的星盘','生命灵数是','座今天','塔罗抽到']
+            personalized=all(any(m in r['text'] for m in markers) for r in rs)
+            # 实数：星盘含星座名(白羊等)/度数，灵数含数字，塔罗含牌名(愚者等)
+            has_reals=all(any(k in r['text'] for k in
+                          ['白羊','金牛','双子','巨蟹','狮子','处女','天秤','天蝎','射手','摩羯','水瓶','双鱼',
+                           '°','生命灵数是','分','愚者','魔术师','女祭司','皇后','皇帝']) for r in rs)
+            personalized=personalized and has_reals
+            keep_ok=[r['intent'] for r in keep]==['today','companion','judgment','fate']
+            ok=all_west and all_nonempty and personalized and keep_ok and not west_errs and west.get('chartReady')
+            check('T40 西玄问答引擎（5意图个性化+原意图不抢占）', ok,
+                  'west=%s nonempty=%s personalized=%s reals=%s keep=%s chartReady=%s errs=%s' % (
+                    all_west, all_nonempty, personalized, has_reals,
+                    [r['intent'] for r in keep], west.get('chartReady'), west_errs[:2]))
+        west_external=[u for u in west_net if 'localhost' not in u]
+        check('T40 西玄问答零网络请求', len(west_external)==0, ' || '.join(west_external[:2]))
+        west_ctx.close()
         # ---------- T20: 塔罗牌魂（v2.175.0 新功能） ----------
         # 独立 context 注入带牌号(cardId)的塔罗 history，断言本命牌(出现最多)/共鸣牌(命中率最高且>=2次标记)
         # /元素聚合/起点牌(最早记录)/入口/长图函数存在/零报错。

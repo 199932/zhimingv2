@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.199.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.200.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2898,7 +2898,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.199.0-20261211'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.200.0-20261212'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -11897,12 +11897,157 @@ function _zmFateAnswer(query){
   }catch(_e){ return null; } // 任何异常交回原引擎，绝不破坏问答
 }
 
+/* ============ ✦ 本地西玄问答引擎（v2.200.0）：把星盘/灵数/星座/牌读成人话 ============
+ * 与命理引擎互补：命理看八字（问"我的命/事业/财"），西玄看星盘（问"我的太阳/月亮/上升/灵数/星座/塔罗"）。
+ * 纯本地、零网络：星盘读 _chartCalc 实数（chart 懒加载模块，未就绪返回 null 交回）；灵数/星座/塔罗复用 core 已有函数。
+ * 所有分支 try-catch 兜底，任何异常交回原问答流程。
+ */
+function _zmWestAnswer(query){
+  try{
+    const q=String(query||'').trim();
+    // 西玄判别：必须命中星盘/太阳/月亮/上升/灵数/星座/塔罗等主题词
+    const WEST=/星盘|太阳|月亮|上升|本命|金星|火星|水星|行星|宫位|相位|元素|灵数|生命数字|命数|星座|白羊|金牛|双子|巨蟹|狮子|处女|天秤|天蝎|射手|摩羯|水瓶|双鱼|塔罗|抽牌|牌阵|逆位|正位|牌面|牌意/;
+    // 排除：命理引擎的地盘（命/八字/事业/财/健康/身体/大运）优先给命理；记录/状态类给原引擎
+    const CN=/我的命|我的盘|八字|命局|命格|事业|工作|跳槽|升职|财运|赚钱|收入|健康|身体|养生|大运|流年|日主|五行/;
+    const RECORD=/准不准|准吗|判断|陪伴|认识.*久|心情|情绪|睡眠|我今天|今天.*(状态|日记)|记录/;
+    if(!WEST.test(q) || CN.test(q) || RECORD.test(q)) return null;
+    const pick=(a)=>a[Math.floor(Math.random()*a.length)];
+    const R={text:'', tags:[], intent:'west'};
+
+    // 取生日：星盘存档优先，其次当前档案（供灵数/星座用）
+    let birth=null;
+    try{ const cv=JSON.parse(localStorage.getItem('zhiming_chart_v1')||'null');
+      if(cv&&cv.y) birth={y:cv.y,m:cv.m,d:cv.d,h:cv.h!=null?cv.h:12,mi:cv.mi!=null?cv.mi:0,city:cv.city||0};
+    }catch(_){}
+    if(!birth){ const p=(typeof getActiveProfile==='function')?getActiveProfile():null;
+      if(p&&p.year) birth={y:p.year,m:p.month,d:p.day,h:p.hour!=null?p.hour:12,mi:p.minute!=null?p.minute:30};
+    }
+
+    // —— 意图A：本命星盘 / 太阳月亮上升 / 行星落座 ——
+    if(/星盘|本命|太阳|月亮|上升|金星|火星|水星|行星|宫位|相位|元素/.test(q)){
+      // 星盘计算在懒加载模块；未就绪时交回，由发送入口预热后再播报
+      if(typeof window._chartCalc!=='function') return null;
+      let ch=null;
+      if(birth&&birth.y){
+        const ci=birth.city||0;
+        ch=window._chartCalc(birth.y,birth.m,birth.d,birth.h,birth.mi,ci);
+      }
+      if(!ch||!ch.lons) return null;
+      const signOf=window._chartSignOf, SIGNS=window._chartSIGNS||[];
+      const CORE=window._chartCore||{}, FLA=window._chartSignFlavor||[];
+      const sun=signOf(ch.lons['太阳']), moon=signOf(ch.lons['月亮']), asc=signOf(ch.asc);
+      const sunT=(CORE.太阳&&CORE.太阳.t&&CORE.太阳.t[sun.idx])||'活出自己的方式';
+      const moonT=(CORE.月亮&&CORE.月亮.t&&CORE.月亮.t[moon.idx])||'安放情绪的方式';
+      const ascT=(CORE.上升&&CORE.上升.t&&CORE.上升.t[asc.idx])||'给人的第一印象';
+      const EA=['火','土','风','水'], elCnt={火:0,土:0,风:0,水:0};
+      ['太阳','月亮','水星','金星','火星','木星','土星'].forEach(n=>{
+        const gi=signOf(ch.lons[n]).idx; elCnt[EA[Math.floor(gi/3)]]++;
+      });
+      let dom='火',mx=-1; Object.keys(elCnt).forEach(k=>{ if(elCnt[k]>mx){mx=elCnt[k];dom=k;} });
+      const elTxt={火:'行动力是你的底色——点火就着，给它找正事烧',土:'踏实是你的底色——慢就是你的快，稳住积累就好',风:'信息和想法是你的氧气——多聊多学就是在充电',水:'情绪和直觉是你的雷达——信它，也留点时间核实'}[dom];
+      const retroOn=ch.retro?Object.keys(ch.retro).filter(k=>ch.retro[k]):[];
+      const retro=retroOn.length?('逆行：'+retroOn.join('、')+'——逆行的功课是往内看，不是倒霉。'):'';
+      // 单问某颗星
+      if(/金星/.test(q)&&!/太阳|月亮|上升|星盘|本命/.test(q)){
+        const v=signOf(ch.lons['金星']);
+        R.text='你的金星落在'+v.name+'——金星管的是你怎么喜欢人、喜欢什么。'+(FLA[v.idx]||'')+'\n\n'+pick(['喜欢一个人，先看你们的频率对不对，不是条件够不够。','审美和感情是同一件事——你被什么吸引，就暴露了你是谁。']);
+        R.tags=['金星'+v.name,'感情风格','西玄']; return R;
+      }
+      if(/火星/.test(q)&&!/太阳|月亮|上升|星盘|本命/.test(q)){
+        const v=signOf(ch.lons['火星']);
+        R.text='你的火星落在'+v.name+'——火星管的是你使劲的方式。'+(FLA[v.idx]||'')+'\n\n'+pick(['行动力别憋着，找到值得冲的事，它对谁都公平。','脾气和冲劲是同一种火——引对了地方就是本事。']);
+        R.tags=['火星'+v.name,'行动风格','西玄']; return R;
+      }
+      R.text='读你的星盘——☀太阳'+sun.name+'：'+sunT+'。\n\n'
+        +'🌙月亮'+moon.name+'：'+moonT+'。\n\n'
+        +'⬆上升'+asc.name+'：'+ascT+'。\n\n'
+        +'七大星体里'+dom+'象最重——'+elTxt+'。'
+        +(retro?'\n\n'+retro:'')
+        +'\n\n'+pick(['星盘是地图不是判决——它说倾向，路还是你自己走。','太阳是你想成为谁，月亮是你真实的情绪，上升是别人眼中的你——三个一起看才像你。']);
+      R.tags=['太阳'+sun.name,'月亮'+moon.name,'上升'+asc.name]; return R;
+    }
+
+    // —— 意图B：生命灵数 ——
+    if(/灵数|生命数字|命数/.test(q)){
+      if(!birth||!birth.y||typeof calcLingshuCore!=='function') return null;
+      const lc=calcLingshuCore(birth.y,birth.m,birth.d);
+      if(!lc) return null;
+      const lp=lc.lifePath, kw=(typeof LINGSHU_KW!=='undefined'&&LINGSHU_KW[lp])||{name:'',kw:''};
+      const miss=[1,2,3,4,5,6,7,8,9].filter(n=>!lc.dotCount[n]);
+      R.text='你的生命灵数是 '+lp+'（'+kw.name+'）——'+kw.kw+'。\n\n'
+        +'这是把生日数字一路相加化到个位算出来的，是你的"出厂频率"。'
+        +(miss.length?'\n\n你的九宫缺 '+miss.slice(0,4).join('、')+' 的能量——不是缺陷，是这辈子可以慢慢练出来的功课。':'')
+        +'\n\n'+pick(['数字不决定命，它像地图——知道地形，走路更从容。','灵数是参考，真正写好这个数字的是你每天的选择。']);
+      R.tags=['灵数'+lp,kw.name,'西玄']; return R;
+    }
+
+    // —— 意图C：星座（性格 / 今日运势）——
+    if(/星座|白羊|金牛|双子|巨蟹|狮子|处女|天秤|天蝎|射手|摩羯|水瓶|双鱼/.test(q)){
+      let zi=-1;
+      try{ const idx=+localStorage.getItem('zhiming_zodiac_idx'); if(!isNaN(idx)&&idx>=0&&idx<12) zi=idx; }catch(_){}
+      if(zi<0 && birth && birth.y && typeof ZODIAC_RANGES!=='undefined'){
+        for(let i=0;i<12;i++){ const rg=ZODIAC_RANGES[i];
+          if(birth.m>rg[0]||(birth.m===rg[0]&&birth.d>=rg[1])) zi=i;
+        }
+      }
+      if(zi<0){ R.text='你想看哪个星座？去「西玄→十二星座」选一个，或告诉我生日，我按太阳星座给你读。'; R.tags=['需选星座']; return R; }
+      const z=(typeof ZODIAC_12!=='undefined'&&ZODIAC_12[zi])||{sym:'',name:''};
+      const pers=(typeof TEXT!=='undefined'&&TEXT.zodiac&&TEXT.zodiac.personality&&TEXT.zodiac.personality[zi])||'';
+      const intro=pers?pers.slice(0,52)+'…':'';
+      if(/今天|今日|运势|这周|本周/.test(q) && typeof zodiacSubScores==='function'){
+        const sc=zodiacSubScores(zi,0,new Date());
+        const LB=['综合','爱情','事业','财运','健康'];
+        const parts=LB.map((l,i)=>l+' '+sc[i]+'分');
+        R.text=z.name+'座今天——'+parts.join('，')+'。\n\n'+intro+'\n\n'+pick(['分数是天象的倾向，过得好不好还得看你怎么过今天。','星座是天气，不是命——同样的天，有人下雨有人撑伞。']);
+        R.tags=[z.sym+z.name+'座','今日运势',sc[0]+'分']; return R;
+      }
+      R.text='你是'+z.name+'座'+(birth&&birth.y?'（按生日算的太阳星座）':'')+'。'+intro+'\n\n'+pick(['太阳星座是你的主旋律，但月亮和上升才是完整的人和声。','星座说的是倾向，活成什么样，你自己说了算。']);
+      R.tags=[z.sym+z.name+'座','太阳星座','西玄']; return R;
+    }
+
+    // —— 意图D：塔罗（读最近一次抽牌记录）——
+    if(/塔罗|抽牌|牌阵|逆位|正位|牌面|牌意/.test(q)){
+      let last=null, daily=null;
+      try{ const h=(typeof getHistory==='function')?getHistory():[];
+        last=h.find(x=>x.type==='tarot'&&x.input&&x.input.cards&&x.input.cards.length);
+        daily=h.find(x=>x.type==='tarot_daily'&&x.input&&x.input.cardId!=null);
+      }catch(_){}
+      if(typeof TAROT_DATA!=='undefined'){
+        const T=TAROT_DATA;
+        if(last){
+          const names=last.input.cards.map(c=>{ const t=T[c.id]; return (t?t.name:'牌'+c.id)+(c.reversed?'（逆）':'（正）'); });
+          const c0=last.input.cards[0], t0=T[c0.id];
+          const kw=t0?((c0.reversed?t0.keywords_r:t0.keywords_u)||[]).slice(0,3).join('、'):'';
+          R.text='你最近一次塔罗抽到：'+names.join('、')+'。\n\n'
+            +(last.input.question?('你当时问的是「'+String(last.input.question).slice(0,40)+'」。\n\n'):'')
+            +(t0?('头一张「'+t0.name+'」'+(kw?('，关键词：'+kw):'')+'——从它开始读起。\n\n'):'')
+            +pick(['塔罗是镜子，照的是你当下最在意的那件事——答案常在你自己心里。','别把一张牌当判决，它更像一次和自己对话的邀请。']);
+          R.tags=['最近塔罗',names[0],'西玄']; return R;
+        }
+        if(daily){
+          const t=T[daily.input.cardId];
+          if(t){ const rv=daily.input.reversed, src=(rv?t.keywords_r:t.keywords_u)||[], kw=src.slice(0,3).join('、');
+            R.text='你今天的日签牌是「'+t.name+'」'+(rv?'（逆）':'（正）')+'。'+(kw?('关键词：'+kw+'。\n\n'):'\n\n')
+              +pick(['日签是一天的底色——顺着它的劲走，别拧着来。','一天一张牌，够了——它提醒你今天留意什么。']);
+            R.tags=['今日塔罗',t.name,'西玄']; return R; }
+        }
+      }
+      R.text='你还没抽过塔罗呢。去「西玄→韦特塔罗」选个牌阵、心里想着问题抽一次，回来问我，我帮你读你抽到的牌。';
+      R.tags=['尚无塔罗记录']; return R;
+    }
+    return null;
+  }catch(_e){ return null; } // 任何异常交回原引擎，绝不破坏问答
+}
+
 function zhimingRespond(query){
   const q=String(query||'').trim();
   const R={text:'', tags:[], intent:'default'};
   const pick=(arr)=>arr[Math.floor(Math.random()*arr.length)];
   const has=(re)=>re.test(q);
   try{
+    // 西玄问答：用户问星盘/太阳/月亮/上升/灵数/星座/塔罗时，读实时数据作答（v2.200.0）
+    const _west=(typeof _zmWestAnswer==='function')?_zmWestAnswer(q):null;
+    if(_west) return _west;
     // 命理问答优先：用户问命盘/事业/感情/财/健康/流年时，读实时排盘作答（v2.199.0）
     const _fate=(typeof _zmFateAnswer==='function')?_zmFateAnswer(q):null;
     if(_fate) return _fate;
@@ -12032,11 +12177,16 @@ function _zmAddMsg(role, text, tags){
     body.appendChild(wrap); _zmChatScroll();
   }catch(_){}
 }
-function sendZhiMingChat(){
+async function sendZhiMingChat(){
   try{
     const inp=document.getElementById('zmChatInput'); if(!inp) return;
     const q=String(inp.value||'').trim(); if(!q) return;
     inp.value=''; _zmAddMsg('me',q);
+    // 星盘类问题需要先确保 chart 懒加载模块就绪，否则西玄引擎交回默认答复
+    if(/星盘|本命|太阳|月亮|上升|金星|火星|水星|行星|宫位|相位|元素/.test(q)
+       && typeof window._chartCalc!=='function' && window.__ensureMod){
+      try{ await window.__ensureMod('chart'); }catch(_){}
+    }
     const r=zhimingRespond(q);
     setTimeout(()=>{ _zmAddMsg('zm',r.text,r.tags); }, 260);
   }catch(_){}
@@ -12048,11 +12198,11 @@ function openZhiMingChat(){
     mask.onclick=function(ev){ if(ev.target===this) this.style.display='none'; };
     mask.innerHTML='<div class="modal" style="max-height:86vh;display:flex;flex-direction:column;">'
       +'<div class="modal-head"><h3>💬 知命回应</h3><button class="modal-close" onclick="document.getElementById(\'zmChatModal\').style.display=\'none\'">✕</button></div>'
-      +'<div style="padding:10px 14px 0;font-size:11px;color:var(--text-hint);line-height:1.6;">不联网、不上云——读懂你记下的数据，也读懂你自己的命盘（先存档案）。所有回答都在本机实时生成。</div>'
+      +'<div style="padding:10px 14px 0;font-size:11px;color:var(--text-hint);line-height:1.6;">不联网、不上云——读懂你记下的数据，也读懂你的命盘与星盘（先存档案/排过盘）。所有回答都在本机实时生成。</div>'
       +'<div id="zmChatBody" style="flex:1;overflow-y:auto;padding:14px;min-height:180px;">'
       +'<div style="text-align:center;font-size:12px;color:var(--text-hint);padding:8px;">— 想问什么？点个问题或自己打字 —</div></div>'
       +'<div style="padding:0 14px 8px;display:flex;flex-wrap:wrap;gap:6px;">'
-      +['我这个人怎么样','我今年运势','我适合什么事业','我感情如何','我财运如何','我今天怎么样','我判断准不准','我们认识多久了'].map(x=>'<button class="btn-secondary small" style="font-size:11px;" onclick="document.getElementById(\'zmChatInput\').value=\''+x+'\';sendZhiMingChat()">'+x+'</button>').join('')
+      +['我的星盘怎么样','我的灵数是多少','我是什么星座','我最近抽的塔罗','我这个人怎么样','我今年运势','我适合什么事业','我今天怎么样','我判断准不准','我们认识多久了'].map(x=>'<button class="btn-secondary small" style="font-size:11px;" onclick="document.getElementById(\'zmChatInput\').value=\''+x+'\';sendZhiMingChat()">'+x+'</button>').join('')
       +'</div>'
       +'<div style="padding:8px 14px 14px;display:flex;gap:8px;">'
       +'<input id="zmChatInput" type="text" placeholder="问我一点关于你的事…" style="flex:1;min-width:0;width:100%;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:13px;outline:none;" onkeydown="if(event.key===\'Enter\')sendZhiMingChat()">'
@@ -12227,7 +12377,7 @@ function renderMyPatternsHTML(){
   // v2.174.0 · 知命回应（本地规则引擎对话，零录入零联网）
   html += `<div class="pat-section" id="zhiMingChatSection">
     <div class="pat-section-t">💬 知命回应</div>
-    <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">不联网、不上云——既读懂你记下的数据（"今天怎么样""判断准不准"），也读懂你自己的命盘（"我这个人怎么样""今年运势""适合什么事业"，先存档案即可）。答案都在本机实时生成。</div>
+    <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">不联网、不上云——既读懂你记下的数据（"今天怎么样""判断准不准"），也读懂你的命盘与星盘（中式："我这个人怎么样""今年运势"；西式："我的星盘""我的灵数""我是什么星座""最近抽的塔罗"，先存档案/排过盘即可）。答案都在本机实时生成。</div>
     <button class="btn-primary" style="width:100%;" onclick="window.openZhiMingChat&&window.openZhiMingChat()">💬 问问我</button>
   </div>`;
   // v2.175.0 · 塔罗牌魂：从抽过的牌里认出本命牌（纯读取 history 塔罗记录，零新增录入）
