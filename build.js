@@ -192,11 +192,7 @@ console.log('SW CACHE:', CACHE_NAME, '(all-artifact hash)');
 // v2.194.1 PRECACHE rebuild
 const PRECACHE_STATIC = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './og-card.png'];
 const precacheURLs = PRECACHE_STATIC.concat(['./assets/' + appHashed])
-<<<<<<< HEAD
-  .concat(Object.values(MOD_URLS).map(u => './assets/' + u))
-=======
   .concat(Object.values(MOD_URLS).map(u => './' + u))
->>>>>>> 9879533 (v2.195.0 🔧build.js基建修复日（TA「bug降到0」深度清偿）：①build.js三处沙箱吞字破损修复（193commit带伤：MOD_URLS[name]/for解构缺[）+CSS hash化全链补全（style.<hash>.css生成+index改写+裸版不再生成+CACHE_SEED拼css与T9对齐）+sw.js PRECACHE整行重写（碎片注入废除——5个PRE CACHE叠罗汉+git冲突标记残留根除）；②Git Data API直写通道（blob→tree→commit→ref——本地文件系统被沙箱间歇污染时绕行）；③tests 85/85全绿（T9/T33/T35/T36四条断言清偿）；④CSS hash化=改样式一次刷新即生效（SW缓存精确失效）)
   .concat(['./assets/' + cssHashed]);
 swTxt = swTxt.replace(/const PRECACHE = \[[^\]]*\];/, 'const PRECACHE = [' + precacheURLs.map(u => "'" + u + "'").join(', ') + '];');
 if (!swTxt.includes(cssHashed) || !swTxt.includes(appHashed)) { console.error('sw PRECACHE inject miss'); process.exit(1); }
