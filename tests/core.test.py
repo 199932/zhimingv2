@@ -44,6 +44,8 @@
   T35 纸墨观测手稿设计系统 —— 纸墨令牌/2-3px圆角/去毛玻璃粒子斑马纹/等宽排盘数字/衬线标题/零网络请求/全局reduced-motion（v2.188.0）
   T36 典籍级视觉精修 —— 今日青墨识别色/朱砂点睛/四色入口卡纸面色签/深色皮肤补--surface根治浅底浅字/衬线大日期（v2.188.0）
   T34 并发新增功能守护 —— 每日一柱(_dailyZhuHTML)三视角渲染 + 西玄深读函数挂载，防 rebase 丢失（v2.187.0）
+  T37 定时器健康守护 —— 每个 setInterval 时钟都有对应 clearInterval 清理路径，防切页累积（v2.198.0）
+  T38 内置自检零故障 —— 页面无「自发现N项问题」横幅、calcMeihuaDirect/baziCalc 冒烟可调用，防静默计算回归（v2.198.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -184,6 +186,20 @@ def _t36():
     ok = all(details.values())
     return ok, ' '.join('%s=%s' % (k, v) for k, v in details.items())
 
+def _t37():
+    """源码健康守护：时钟定时器有幂等 clearInterval 清理路径（防切页重复启动累积）。
+    注意：不做「重复函数去重」断言——同名局部函数可合法存在于不同父函数作用域
+    （如 huGua/bianGua 各自的 findNum），静态判据无法可靠区分，误删会引入真 bug。"""
+    import re as _re
+    src = (ROOT / 'src' / 'index.html').read_text(encoding='utf-8')
+    timer_names = _re.findall(r'(?:window\.)?([A-Za-z_$][\w$]*Timer)\s*=\s*setInterval', src)
+    clear_args = _re.findall(r'clearInterval\(\s*(?:window\.)?([A-Za-z_$][\w$]*)\s*\)', src)
+    leaky = []
+    for tn in set(timer_names):
+        if not any(tn in ca or ca in tn for ca in clear_args):
+            leaky.append(tn)
+    ok = len(leaky) == 0
+    return ok, 'timers=%d clean=%s' % (len(set(timer_names)), ok) + (' leaky=%s' % ','.join(leaky[:6]) if leaky else '')
 srv = ensure_server()
 try:
     t9ok, t9detail = _t9()
@@ -194,6 +210,8 @@ try:
     check('T35 纸墨手稿设计系统（令牌+去装饰+等宽+零网络+reduced-motion）', t35ok, t35detail)
     t36ok, t36detail = _t36()
     check('T36 典籍级视觉精修（青墨识别+朱砂点睛+深色surface+衬线大日期）', t36ok, t36detail)
+    t37ok, t37detail = _t37()
+    check('T37 定时器健康（每个 setInterval 都有 clearInterval 清理路径）', t37ok, t37detail)
     t11ok, t11detail = _t11()
     check('T11 语义块锚点完整+按标记定位（增删script块不错位）', t11ok, t11detail)
     with sync_playwright() as p:
@@ -207,6 +225,30 @@ try:
         pg.on('pageerror', lambda e: errs.append('[t=%s] %s || STACK: %s' % (_t.strftime('%H:%M:%S'), str(e)[:100], (getattr(e,'stack','') or '')[:300])))
         pg.goto(f'http://localhost:{PORT}/index.html?v=test' + str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
         pg.wait_for_timeout(2500)
+
+        # ---------- T38: 内置自检零故障 + 关键计算函数可调用 ----------
+        # 背景：曾因误删跨父函数作用域的同名 findNum，导致 calcMeihuaDirect 抛
+        # ReferenceError，页面弹出「自发现1项问题」红横幅，但其余 85 项测试全绿未拦住。
+        # 此守护直接验证自检横幅不报故障、关键计算函数返回有效结果。
+        selfcheck = pg.evaluate("""() => {
+          var out = {banner:false, bannerText:'', errLog:[]};
+          try {
+            var body = document.body.innerText || '';
+            out.banner = body.indexOf('自发现') >= 0 || body.indexOf('MH calc') >= 0;
+            var m = body.match(/自发现[^\\n]{0,60}/); out.bannerText = m ? m[0] : '';
+          } catch(_){}
+          try { out.errLog = (window._errLog||[]).filter(function(x){return /err|fail|undefined|not defined/i.test(String(x));}).slice(0,5); } catch(_){}
+          // 关键计算函数冒烟
+          var probes = {};
+          try { var mh = calcMeihuaDirect({mode:'num',num1:3,num2:7}); probes.mh = !!(mh && mh.huGua && mh.dongYao); } catch(e){ probes.mh = 'ERR:'+e.message; }
+          try { var bz = baziCalc({year:2000,month:1,day:1,hour:12,minute:0,gender:'male',cityLng:116.4,dontSave:true}); probes.bz = !!(bz && bz.pillars && bz.pillars.length===4); } catch(e){ probes.bz = 'ERR:'+e.message; }
+          out.probes = probes;
+          return out;
+        }""")
+        t38ok = (not selfcheck['banner']) and len(selfcheck['errLog']) == 0 and all(v is True for v in selfcheck['probes'].values())
+        check('T38 内置自检零故障 + 关键计算函数冒烟（MH/BZ）', t38ok,
+              'banner=%s(%s) errLog=%s probes=%s' % (selfcheck['banner'], selfcheck['bannerText'], selfcheck['errLog'], selfcheck['probes']))
+
 
         # ---------- T1/T2: 天文内核（mod-chart 就位后） ----------
         pg.evaluate("(async()=>{ await window.__ensureMod('chart'); })()")
