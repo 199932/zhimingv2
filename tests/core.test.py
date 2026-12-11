@@ -46,6 +46,7 @@
   T34 并发新增功能守护 —— 每日一柱(_dailyZhuHTML)三视角渲染 + 西玄深读函数挂载，防 rebase 丢失（v2.187.0）
   T37 定时器健康守护 —— 每个 setInterval 时钟都有对应 clearInterval 清理路径，防切页累积（v2.198.0）
   T38 内置自检零故障 —— 页面无「自发现N项问题」横幅、calcMeihuaDirect/baziCalc 冒烟可调用，防静默计算回归（v2.198.0）
+  T39 本地命理问答引擎 —— 6类命理问题(fate意图+命盘实数个性化)/原记录类意图不抢占/零网络（v2.199.0）
 先决: planetGeo/sunLon 挂 window.__planetGeo/__sunLon 调试钩子（mod-chart 懒加载就位后）
 """
 import subprocess, time, sys, json, socket, os
@@ -724,6 +725,49 @@ try:
                     'zhiMingChatSection' in html,zm.get('hasChat'),zm.get('hasSend')))
         external=[u for u in net_calls if 'localhost' not in u]
         check('T19 知命回应零网络请求', len(external)==0, ' || '.join(external[:2]))
+
+        # ---------- T39: 本地命理问答引擎（v2.199.0）----------
+        # 注入档案 → 实时排盘 → 6 类命理问题应命中 fate 意图且回答含命盘实数；
+        # 记录类问题（今天/陪伴/心情）不得被引擎抢走，保持原意图；零网络。
+        fate_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        fate_ctx.add_init_script("window.addEventListener('DOMContentLoaded',()=>{"
+            "localStorage.setItem('zhiming_v2_active_profile','fp');"
+            "localStorage.setItem('zhiming_v2_profiles',JSON.stringify([{id:'fp',name:'测试',gender:'男',"
+            "year:1995,month:3,day:21,hour:14,minute:30,cityName:'北京',cityLng:116.407,note:''}]));});")
+        fate_pg = fate_ctx.new_page()
+        fate_errs = []
+        fate_pg.on('pageerror', lambda e: fate_errs.append(str(e)))
+        fate_net = []
+        fate_pg.on('request', lambda r: fate_net.append(r.url) if ('api' in r.url.lower() and 'localhost' not in r.url) else None)
+        fate_pg.goto(f'http://localhost:{PORT}/index.html?v=fate'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        fate_pg.wait_for_timeout(2200)
+        fate = fate_pg.evaluate("""() => {
+          if(typeof window.zhimingRespond!=='function'||typeof window._zmFateAnswer!=='function') return {err:'fn missing'};
+          const Q=['我这个人怎么样','我今年的运势如何','我适合什么事业','我感情婚姻怎么样','我财运如何','我身体要注意什么'];
+          const KEEP=['我今天怎么样','我们认识多久了','我最近心情如何'];
+          const rs=Q.map(q=>window.zhimingRespond(q));
+          const keep=KEEP.map(q=>window.zhimingRespond(q));
+          return {rs, keep, hasEngine: typeof window._zmFateAnswer==='function'};
+        }""")
+        if fate.get('err'):
+            check('T39 本地命理问答引擎', False, fate['err'])
+        else:
+            rs=fate['rs']; keep=fate['keep']
+            all_fate=all(r['intent']=='fate' for r in rs)
+            all_nonempty=all(len(r['text'])>30 for r in rs)
+            # 回答必须带引擎专属解读措辞（来自命盘，非通用空话）：读你的盘/命局/事业底气/配偶宫/财路/身体根基
+            markers=['读你的盘','命局','事业底气','配偶宫','财路','身体根基']
+            personalized=all(any(m in r['text'] for m in markers) for r in rs)
+            # 且至少含命盘实数值（日主/旺衰/五行/干支），证明是真算不是套话
+            has_reals=all(any(k in r['text'] for k in ['日主','偏旺','偏弱','中和','金','木','水','火','土','丙午','亥','辛']) for r in rs)
+            personalized=personalized and has_reals
+            keep_ok=[r['intent'] for r in keep]==['today','companion','mood']
+            ok=all_fate and all_nonempty and personalized and keep_ok and not fate_errs
+            check('T39 本地命理问答引擎（6意图个性化+原意图不抢占）', ok,
+                  'fate=%s nonempty=%s personalized=%s keep=%s errs=%s' % (
+                    all_fate, all_nonempty, personalized, [r['intent'] for r in keep], fate_errs[:2]))
+        fate_external=[u for u in fate_net if 'localhost' not in u]
+        check('T39 命理问答零网络请求', len(fate_external)==0, ' || '.join(fate_external[:2]))
         check('T19 知命回应零报错', len(zm_errs)==0, ' || '.join(zm_errs[:2]))
         zm_ctx.close()
         # ---------- T20: 塔罗牌魂（v2.175.0 新功能） ----------

@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.198.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.199.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2898,7 +2898,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.198.0-20261211'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.199.0-20261211'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -11769,12 +11769,143 @@ function _zmTodayDiary(){
     return d.filter(e=>e&&e.date===key).slice(-1)[0] || d.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0] || null;
   }catch(_){ return null; }
 }
+/* ============ 🧭 本地命理问答引擎（v2.199.0）：把命盘读成人话，你问哪块答哪块 ============
+ * 不联网、不套模板空话——实时读当前档案 → baziCalc 精排 → 用命局实数生成「解读 + 能做的事」。
+ * 返回 null 表示不属于命理问题，交回 zhimingRespond 原有意图处理；无档案同样交回。
+ * 所有分支 try-catch 兜底，任何异常都不影响原问答流程。
+ */
+function _zmFateAnswer(query){
+  try{
+    const q = String(query||'').trim();
+    // 命理问题判别：必须命中命/盘/八字/今年运势/事业/感情/财/健康等主题词
+    const FATE = /我的命|我的盘|我这个人|我的特点|命格|八字|命局|今年.*(运|怎么样|如何)|流年|事业|工作|跳槽|升职|感情|婚姻|对象|姻缘|财|钱|赚钱|健康|身体|健康运|今年|明年|大运/;
+    // 排除：记录类问题（准不准/陪伴/心情/卦/日记）优先给原引擎
+    const RECORD = /准不准|准吗|判断|陪伴|认识.*久|心情|情绪|睡眠|失眠|累|疲|困|我今天|今天.*(状态|日记)|卦|塔罗|占卜|抽到|算过|记录/;
+    if(!FATE.test(q) || RECORD.test(q)) return null;
+
+    // 取当前档案 → 实时排盘
+    const profile = (typeof getActiveProfile==='function') ? getActiveProfile() : null;
+    if(!profile || !profile.year) return null;
+    if(typeof baziCalc!=='function') return null;
+    const r = baziCalc({year:profile.year, month:profile.month, day:profile.day,
+                        hour:profile.hour, minute:(profile.minute!=null?profile.minute:30),
+                        gender:profile.gender||'male', cityLng:(profile.cityLng!=null?profile.cityLng:116.407)});
+    if(!r || !r.dayGan || !r.wxScore) return null;
+
+    // —— 命局实数 ——
+    const GM={'甲':'木','乙':'木','丙':'火','丁':'火','戊':'土','己':'土','庚':'金','辛':'金','壬':'水','癸':'水'};
+    const SH={"木":"火","火":"土","土":"金","金":"水","水":"木"};
+    const KE={"木":"土","土":"水","水":"火","火":"金","金":"木"};
+    const shengWo={"木":"水","火":"木","土":"火","金":"土","水":"金"};
+    const dwx = GM[r.dayGan]||'木';
+    const sc = r.wxScore||{}, tot = Object.keys(sc).reduce((a,k)=>a+(sc[k]||0),0)||1;
+    const ws = r.wangshuai||'中和';
+    const xy = r.xiYong||[];
+    const cnt = r.shiShenCount||{};
+    const topSS = r.topTenGod || Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0] || '比劫';
+    const geju = (r.geju && (r.geju.name||r.geju.label)) || '';
+
+    const DAYGAN={'甲':'像直着长的树——有主见、认方向、吃软不吃硬','乙':'像藤蔓——看着柔，其实最会借力生长','丙':'像太阳——热度天生要给出去，藏不住','丁':'像灯烛——安静但持续地暖，专注时最稳','戊':'像山——稳、慢、扛得住，答应的就是压舱石','己':'像田土——能生养万物、会照料，也容易把情绪埋起来','庚':'像刀斧——果决硬朗，认理不认情，磨过就是利器','辛':'像珠玉——外柔内韧、讲体面，被低估时悄悄较劲','壬':'像江河——心思活、流向多，越开阔越有劲','癸':'像雨露——细腻敏感、渗透力强，润物无声'};
+    const SS_TONE={'比劫':'自己扛、自己拿主意——独立是底色，固执也是','食伤':'表达、手艺、享受生活——才华和口福都在','财':'现实、钱、掌控资源——务实是天赋，别让它变焦虑','官杀':'规矩、责任、自我要求——扛事的料，别把自己管太死','印':'被照顾、学习、吸收——安全感是燃料，学东西快，也容易想太多'};
+    const shiTone = SS_TONE[topSS] || '你的命局自有主线';
+    const chongDesc = ws==='偏旺' ? '能量足，适合往外泄——做事、表达、竞争，憋着反而难受'
+                    : ws==='偏弱' ? '适合借力——贵人、学习、抱团，硬扛不是最优解'
+                    : '进可攻退可守，节奏自己说了算';
+    const wxNarr = xy.length ? ('充电五行是'+xy.join('、')) : '五行相对均衡';
+    const pick = (a)=>a[Math.floor(Math.random()*a.length)];
+    const R = {text:'', tags:[], intent:'fate'};
+
+    // 今年流年（取 r.liunian 当前年）
+    let ln = null;
+    try{ const nowY=new Date().getFullYear();
+      ln = (r.liunian||[]).find(l=>String(l.year)===String(nowY)) || (r.liunian&&r.liunian[0]);
+    }catch(_){}
+
+    // 意图A：我是谁 / 我的命 / 命格 / 八字 / 特点
+    if(/我的命|我的盘|我这个人|我的特点|命格|八字|命局|你.*我/.test(q) && !/感情|婚姻|事业|工作|财|钱|健康|今年|流年|明年|大运/.test(q)){
+      R.text='读你的盘——'+r.dayGan+'日主（'+dwx+'）：'+(DAYGAN[r.dayGan]||'')+'。\n\n'
+        +'命局里「'+topSS+'」最突出：'+shiTone+'。整体'+ws+'，'+chongDesc+'。'
+        +(geju?('格局上是「'+geju+'」——顺势而为比硬来顺。'):'')
+        +'\n\n'+wxNarr+'——贴近它们，状态更容易回来。';
+      R.tags=[r.dayGan+'日主', ws, topSS]; return R;
+    }
+    // 意图B：今年 / 流年 / 明年 / 运势
+    if(/今年|流年|明年|运势|大运/.test(q)){
+      if(ln){
+        const ls = ln.ganShi||'';
+        const theme = ({'正财':'进财年——值钱的人和事在靠近','偏财':'偏财年——机会和人情往来变多，别贪多','正官':'规矩与责任年——被看见、也被要求','七杀':'压力年——逼着你成长，扛住就上台阶','食神':'松弛有才气年——产出和口福都旺','伤官':'才华外露年——表达锋利，注意别呛人','正印':'学习贵人年——有人罩着你，适合充电','偏印':'偏门灵感年——学冷门的有收获','比肩':'同辈竞争年——同频的人聚过来','劫财':'破财防争夺年——合作要分明'})[ls] || (ln.gz+'年——顺势走，稳中求进');
+        R.text='你今年（'+ln.year+' '+ln.gz+'）走的是「'+(ls||ln.gz)+'」：'+theme+'。\n\n'
+          +'你的命局本身'+ws+'，'+chongDesc+'。'+(ls==='正财'||ls==='偏财'?'今年把钱的事往明处放，别怕谈价。':ls==='正官'||ls==='七杀'?'今年扛事会累但长本事，别躲。':ls==='正印'||ls==='偏印'?'今年多学多问，贵人藏在书本和人脉里。':'跟着自己的旺月走，节奏对了就顺。')
+          +'\n\n'+pick(['流年是天气，命局是底子——天气不好，底子厚的照样过得稳。','别把一年看得太重，它只是长坡上的一节。']);
+        R.tags=[ln.gz, ls||ln.wx||'流年', ws]; return R;
+      }
+    }
+    // 意图C：事业 / 工作 / 跳槽 / 升职
+    if(/事业|工作|跳槽|升职|职场|创业/.test(q)){
+      const guan=(cnt['官杀']||0), yin=(cnt['印']||0), shi=(cnt['食伤']||0), cai=(cnt['财']||0);
+      const type = guan>=yin&&guan>=shi ? '规矩责任型——你适合有清晰规则、能扛事的岗位，越被信任越出活'
+                 : shi>=guan&&shi>=yin ? '才气产出型——靠手艺、表达、创意吃饭最顺，别被死规矩捆住'
+                 : yin>=guan ? '学习积累型——专业深度是你的护城河，越沉淀越值钱'
+                 : '务实经营型——资源和结果导向，把事做成是你的强项';
+      const advice = ws==='偏弱' ? '你偏弱，别单打独斗——找个平台或贵人借力，比自己硬扛顺得多。'
+                   : ws==='偏旺' ? '你偏旺，适合往外闯——竞争、输出、独当一面，憋在原地反而闷。'
+                   : '你中和，进退都行——关键看机会和时机，别为动而动。';
+      const jobTag = guan>=yin&&guan>=shi?'责任型':shi>=guan&&shi>=yin?'才气型':yin>=guan?'学习型':'务实型';
+      R.text='看你的事业底气：'+type+'。\n\n'+advice
+        +(geju?('你的「'+geju+'」格局，顺着大势走比逆着来省力。'):'')
+        +'\n\n'+pick(['跳槽前先想清楚：你是逃开什么，还是奔向什么？奔向的才值得动。','把一件事做到别人替不了，比频繁换赛道更稳。']);
+      R.tags=['事业', jobTag, ws]; return R;
+    }
+    // 意图D：感情 / 婚姻 / 对象 / 姻缘
+    if(/感情|婚姻|对象|姻缘|恋爱|另一半|桃花/.test(q)){
+      const dzhi=(r.pillars&&r.pillars[2]&&r.pillars[2].gz&&r.pillars[2].gz.charAt(1))||'';
+      const cai=(cnt['财']||0), guan=(cnt['官杀']||0);
+      const mode = /子|午|卯|酉/.test(dzhi) ? '你的配偶宫带桃花——另一半多半有魅力、重感觉，感情里要有新鲜感'
+                 : /辰|戌|丑|未/.test(dzhi) ? '你的配偶宫是土——另一半踏实顾家，日子越过越厚'
+                 : '你的配偶宫坐'+dzhi+'——感情讲究真诚与默契，慢热但长久';
+      const role = cai>guan ? '你更务实，容易被能一起把日子过实的人吸引。' : '你更看重对方的责任感和担当。';
+      R.text='看你的感情盘：'+mode+'。'+role+'\n\n'
+        +'提醒一句：命盘说的是你容易吸引谁、容易怎么相处，不是谁一定会来。'
+        +pick(['感情最好的命，也要靠两个人用心经营——盘是底色，人是画笔。','别用"命中注定"偷懒，遇见了也要好好接住。']);
+      R.tags=['感情', '日支'+dzhi, topSS]; return R;
+    }
+    // 意图E：财 / 钱 / 赚钱
+    if(/财|钱|赚钱|收入|理财|钱途/.test(q)){
+      const cai=(cnt['财']||0), shi=(cnt['食伤']||0);
+      const type = cai>=shi ? '你是「实干攒钱型」——钱要看得见摸得着才安心，擅长把能力变现'
+                 : '你是「才华生财型」——先做出东西、积累口碑，钱随后跟来，别急着赚快钱';
+      const like = xy.length ? ('对你有帮助的方向是'+xy.join('、')+'相关的行业、环境或习惯。') : '';
+      R.text='看你的财路：'+type+'。'+like+'\n\n'
+        +(ws==='偏弱'?'你偏弱，财多反而累身——别贪大，稳稳赚、守住比赚快更重要。':ws==='偏旺'?'你偏旺，能扛财——大胆争取，但也别把身家压在一处。':'你中和，量入为出、稳步增值最适合你。')
+        +'\n\n'+pick(['钱是工具不是目的——命里财旺的人，最容易赢在"会花在刀刃上"。','财运讲的是节奏，不是孤注一掷。']);
+      R.tags=['财运', cai>=shi?'实干型':'才华型', ws]; return R;
+    }
+    // 意图F：健康 / 身体
+    if(/健康|身体|养生|作息|病症|体质/.test(q)){
+      // 五行对应脏腑：木肝、火心、土脾、金肺、水肾
+      const ZANG={'木':'肝与筋骨','火':'心与血脉','土':'脾胃与消化','金':'肺与呼吸','水':'肾与元气'};
+      let weak=null, strong=null;
+      Object.keys(sc).forEach(k=>{ if(weak===null||sc[k]<sc[weak]) weak=k; if(strong===null||sc[k]>sc[strong]) strong=k; });
+      const note = weak ? ('你的盘里「'+weak+'」最弱（对应'+ZANG[weak]+'）——这块是你身体的短板，平时多照顾。') : '你的五行相对均衡，身体底子不错。';
+      const boost = xy.length ? ('养的方向是'+xy.map(w=>ZANG[w]||w).join('、')+'——作息、饮食、环境往这些上靠，状态更稳。') : '';
+      R.text='看你的身体根基：'+note+boost+'\n\n'
+        +'这是命理视角的"倾向"，不是诊断——真有不舒服，先看医生。'
+        +pick(['养生其实是顺应自己的节奏，不是照搬别人的作息表。','身体是长期主义——细水长流地养，比突击进补管用。']);
+      R.tags=['健康', weak?(weak+'弱'):'均衡', xy.join('/')||'—']; return R;
+    }
+    return null;
+  }catch(_e){ return null; } // 任何异常交回原引擎，绝不破坏问答
+}
+
 function zhimingRespond(query){
   const q=String(query||'').trim();
   const R={text:'', tags:[], intent:'default'};
   const pick=(arr)=>arr[Math.floor(Math.random()*arr.length)];
   const has=(re)=>re.test(q);
   try{
+    // 命理问答优先：用户问命盘/事业/感情/财/健康/流年时，读实时排盘作答（v2.199.0）
+    const _fate=(typeof _zmFateAnswer==='function')?_zmFateAnswer(q):null;
+    if(_fate) return _fate;
     // 意图1：陪伴 / 多久 / 认识多久
     if(has(/陪伴|多久|认识.*久|一起.*久|几个?月|几天了|陪我/)){
       R.intent='companion';
@@ -11869,16 +12000,16 @@ function zhimingRespond(query){
     // 意图8：你好 / 你是谁
     if(has(/你好|嗨|hi|hello|你是谁|在吗|能做什么|帮我/)){
       R.intent='hello';
-      R.text='我是知命里的"回应"——不算命，只帮你把已经记下的东西读出来。\n\n问我"我今天怎么样""我判断准不准""我们认识多久了"，我都答得上来。试着点下面的问题，或直接打出来。';
+      R.text='我是知命里的"回应"——两件事都做得来：\n① 读你记下的数据："我今天怎么样""我判断准不准""我们认识多久了"。\n② 读你的命盘（需先存档案）："我这个人怎么样""今年运势如何""我适合什么事业""我财运如何"——都按你自己的盘实时解读。\n\n点下面的问题，或直接打出来。';
       R.tags=['今日','判断','陪伴']; return R;
     }
     // 默认：引导
     R.intent='default';
     R.text=pick([
-      '我可以帮你读懂你记下的数据——试试问我"我今天怎么样"或"我判断准不准"。',
-      '你问的我可以想想，不过我最懂的是你自己记下的东西。问我状态、判断、陪伴、卦象试试。'
+      '我能读两样东西：你记下的数据（问我"我今天怎么样"），还有你自己的命盘（问我"我今年运势""我适合什么事业"——先存好档案就能读）。',
+      '你问我状态、判断、陪伴、卦象，或问命盘、事业、感情、财运——我都试着按真实数据作答，不说空话。'
     ]);
-    R.tags=['我今天怎么样','我判断准不准','我们认识多久了'];
+    R.tags=['我这个人怎么样','我今年运势','我适合什么事业','我今天怎么样'];
   }catch(_){ R.text='我这边走神了一下，再说一遍？'; R.tags=[]; }
   return R;
 }
@@ -11917,11 +12048,11 @@ function openZhiMingChat(){
     mask.onclick=function(ev){ if(ev.target===this) this.style.display='none'; };
     mask.innerHTML='<div class="modal" style="max-height:86vh;display:flex;flex-direction:column;">'
       +'<div class="modal-head"><h3>💬 知命回应</h3><button class="modal-close" onclick="document.getElementById(\'zmChatModal\').style.display=\'none\'">✕</button></div>'
-      +'<div style="padding:10px 14px 0;font-size:11px;color:var(--text-hint);line-height:1.6;">不联网、不算命，只帮你读懂自己记下的数据。所有回答都在本机生成。</div>'
+      +'<div style="padding:10px 14px 0;font-size:11px;color:var(--text-hint);line-height:1.6;">不联网、不上云——读懂你记下的数据，也读懂你自己的命盘（先存档案）。所有回答都在本机实时生成。</div>'
       +'<div id="zmChatBody" style="flex:1;overflow-y:auto;padding:14px;min-height:180px;">'
       +'<div style="text-align:center;font-size:12px;color:var(--text-hint);padding:8px;">— 想问什么？点个问题或自己打字 —</div></div>'
       +'<div style="padding:0 14px 8px;display:flex;flex-wrap:wrap;gap:6px;">'
-      +['我今天怎么样','我判断准不准','我们认识多久了','我最近心情如何'].map(x=>'<button class="btn-secondary small" style="font-size:11px;" onclick="document.getElementById(\'zmChatInput\').value=\''+x+'\';sendZhiMingChat()">'+x+'</button>').join('')
+      +['我这个人怎么样','我今年运势','我适合什么事业','我感情如何','我财运如何','我今天怎么样','我判断准不准','我们认识多久了'].map(x=>'<button class="btn-secondary small" style="font-size:11px;" onclick="document.getElementById(\'zmChatInput\').value=\''+x+'\';sendZhiMingChat()">'+x+'</button>').join('')
       +'</div>'
       +'<div style="padding:8px 14px 14px;display:flex;gap:8px;">'
       +'<input id="zmChatInput" type="text" placeholder="问我一点关于你的事…" style="flex:1;min-width:0;width:100%;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--card-border);background:var(--input-bg);color:var(--text);font-size:13px;outline:none;" onkeydown="if(event.key===\'Enter\')sendZhiMingChat()">'
@@ -12096,7 +12227,7 @@ function renderMyPatternsHTML(){
   // v2.174.0 · 知命回应（本地规则引擎对话，零录入零联网）
   html += `<div class="pat-section" id="zhiMingChatSection">
     <div class="pat-section-t">💬 知命回应</div>
-    <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">不算命，只帮你读懂自己记下的数据——问我"今天怎么样""判断准不准""认识多久了"，答案都从这里来。不联网、不上云。</div>
+    <div style="font-size:12px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;">不联网、不上云——既读懂你记下的数据（"今天怎么样""判断准不准"），也读懂你自己的命盘（"我这个人怎么样""今年运势""适合什么事业"，先存档案即可）。答案都在本机实时生成。</div>
     <button class="btn-primary" style="width:100%;" onclick="window.openZhiMingChat&&window.openZhiMingChat()">💬 问问我</button>
   </div>`;
   // v2.175.0 · 塔罗牌魂：从抽过的牌里认出本命牌（纯读取 history 塔罗记录，零新增录入）
