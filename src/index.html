@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.193.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.194.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -1849,7 +1849,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 <div class="page" id="page-today">
   <div class="section active" id="sec-today1">
     <div style="display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 12px;border:1px dashed var(--card-border);border-radius:12px;">
-      <span style="font-size:12.5px;color:var(--text-sub);flex:1;">🧰 全站功能一页看全</span>
+      <span style="font-size:12.5px;color:var(--text-sub);flex:1;">📖 全站功能一页看全</span>
       <button class="btn-secondary" style="width:auto;padding:6px 14px;font-size:12px;" onclick="window._openToolBox()">打开目录</button>
     </div>
     <div id="today-body"></div>
@@ -2643,7 +2643,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 <div class="modal-mask" id="toolboxModal" onclick="if(event.target===this)window._closeToolBox()">
   <div class="modal" style="max-width:420px;">
     <div class="modal-head">
-      <h3>🧰 全部功能 · 目录</h3>
+      <h3>📖 全部功能 · 目录</h3>
       <button class="modal-close" onclick="window._closeToolBox()">✕</button>
     </div>
     <div class="modal-body" id="toolboxBody"></div>
@@ -2898,7 +2898,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.193.0-20261211'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.194.0-20261211'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -7468,7 +7468,7 @@ document.addEventListener("click", e=>{
   _hideTermPop();
 });
 document.addEventListener("scroll", _hideTermPop, true);
-/* ---- 🧰 全部功能·目录（v2.191.0）：全站29子页分组直达——「打开产品一眼就懂」---- */
+/* ---- 📖 全部功能·目录（v2.191.0）：全站29子页分组直达——「打开产品一眼就懂」---- */
 window._toolBoxHTML=function(){
   var G=[
     ['⭐ 核心','今日就用的 5 件事',[
@@ -9914,10 +9914,6 @@ function renderToday(){
           <div class="tmc-jq">${a.nearest.isToday?`今日${a.nearest.name}`:`下一个节气 · ${a.nearest.name} · 还有${a.nearest.days}天`}</div>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;margin:10px 0;padding:9px 12px;border:1px dashed var(--card-border);border-radius:12px;">
-      <span style="font-size:12.5px;color:var(--text-sub);flex:1;">🧰 全部功能一页看全</span>
-      <button class="btn-secondary" style="width:auto;padding:6px 14px;font-size:12px;" onclick="window._openToolBox()">打开目录</button>
-    </div>
 <div class="tmc-yiji">
         <div class="tmc-yi"><div class="yj-t">宜</div><div class="yj-list">${yiList||'<span class="yj-tag">诸事皆宜</span>'}</div></div>
         <div class="tmc-ji"><div class="yj-t">忌</div><div class="yj-list">${jiList||'<span class="yj-tag">无</span>'}</div></div>
@@ -27203,7 +27199,7 @@ window._ftRefresh=function(){
         const hTools=_nf(function(){ return _secJiri(null); }) + _nf(function(){ return _secPeople(); }) + _nf(function(){ return window._ftSecHTML?window._ftSecHTML():''; }) + vault;
         return `<div style="display:flex;gap:8px;margin-bottom:10px;">
            <button id="gst-today" onclick="window._growSub('today')" style="flex:1;padding:9px 0;border-radius:12px;border:1.5px solid var(--card-border);background:var(--card);color:var(--text-sub);font-size:13px;font-weight:700;cursor:pointer;opacity:.8;">📝 今日</button>
-           <button id="gst-tools" onclick="window._growSub('tools')" style="flex:1;padding:9px 0;border-radius:12px;border:1.5px solid var(--card-border);background:var(--card);color:var(--text-sub);font-size:13px;font-weight:700;cursor:pointer;opacity:.8;">🧰 工具</button>
+           <button id="gst-tools" onclick="window._growSub('tools')" style="flex:1;padding:9px 0;border-radius:12px;border:1.5px solid var(--card-border);background:var(--card);color:var(--text-sub);font-size:13px;font-weight:700;cursor:pointer;opacity:.8;">📖 工具</button>
          </div><div id="g-n-today">${hToday}</div><div id="g-n-tools">${hTools}</div>`;
       })();
       try{ window._growSubInit(); }catch(e){}
@@ -27223,7 +27219,7 @@ window._ftRefresh=function(){
            <span style="font-size:13px;font-weight:700;color:var(--text-sub);">🌱 ${_esc(p.emoji||"👤")} ${_esc(p.name||"我")}的成长中心</span>
          </div>
          <div style="display:flex;gap:8px;margin-bottom:10px;">
-           ${_gTab('gst-today','📝','今日')} ${_gTab('gst-pan','🔭','命盘')} ${_gTab('gst-tools','🧰','工具')}
+           ${_gTab('gst-today','📝','今日')} ${_gTab('gst-pan','🔭','命盘')} ${_gTab('gst-tools','📖','工具')}
          </div>` +
         _gBox('g-p-today') + _gBox('g-p-pan') + _gBox('g-p-tools');
       _gFill('g-p-today', _tryGC(()=>_secCheckin(r)) + _tryGC(()=>_secWeekReview()) + '<div id="grow-month-box">'+_tryGC(()=>_secMonthReview())+'</div>' + _tryGC(()=>_secMoonYou()) + _tryGC(()=>_secMoodCalendar()));
