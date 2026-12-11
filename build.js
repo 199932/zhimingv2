@@ -166,6 +166,16 @@ if (appGz > BUDGET_APP_GZ) {
 }
 console.log('体积预算: app gzip ' + (appGz / 1024).toFixed(1) + 'KB / ' + (BUDGET_APP_GZ / 1024) + 'KB OK');
 
+// ---------- 5. 压缩 style.css（去块注释+行尾空白+压缩空行） ----------
+const css = styleInner
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .split('\n').map(l => l.replace(/\s+$/, '')).filter(l => l.trim() !== '').join('\n');
+const cssHash = crypto.createHash('sha256').update(css).digest('hex').slice(0, 8);
+const cssHashed = 'style.' + cssHash + '.css';
+fs.writeFileSync(path.join(ASSETS, cssHashed), '/* 知命V2 样式（由 build.js 生成，勿手改） */\n' + css + '\n');
+fs.readdirSync(ASSETS).filter(f => /^style\.[0-9a-f]{8}\.css$/.test(f) && f !== cssHashed).forEach(f => fs.unlinkSync(path.join(ASSETS, f)));
+console.log('style.css hash:', cssHashed, (css.length / 1024).toFixed(0) + 'KB');
+
 // sw.js：CACHE 版本=全产物哈希、PRECACHE 注入哈希文件名（sw.js 字节随构建变化 → 浏览器自动检测更新）
 // v2.167.2 修复：原 CACHE 名只用 APPHASH，纯模块改动（如 v2.167.1 只改 mod-extra）时
 // app.js hash 不变 → CACHE 名不变 → 老用户 SW 缓存不清理 → 一直拿旧 mod，新功能永远不生效。
@@ -173,16 +183,19 @@ console.log('体积预算: app gzip ' + (appGz / 1024).toFixed(1) + 'KB / ' + (B
 const SWP = path.join(ROOT, 'sw.js');
 let swTxt = fs.readFileSync(SWP, 'utf8');
 const CACHE_SEED = APPHASH + '|' + Object.values(MOD_URLS).map(u => u.split('.').slice(-2)[0]).join('|');
-const CACHE_HASH = crypto.createHash('sha256').update(CACHE_SEED).digest('hex').slice(0, 12);
+const CACHE_SEED_FULL = CACHE_SEED + '|' + cssHash;
+const CACHE_HASH = crypto.createHash('sha256').update(CACHE_SEED_FULL).digest('hex').slice(0, 12);
 const CACHE_NAME = 'zhiming_v2_' + CACHE_HASH;
 swTxt = swTxt.replace(/const CACHE = '[^']+';/, "const CACHE = '" + CACHE_NAME + "';");
 if (!swTxt.includes(CACHE_NAME)) { console.error('sw CACHE inject miss'); process.exit(1); }
 console.log('SW CACHE:', CACHE_NAME, '(all-artifact hash)');
-swTxt = swTxt.replace(/'\.\/assets\/app(\.[0-9a-f]{8})?\.js'/, "'./assets/" + appHashed + "'"); // 幂等：兼容首次(app.js)与二次(旧hash)
-swTxt = swTxt.replace(/'(\.\/)?assets\/mod-[a-z]+\.[0-9a-f]{8}\.js'(,\s*)?/g, ""); // 幂等：先清全部旧 mod 条目（兼容有/无./前缀）
-for (const mv of Object.values(MOD_URLS)) {
-  if (!swTxt.includes(mv.replace('assets/', './assets/'))) swTxt = swTxt.replace("'./assets/style.css'", "'./" + mv + "', './assets/style.css'");
-}
+// v2.194.1 PRECACHE rebuild
+const PRECACHE_STATIC = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './og-card.png'];
+const precacheURLs = PRECACHE_STATIC.concat(['./assets/' + appHashed])
+  .concat(Object.values(MOD_URLS).map(u => './assets/' + u))
+  .concat(['./assets/' + cssHashed]);
+swTxt = swTxt.replace(/const PRECACHE = \[[^\]]*\];/, 'const PRECACHE = [' + precacheURLs.map(u => "'" + u + "'").join(', ') + '];');
+if (!swTxt.includes(cssHashed) || !swTxt.includes(appHashed)) { console.error('sw PRECACHE inject miss'); process.exit(1); }
 if (!swTxt.includes(appHashed)) { console.error('sw PRECACHE inject miss'); process.exit(1); }
 fs.writeFileSync(SWP, swTxt);
 // 清理旧哈希产物 + 兼容产物 app.js（SW legacy 映射已上线,离线旧设备经 SW 接住）
@@ -199,19 +212,13 @@ if (fs.existsSync(SMP)) {
   fs.writeFileSync(SMP, sm);
 }
 
-// ---------- 5. 压缩 style.css（去块注释+行尾空白+压缩空行） ----------
-const css = styleInner
-  .replace(/\/\*[\s\S]*?\*\//g, '')
-  .split('\n').map(l => l.replace(/\s+$/, '')).filter(l => l.trim() !== '').join('\n');
-fs.writeFileSync(path.join(ASSETS, 'style.css'), '/* 知命V2 样式（由 build.js 生成，勿手改） */\n' + css + '\n');
-console.log('style.css:', (css.length / 1024).toFixed(0) + 'KB');
 
 // ---------- 6. 改写 HTML ----------
 let html = src.split('\n').join('\n');
 html = html.split('assets/app.js').join('assets/' + appHashed);
 // 6a. 主样式块 → link（保留行首缩进位置）
 const styleLines = lines.slice(styleStart, styleEnd + 1);
-html = html.replace(styleBlock, '<link rel="stylesheet" href="assets/style.css">');
+html = html.replace(styleBlock, '<link rel="stylesheet" href="assets/' + cssHashed + '">');
 // 6b. 全部主 script 块：块1 位置放 app.js 引用，其余块全部删除（合并进 app.js，消双份执行+瘦身HTML）
 const b1full = lines.slice(scriptBlocks[0].start, scriptBlocks[0].end + 1).join('\n');
 if (html.indexOf(b1full) < 0) { console.error('block1 replace miss'); process.exit(1); }
