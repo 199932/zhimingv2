@@ -1,7 +1,7 @@
 <<<<<<< HEAD
 <<<<<<< HEAD
-const CACHE = 'zhiming_v2_14264f6fd363';
-const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.c0bf874f.js', './assets/style.cbe2c034.css', './og-card.png'];
+const CACHE = 'zhiming_v2_fa8dbc4e4971';
+const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.5db375a5.js', './assets/style.cbe2c034.css', './og-card.png'];
 =======
 <<<<<<< HEAD
 const CACHE = 'zhiming_v2_64daad871bf9';

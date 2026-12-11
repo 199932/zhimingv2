@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.192.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.193.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2898,7 +2898,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.192.0-20261211'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.193.0-20261211'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -7497,7 +7497,8 @@ window._toolBoxHTML=function(){
       ['wu','wu9','雷诺曼卡','36张牌阵'],
       ['wu','wu3','生命灵数','能量密码'],
       ['wu','wu4','卢恩符文','北欧古文字'],
-      ['wu','wu5','决策币','快决策'],
+      ['wu','wu5','答案之书','默念问题翻一页'],
+      ['wu','wu6','决策币','犹豫不决抛硬币'],
       ['wu','wu7','决定转盘','转一个']
     ]],
     ['🌿 养生与自察','身体是本钱',[
@@ -9778,69 +9779,8 @@ function buildCeziCopyText(r){
 }
 
 /* 扩展 summarizeHist 支持 xiaoliuren/cezi */
-(function extendSummarizeHistBatch3(){
-  const orig = window.summarizeHist;
-  window.summarizeHist = function(h){
-    try{
-      if (h.type === "xiaoliuren"){
-        const i = h.input || {};
-        const r = h.result || {};
-        return `<b>小六壬</b>：${i.month||""}月${i.day||""}日 ${i.shiName||""} → <b style="color:var(--pri);">${r.gong||""}</b>(${r.jx||""}) ${i.question?("问:"+String(i.question).slice(0,14)):""}`;
-      }
-      if (h.type === "cezi"){
-        const i = h.input || {};
-        const r = h.result || {};
-        return `<b>测字</b>：「${i.char||""}」 ${r.stroke||"?"}画·${r.wx||""}·${r.jxTag||""}`;
-      }
-    }catch(e){}
-    return orig(h);
-  };
-})();
 /* 扩展 restoreHistory 支持 xiaoliuren/cezi */
-(function extendRestoreHistBatch3(){
-  const orig = window.restoreHistory;
-  window.restoreHistory = function(id){
-    const h = getHistory().find(x=>x.id===id);
-    if (!h) return;
-    if (h.type === "xiaoliuren"){
-      const i = h.input || {};
-      switchTab("cn"); switchSec("cn","cn5");
-      document.getElementById("xlr-month").value = i.month || "";
-      document.getElementById("xlr-day").value = i.day || "";
-      const sel = document.getElementById("xlr-shichen");
-      if (sel && i.shichen !== undefined) sel.value = String(i.shichen);
-      document.getElementById("xlr-question").value = i.question || "";
-      calcXiaoliuren();
-      closeHistory();
-      return;
-    }
-    if (h.type === "cezi"){
-      const i = h.input || {};
-      switchTab("cn"); switchSec("cn","cn6");
-      document.getElementById("cz-char").value = i.char || "";
-      document.getElementById("cz-question").value = i.question || "";
-      calcCezi();
-      closeHistory();
-      return;
-    }
-    orig(id);
-  };
-})();
 /* 扩展 copyResult 支持 cn5/cn6 */
-(function extendCopyResultBatch3(){
-  const orig = window.copyResult;
-  window.copyResult = function(){
-    const activeSec = document.querySelector(".section.active");
-    const secId = activeSec ? activeSec.id : "";
-    if (secId === "sec-cn5" && _lastXiaoliurenResult){
-      return _execCopy(buildXiaoliurenCopyText(_lastXiaoliurenResult));
-    }
-    if (secId === "sec-cn6" && _lastCeziResult){
-      return _execCopy(buildCeziCopyText(_lastCeziResult));
-    }
-    orig();
-  };
-})();
 
 /* =========================================================
  *  顶部今日日期 & 初始化
@@ -13187,11 +13127,6 @@ function __todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.get
 function getDiaryEntries(){return __dm();}
 try{window.getDiaryEntries=getDiaryEntries;}catch(_){}
 /* [已废弃] 日记弹窗旧版本（L13201 有新版本 openDiaryModal 用__openModalById，hoisting 会覆盖到这里），保留声明位避免 anchor 漂移 */
-function __DEAD__openDiaryModal_v1(){try{
-  window.openDiaryModal && window.openDiaryModal();  // 万一中途有人引用，转发到新版
-}catch(_){}
-}
-function __DEAD__closeDiaryModal_v1(){try{ window.closeDiaryModal && window.closeDiaryModal(); }catch(_){} }
 function calcDiaryStreak(list){
   try{
     const a=(list||__dm()).slice().sort((x,y)=>y.date.localeCompare(x.date));
@@ -13296,14 +13231,6 @@ function __pickMood(btn,m){try{
   __moodCur=m; (document.querySelectorAll('#moodPicker button')||[]).forEach(b=>b.classList.remove('on')); btn.classList.add('on');
 }catch(_){}}
 try{window.__pickMood=__pickMood;}catch(_){}
-function saveDiaryEntry(emoji, mood, note, tags, extra){
-  try{
-    const a=__dm(); const _ent={date:__todayStr(), ts:Date.now(), mood:(mood==null)?undefined:mood, note:note||'', tags:tags||[], ts:Date.now()}; if(extra){ for(var _k in extra){ _ent[_k]=extra[_k]; } } a.push(_ent);
-    const seen={}; a.slice().reverse().forEach(e=>{seen[e.date]=seen[e.date]||e;});
-    const b=Object.values(seen).sort((x,y)=>x.date.localeCompare(y.date));
-    __dw(b); return true;
-  }catch(_){ return false; }
-}
 try{window.saveDiaryEntry=saveDiaryEntry;}catch(_){}
 function confirmDiaryCheckin(){try{
   if(!__moodCur && !(__sleepPick&&__sleepPick.bed)){ _alert2('心情或睡眠，至少记一个'); return; }
@@ -13893,12 +13820,6 @@ try{ window.DLR_MONTH_TO_JIANG_IDX = DLR_MONTH_TO_JIANG_IDX; }catch(_){}
 const DLR_TIANJIANG = ['贵','螣','朱','六','勾','青','空','白','常','玄','阴','后'];
 try{ window.DLR_TIANJIANG = DLR_TIANJIANG; }catch(_){}
 
-function hourToZhiIdx(h){
-  h = ((h%24)+24)%24;
-  // 23-1 子, 1-3 丑, 3-5 寅, 5-7 卯, 7-9 辰, 9-11 巳
-  // 11-13午, 13-15未, 15-17申, 17-19酉, 19-21戌, 21-23亥
-  return ((h+1)>>1) % 12;  // 0..11（修复 23 点越界：23→子时0）
-}
 try{ window.hourToZhiIdx = hourToZhiIdx; }catch(_){}
 
 function calcDaliuren(){
@@ -14036,53 +13957,7 @@ try{ window.calcDaliuren = calcDaliuren; }catch(_){}
 /* -------- Phase 1 Step 6: 分享卡 3 主题 + SVG 纹理 (主题切换+SVG背景) -------- */
 ;
 // Phase 1 · Step 6: 分享卡 3 主题 + SVG 纹理 (默认 theme-cn 水墨 /  theme-wu 星空紫 / theme-al 赛博朋克)
-window.__shareCardTheme = window.__shareCardTheme || 'cn';
-function setShareCardTheme(t){
-  try{
-    window.__shareCardTheme = (t==='wu'||t==='al'||t==='cn')? t : 'cn';
-    try{ localStorage.setItem('zhiming_v2_share_theme', window.__shareCardTheme); }catch(_){}
-    // 重绘主题 swatch 高亮
-    document.querySelectorAll('.sc-theme-swatch').forEach(el=>{ el.classList.toggle('on', el.dataset.theme===window.__shareCardTheme); });
-    // 如果当前有已打开的分享卡就立即切主题 class
-    document.querySelectorAll('.sharecard').forEach(el=>{ el.classList.remove('theme-cn','theme-wu','theme-al'); el.classList.add('theme-'+window.__shareCardTheme);});
-  }catch(_){}
-}
-try{window.setShareCardTheme=setShareCardTheme;}catch(_){}
-function _shareCardBgSVG(theme){
-  try{
-    // 三套纯 inline SVG 几何纹理，不依赖外部图片
-    if(theme==='cn'){
-      // 水墨 · 云纹波浪 + 远山
-      return '<svg class="sc-bg-svg" viewBox="0 0 400 560" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">'+
-        '<defs><radialGradient id="a" cx="80%" cy="10%" r="60%"><stop offset="0%" stop-color="#ffffff" stop-opacity=".65"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>'+
-        '<rect width="400" height="560" fill="url(#a)"/>'+
-        '<path d="M0 420 C 60 380 100 460 160 420 S 280 380 330 430 S 400 410 400 420 L 400 560 L 0 560 Z" fill="#b99b67" fill-opacity=".18" stroke="#a08051" stroke-opacity=".3" stroke-width="1"/>'+
-        '<path d="M0 470 C 80 440 130 500 200 470 S 320 440 380 480 S 400 470 400 480 L 400 560 L 0 560 Z" fill="#8B6F47" fill-opacity=".22" stroke="#6e5736" stroke-opacity=".25"/>'+
-        '<path d="M20 120 Q 50 80 90 120 T 170 120 T 250 120 T 330 120" stroke="#6b5228" stroke-opacity=".14" fill="none" stroke-width="3"/>'+
-        '<path d="M20 150 Q 70 110 130 150 T 250 150 T 370 150" stroke="#6b5228" stroke-opacity=".1" fill="none" stroke-width="2"/>'+
-        '<circle cx="340" cy="90" r="36" fill="#d49a5c" fill-opacity=".08"/>'+
-        '</svg>';
-    }
-    if(theme==='wu'){
-      // 星空紫 · 星点 + 3条射线
-      let stars=''; for(let i=0;i<80;i++){const x=Math.round(Math.random()*400),y=Math.round(Math.random()*560),r=(Math.random()*1.6+.2).toFixed(2);stars+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#fff"/>';}
-      return '<svg class="sc-bg-svg" viewBox="0 0 400 560" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">'+
-        '<defs><radialGradient id="w" cx="20%" cy="20%" r="50%"><stop offset="0%" stop-color="#6a5acd" stop-opacity=".55"/><stop offset="100%" stop-color="#6a5acd" stop-opacity="0"/></radialGradient></defs>'+
-        '<rect width="400" height="560" fill="url(#w)"/>'+stars+
-        '<line x1="0" y1="120" x2="400" y2="220" stroke="#a9b8ff" stroke-opacity=".25" stroke-width="1"/>'+
-        '<line x1="0" y1="380" x2="400" y2="300" stroke="#d0bbff" stroke-opacity=".2" stroke-width="1"/>'+
-        '<circle cx="330" cy="110" r="28" fill="#a78bfa" fill-opacity=".22"/>'+
-        '</svg>';
-    }
-    // theme-al 赛博朋克: 斜线条纹 + 霓虹网格
-    let lines=''; for(let i=-560;i<400;i+=14){ lines += '<line x1="'+i+'" y1="0" x2="'+(i+560)+'" y2="560" stroke="#8be9fd" stroke-opacity=".07" stroke-width="1"/>';}
-    return '<svg class="sc-bg-svg" viewBox="0 0 400 560" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">'+lines+
-      '<path d="M0 440 L 400 420 L 400 560 L 0 560 Z" fill="#50fa7b" fill-opacity=".05" stroke="#50fa7b" stroke-opacity=".18"/>'+
-      '<path d="M0 480 L 400 460 L 400 560 L 0 560 Z" fill="#bd93f9" fill-opacity=".06" stroke="#bd93f9" stroke-opacity=".22"/>'+
-      '<text x="20" y="36" font-family="monospace" font-size="12" fill="#ff79c6" fill-opacity=".35">{SYS://zhimingV2/card}</text>'+
-      '</svg>';
-  }catch(_){return '';}
-}
+
 try{window._shareCardBgSVG=_shareCardBgSVG;}catch(_){}
 // Monkey patch buildShareCardHTML: 先调用原函数 -> 包一层主题 class + bg svg + 顶栏主题 swatch 注入（若原函数没包 sharecard class 就加）
 (function(){
@@ -14133,19 +14008,6 @@ try{window._shareCardBgSVG=_shareCardBgSVG;}catch(_){}
    ========================================================= */
 
 /* -------- G1: 首屏骨架 + 启动分帧辅助 -------- */
-function paintPrimaryActionsSkeleton(){
-  try{
-    const zone = document.getElementById("primaryActionZone");
-    if(!zone) return;
-    // 如果4个按钮已经存在（非首帧无骨架模式）→ 不画
-    if(zone.querySelectorAll && zone.querySelectorAll('.pab').length >= 4) return;
-    zone.innerHTML = ''
-      +'<button class="pab pab-cn" type="button" disabled><span class="emj sk" style="width:22px;height:22px;"></span><span class="sk" style="width:80px;height:14px;"></span></button>'
-      +'<button class="pab pab-wu" type="button" disabled><span class="emj sk" style="width:22px;height:22px;"></span><span class="sk" style="width:80px;height:14px;"></span></button>'
-      +'<button class="pab pab-al" type="button" disabled><span class="emj sk" style="width:22px;height:22px;"></span><span class="sk" style="width:80px;height:14px;"></span></button>'
-      +'<button class="pab pab-qc" type="button" disabled><span class="emj sk" style="width:22px;height:22px;"></span><span class="sk" style="width:100px;height:14px;"></span></button>';
-  }catch(_){}
-}
 try{ window.paintPrimaryActionsSkeleton = paintPrimaryActionsSkeleton; }catch(_){}
 
 /* -------- G1/G4: 快速命令面板 -------- */
@@ -17986,140 +17848,8 @@ function buildTarotCopyText(cards, question, spread){
 }
 
 /* --- 5.5  塔罗历史摘要 & 还原 + 复制扩展 --- */
-(function extendSummarizeHistTarot(){
-  const orig = window.summarizeHist;
-  window.summarizeHist = function(h){
-    if (h.type === "tarot"){
-      try{
-        const i = h.input || {};
-        const cards = i.cards || [];
-        const q = (i.question||"").slice(0,20) || "(无问题)";
-        const sp = TAROT_SPREADS[i.spreadType] ? TAROT_SPREADS[i.spreadType].name : "塔罗";
-        const thumbs = cards.slice(0,3).map(c=>{
-          const face = renderTarotFaceSVG(c.id, 56, 92, c.reversed);
-          return `<div class="hi-tt">${face}</div>`;
-        }).join("");
-        const cardsStr = cards.map(c=>{
-          const t = TAROT_DATA[c.id]; return t ? t.name+(c.reversed?"(逆)":"") : "";
-        }).filter(Boolean).join("、");
-        return `<div class="hi-tarot-thumbs">${thumbs}</div>
-          <div><b>${sp}</b> · ${cardsStr}</div>
-          <div style="font-size:12px;color:var(--text-sub);">问：${q}</div>`;
-      }catch(e){return "塔罗历史";}
-    }
-    return orig(h);
-  };
-})();
 /* 扩展 summarizeHist 支持 tarot_daily */
-(function extendSummarizeTarotDaily(){
-  const orig = window.summarizeHist;
-  window.summarizeHist = function(h){
-    if (h && h.type === "tarot_daily"){
-      try{
-        const i = h.input || {};
-        const t = TAROT_DATA[i.cardId];
-        const name = t ? t.name : "塔罗";
-        const ur = i.reversed ? "逆" : "正";
-        const interp = (h.result && h.result.interpretation) || {};
-        const guide = interp.guide ? (" "+String(interp.guide).slice(0,24)) : "";
-        return `<b>每日塔罗</b> · ${name}(${ur}) ${i.date||""}${guide}`;
-      }catch(e){ return "每日塔罗"; }
-    }
-    return orig(h);
-  };
-})();
 /* 扩展 restoreHistory 支持 tarot_daily */
-(function extendRestoreTarotDaily(){
-  const orig = window.restoreHistory;
-  window.restoreHistory = function(id){
-    const h = getHistory().find(x=>x.id===id);
-    if (!h) return;
-    if (h.type === "tarot_daily"){
-      switchTab("wu"); switchSec("wu","wu1");
-      closeHistory();
-      return;
-    }
-    orig(id);
-  };
-})();
-(function extendRestoreHistTarot(){
-  const orig = window.restoreHistory;
-  window.restoreHistory = function(id){
-    const h = getHistory().find(x=>x.id===id);
-    if (!h) return;
-    if (h.type === "tarot"){
-      const i = h.input || {};
-      switchTab("wu");
-      switchSec("wu","wu1");
-      const spreadType = i.spreadType || "single";
-      const tabs = document.getElementById("tarotSpreadTabs");
-      if (tabs){
-        tabs.querySelectorAll(".tarot-spread-tab").forEach(x=>{
-          x.classList.toggle("active", x.dataset.spread===spreadType);
-        });
-        _tarotSpread = spreadType;
-      }
-      document.getElementById("tarotQuestion").value = i.question||"";
-      const cards = i.cards||[];
-      const spread = TAROT_SPREADS[spreadType];
-      renderTarotBacks();
-      cards.forEach((c,i)=>{
-        const el = document.getElementById("tc_"+i);
-        if (!el) return;
-        const front = el.querySelector(".tarot-face.front");
-        if (front) front.innerHTML = renderTarotFaceSVG(c.id);
-        setTimeout(()=>{
-          el.classList.add("flipped");
-          if (c.reversed) el.classList.add("reversed-face");
-          const lab = document.querySelector(`.tarot-card-wrap[data-idx="${i}"] .tarot-pos-label`);
-          if (lab) lab.classList.add("show");
-        }, 150 + i*150);
-      });
-      const total = 150 + cards.length*150 + 400;
-      setTimeout(()=>{
-        const r = h.result || {};
-        document.getElementById("tarot-result").innerHTML = r.interpretationHTML || "";
-        document.getElementById("copyBar").style.display = "flex";
-        _lastTarotResult = {cards, question:i.question||"", spread:spreadType, spreadName:spread.name, positions:spread.positions};
-        _tarotCopyBuf = buildTarotCopyText(cards, i.question||"", spread);
-        const res = document.getElementById("tarot-result");
-        if (res) res.scrollIntoView({behavior:"smooth",block:"start"});
-        closeHistory();
-      }, total);
-      return;
-    }
-    orig(id);
-  };
-})();
-(function extendCopyResultTarot(){
-  const orig = window.copyResult;
-  window.copyResult = function(){
-    const activeSec = document.querySelector(".section.active");
-    const secId = activeSec ? activeSec.id : "";
-    if (secId === "sec-wu2" && _lastZodiacResult){
-      const text = buildZodiacCopyText(_lastZodiacResult);
-      return _execCopy(text);
-    }
-    if (secId === "sec-cn2" && _lastWugeResult){
-      const text = buildWugeCopyText(_lastWugeResult);
-      return _execCopy(text);
-    }
-    if (secId === "sec-cn3" && _lastZhouyiResult){
-      const text = buildZhouyiCopyText(_lastZhouyiResult);
-      return _execCopy(text);
-    }
-    if (secId === "sec-al1"){
-      const ab = document.getElementById("almanac-body").innerText || "";
-      const text = "【知命V2 黄历】\n" + ab.slice(0,800);
-      return _execCopy(text);
-    }
-    if (_lastTarotResult && (secId==="sec-wu1" || (!_lastBaziResult && !_lastQimenResult))){
-      const text = _tarotCopyBuf || buildTarotCopyText(_lastTarotResult.cards, _lastTarotResult.question, {name:_lastTarotResult.spreadName, count:_lastTarotResult.cards.length, positions:_lastTarotResult.positions});
-      return _execCopy(text);
-    }
-    orig();
-  };
-})();
 function _execCopy(text){
   const ta = document.createElement("textarea");
   ta.value = text || "";
@@ -18138,75 +17868,7 @@ function _execCopy(text){
 }
 
 /* 扩展 summarizeHist 支持 wuge/zhouyi/zodiac */
-(function extendSummarizeHistPhase6(){
-  const orig = window.summarizeHist;
-  window.summarizeHist = function(h){
-    try{
-      if (h.type === "zodiac"){
-        const i = h.input || {};
-        const z = (ZODIAC_12[i.zodiacIdx]||{});
-        const periodNames = ["今日","本周","本月"];
-        const pname = periodNames[i.period] || "";
-        return `<b>${z.sym||""} ${z.name||""}座</b> ${pname} ${i.date||""} ${(h.note||"").slice(0,16)}`;
-      }
-      if (h.type === "wuge"){
-        const i = h.input || {};
-        return `姓名：${i.surname||""}${i.given||""} (姓${i.surnameBi||"?"}画 / 名${i.givenBi||"?"}画)`;
-      }
-      if (h.type === "zhouyi"){
-        const i = h.input || {};
-        return `<b>周易</b>：${h.note||""} ${i.question?("问:"+String(i.question).slice(0,14)):""}`;
-      }
-      if (h.type === "almanac"){
-        const i = h.input || {};
-        return `黄历：${i.date||""}`;
-      }
-    }catch(e){}
-    return orig(h);
-  };
-})();
 /* 扩展 restoreHistory 支持 wuge/zhouyi/zodiac */
-(function extendRestoreHistPhase6(){
-  const orig = window.restoreHistory;
-  window.restoreHistory = function(id){
-    const h = getHistory().find(x=>x.id===id);
-    if (!h) return;
-    if (h.type === "zodiac"){
-      const i = h.input || {};
-      switchTab("wu"); switchSec("wu","wu2");
-      _curZodiacPeriod = typeof i.period === "number" ? i.period : 0;
-      document.querySelectorAll(".period-tab").forEach(el=>el.classList.toggle("active", +el.dataset.p === _curZodiacPeriod));
-      selectZodiac(i.zodiacIdx||0);
-      closeHistory();
-      return;
-    }
-    if (h.type === "wuge"){
-      const i = h.input || {};
-      switchTab("cn"); switchSec("cn","cn2");
-      document.getElementById("wg-surname").value = i.surname || "";
-      document.getElementById("wg-given").value = i.given || "";
-      document.getElementById("wg-surname-bi").value = i.surnameBi || "";
-      document.getElementById("wg-given-bi").value = i.givenBi || "";
-      calcWuge();
-      closeHistory();
-      return;
-    }
-    if (h.type === "zhouyi"){
-      const i = h.input || {};
-      switchTab("cn"); switchSec("cn","cn3");
-      document.getElementById("zy-question").value = i.question || "";
-      _zyYaos = (i.yaos && i.yaos.length === 6) ? i.yaos.slice() : [];
-      if (_zyYaos.length === 6){
-        calcZhouyi(false);
-      } else {
-        calcZhouyi(true);
-      }
-      closeHistory();
-      return;
-    }
-    orig(id);
-  };
-})();
 
 /* =========================================================
  *  批次A.1  共振判定 + 多盘主档案
@@ -19201,74 +18863,10 @@ function buildGongzhenCopyText(r){
 }
 
 /* ----- 扩展：restoreHistory 增加 gongzhen ----- */
-(function extendRestoreHistGongzhen(){
-  const orig = window.restoreHistory;
-  window.restoreHistory = function(id){
-    const h = getHistory().find(x=>x.id===id);
-    if (!h) return;
-    if (h.type === "gongzhen"){
-      const i = h.input || {};
-      switchTab("cn"); switchSec("cn","cn1c");
-      document.getElementById("gz-question").value = i.question || "";
-      document.getElementById("gz-year").value = i.year || "";
-      document.getElementById("gz-month").value = i.month || "";
-      document.getElementById("gz-day").value = i.day || "";
-      document.getElementById("gz-hour").value = i.hour || "";
-      document.getElementById("gz-minute").value = i.minute || 0;
-      const g = document.querySelector(`input[name="gz-gender"][value="${i.gender||"男"}"]`);
-      if (g) g.checked = true;
-      if (i.cityLng){
-        const sel = document.getElementById("gz-city");
-        let match = false;
-        if (sel){
-          sel.querySelectorAll("option").forEach(o=>{
-            if (o.value !== "__custom__" && Math.abs((+o.value) - i.cityLng) < 0.1){ sel.value = o.value; match = true; }
-          });
-        }
-        const wrap = document.getElementById("gz-customLngWrap");
-        const lngInput = document.getElementById("gz-customLng");
-        if (!match && wrap && lngInput){
-          sel.value = "__custom__";
-          wrap.style.display = "block";
-          lngInput.value = i.cityLng;
-        } else if (wrap){
-          wrap.style.display = "none";
-        }
-      }
-      closeHistory();
-      calcGongzhen();
-      return;
-    }
-    orig(id);
-  };
-})();
 
 /* ----- 扩展：copyResult 增加 gongzhen ----- */
-(function extendCopyResultGongzhen(){
-  const orig = window.copyResult;
-  window.copyResult = function(){
-    const activeSec = document.querySelector(".section.active");
-    const secId = activeSec ? activeSec.id : "";
-    if (secId === "sec-cn1c" && window._lastGongzhenResult){
-      return _execCopy(buildGongzhenCopyText(window._lastGongzhenResult));
-    }
-    orig();
-  };
-})();
 
 /* ----- 扩展：renderToday 读取当前人物星座 ----- */
-(function extendRenderTodayProfiles(){
-  if (typeof renderToday !== "function") return;
-  const orig = renderToday;
-  window.renderToday = function(){
-    const p = getActiveProfile ? getActiveProfile() : null;
-    if (p && p.month && p.day && typeof detectZodiacIdx === "function"){
-      const zIdx = detectZodiacIdx(+p.month, +p.day);
-      try{ localStorage.setItem("zhiming_zodiac_idx", String(zIdx)); }catch(e){}
-    }
-    orig.apply(this, arguments);
-  };
-})();
 
 /* toggleDark = toggleTheme (别名) */
 function toggleDark(){ if (typeof toggleTheme === "function") toggleTheme(); }
@@ -19323,26 +18921,6 @@ window.buildGongzhenCitySelect = buildGongzhenCitySelect;
 window.ZHOUYI_SCORE_MAP = ZHOUYI_SCORE_MAP;
 
 /* Phase 5 自测(加载时跑) */
-  if(DEBUG){
-(function tarotSelfTest(){
-  const total = TAROT_DATA.length;
-  const major = TAROT_DATA.filter(t=>t.type==="major").length;
-  const wands = TAROT_DATA.filter(t=>t.suit==="wands").length;
-  const cups  = TAROT_DATA.filter(t=>t.suit==="cups").length;
-  const swords= TAROT_DATA.filter(t=>t.suit==="swords").length;
-  const pentacles = TAROT_DATA.filter(t=>t.suit==="pentacles").length;
-  const hasSVG = (id)=>{
-    try{ const s = renderTarotFaceSVG(id); return s && s.indexOf("<svg")>=0; }catch(e){return false;}
-  };
-  _log("%c===== 塔罗V2 自测 ===== ","color:#6B5CA5;font-weight:bold;");
-  _log(`TAROT_DATA.length == ${total} == 78? ${total===78?"✅":"❌"}`);
-  _log(`22大+${wands}权杖+${cups}圣杯+${swords}宝剑+${pentacles}星币 = ${major+wands+cups+swords+pentacles} ==78? ${(major+wands+cups+swords+pentacles)===78?"✅":"❌"}`);
-  _log(`renderTarotFaceSVG(0)含<svg>: ${hasSVG(0)?"✅":"❌"}`);
-  _log(`renderTarotFaceSVG(21)含<svg>: ${hasSVG(21)?"✅":"❌"}`);
-  _log(`renderTarotFaceSVG(77)含<svg>: ${hasSVG(77)?"✅":"❌"}`);
-  _log(`牌背renderTarotBackSVG含<svg>: ${renderTarotBackSVG().indexOf("<svg")>=0?"✅":"❌"}`);
-})();
-  }
 
 /* Phase 6.5.7 加载期自检 (8项) */
   if(DEBUG){
@@ -19367,105 +18945,10 @@ window.ZHOUYI_SCORE_MAP = ZHOUYI_SCORE_MAP;
   }
 
 /* 批次1 自测：今日首页 + 准确率复盘系统 + 每日塔罗哈希 */
-  if(DEBUG){
-(function batch1SelfTest(){
-  _log("%c===== 批次1 自测：今日首页 & 准确率复盘 =====","color:#4A6B8A;font-weight:bold;");
-  try { _log('今日首页:', typeof renderToday === 'function' ? "✅function" : "❌"+typeof renderToday); }catch(e){_log('今日首页: ❌err',e);}
-  try {
-    const okMark = typeof markAccuracy === 'function';
-    const okDash = typeof showAccuracyDashboard === 'function';
-    _log('复盘系统:', okMark?"✅markAccuracy":"❌markAccuracy", okDash?"✅showAccuracyDashboard":"❌showAccuracyDashboard");
-  }catch(e){_log('复盘系统: ❌err',e);}
-  try {
-    const dt = getDailyTarot(new Date());
-    const inRange = (typeof dt.cardId === "number" && dt.cardId >= 0 && dt.cardId <= 77);
-    _log('每日塔罗哈希:', dt.cardId, inRange ? "∈[0..77] ✅" : "❌OUT", "逆位=" + dt.reversed);
-  }catch(e){_log('每日塔罗哈希: ❌err',e);}
-  try {
-    const okSearch = typeof setHistSearch === 'function';
-    const okDetail = typeof saveHistoryDetail === 'function';
-    const okExpand = typeof toggleHistExpand === 'function';
-    const okRing = typeof renderAccuracyRingSVG === 'function';
-    _log('复盘UI:', okSearch?"✅setHistSearch":"❌setHistSearch", okDetail?"✅saveHistoryDetail":"❌saveHistoryDetail", okExpand?"✅toggleHistExpand":"❌toggleHistExpand", okRing?"✅renderAccuracyRingSVG":"❌renderAccuracyRingSVG");
-  }catch(e){_log('复盘UI: ❌err',e);}
-})();
-  }
 
 /* 批次2 自测：趋势图 + 术语库 + 色标 + 时间轴 */
-  if(DEBUG){
-(function batch2SelfTest(){
-  _log("%c===== 批次2 自测：趋势图 & 术语 & 色标 & 时间轴 =====","color:#6B5CA5;font-weight:bold;");
-  try { _log('趋势图:', typeof renderTrendCharts === 'function' ? "✅function" : "❌"+typeof renderTrendCharts); }catch(e){_log('趋势图: ❌err',e);}
-  try { _log('术语库:', Object.keys(TERM_GLOSSARY).length >= 30 ? "✅"+Object.keys(TERM_GLOSSARY).length+"条" : "❌"+Object.keys(TERM_GLOSSARY).length); }catch(e){_log('术语库: ❌err',e);}
-  try { _log('色标:', typeof addVerdictBadge === 'function' ? "✅function" : "❌"+typeof addVerdictBadge); }catch(e){_log('色标: ❌err',e);}
-  try { _log('时间轴:', typeof renderTimeline === 'function' ? "✅function" : "❌"+typeof renderTimeline); }catch(e){_log('时间轴: ❌err',e);}
-  try { _log('术语包裹:', typeof wrapTerms === 'function' ? "✅function" : "❌"+typeof wrapTerms); }catch(e){_log('术语包裹: ❌err',e);}
-  try { _log('视图切换:', typeof setHistView === 'function' ? "✅function" : "❌"+typeof setHistView); }catch(e){_log('视图切换: ❌err',e);}
-  try {
-    const v = verdictColor("大吉亨通顺利");
-    const v2 = verdictColor("凶咎破败不顺");
-    const v3 = verdictColor("宜慎守缓待");
-    _log('verdictColor(吉):', v==='good'?"✅good":"❌"+v, 'verdictColor(凶):', v2==='bad'?"✅bad":"❌"+v2, 'verdictColor(中):', v3==='mid'?"✅mid":"❌"+v3);
-  }catch(e){_log('verdictColor: ❌err',e);}
-  try {
-    const out = wrapTerms("值符与值使同宫，伏吟之象");
-    const ok = out.indexOf('class="term"')>=0 && out.indexOf('data-term="值符"')>=0;
-    _log('wrapTerms包裹:', ok?"✅含span":"❌未包裹");
-  }catch(e){_log('wrapTerms: ❌err',e);}
-  try {
-    const svg = renderTarotPieChart();
-    const hasSvg = svg.indexOf("<svg")>=0 && svg.indexOf("<path")>=0;
-    _log('塔罗饼图:', hasSvg?"✅含svg+path":"❌"+(typeof svg));
-  }catch(e){_log('塔罗饼图: ❌err',e);}
-  try {
-    const svg = renderZodiacLineChart();
-    const hasSvg = svg.indexOf("<svg")>=0 && svg.indexOf("<polyline")>=0;
-    _log('星座折线:', hasSvg?"✅含svg+polyline":"❌");
-  }catch(e){_log('星座折线: ❌err',e);}
-})();
-  }
 
 /* 批次B 自测：规律报告 + 命理词典 */
-  if(DEBUG){
-(function batchBSelfTest(){
-  _log("%c===== 批次B 自测：规律报告 & 命理词典 =====","color:#8B6F47;font-weight:bold;");
-  try { _log('规律报告:', typeof analyzeMyPatterns === 'function' ? "✅function" : "❌"+typeof analyzeMyPatterns); }catch(e){_log('规律报告: ❌err',e);}
-  try { 
-    const n = Object.keys(TERM_GLOSSARY).length;
-    _log('术语库条目:', n, '>=150?', n>=150 ? `✅${n}条` : `❌${n}条不足150`); 
-  }catch(e){_log('术语库条目: ❌err',e);}
-  try { 
-    const okOpen = typeof openGlossary === 'function';
-    const okSearch = typeof searchGlossary === 'function';
-    _log('词典UI:', okOpen?"✅openGlossary":"❌openGlossary", okSearch?"✅searchGlossary":"❌searchGlossary"); 
-  }catch(e){_log('词典UI: ❌err',e);}
-  try {
-    const r = analyzeMyPatterns();
-    const hasFields = r && r.byModule && r.byCategory && r.topTarot && r.qimenGe && r.monthlyTrend;
-    _log('规律示例输出字段:', hasFields ? "✅{byModule,byCategory,topTarot,qimenGe,monthlyTrend}" : "❌缺少字段");
-    if (hasFields) _log('  分类数:', Object.keys(r.byCategory).length, '塔罗命中:', r.topTarot.length, '奇门格局:', r.qimenGe.length, '月份:', r.monthlyTrend.length);
-  }catch(e){_log('规律示例: ❌err',e);}
-  try {
-    const html = renderMyPatternsHTML();
-    const ok = html.indexOf("规律报告")>=0 && html.indexOf("acc-bar-row")>=0;
-    _log('规律报告HTML:', ok?"✅结构正确":"❌结构异常");
-  }catch(e){_log('规律报告HTML: ❌err',e);}
-  try {
-    const svg = renderMonthlyTrendSVG([{ym:"2025-01",label:"1月",total:8,marked:5,hit:4,miss:1,rate:80},{ym:"2025-02",label:"2月",total:12,marked:8,hit:5,miss:3,rate:63}]);
-    const hasSvg = svg.indexOf("<svg")>=0 && svg.indexOf("<rect")>=0 && svg.indexOf("<polyline")>=0;
-    _log('月度趋势SVG:', hasSvg?"✅含svg+rect+polyline":"❌");
-  }catch(e){_log('月度趋势SVG: ❌err',e);}
-  try {
-    const catN = Object.keys(TERM_CATEGORY||{}).length;
-    const n = Object.keys(TERM_GLOSSARY).length;
-    _log('TERM_CATEGORY条目:', catN, '与术语库一致?', catN===n ? "✅一致" : `❌${catN} vs ${n}`);
-  }catch(e){_log('TERM_CATEGORY: ❌err',e);}
-  try {
-    const catOk = TERM_CATEGORY && TERM_CATEGORY["值符"]==="qimen" && TERM_CATEGORY["甲木"]==="bazi" && TERM_CATEGORY["乾卦"]==="zhouyi" && TERM_CATEGORY["愚者"]==="tarot" && TERM_CATEGORY["大安"]==="misc";
-    _log('分类抽样:', catOk?"✅5类都命中":"❌分类缺失");
-  }catch(e){_log('分类抽样: ❌err',e);}
-})();
-  }
 
 /* =========================================================
  *  批次C 优化⑤ 今日首页 8 个小组件渲染函数
@@ -21451,22 +20934,6 @@ setTimeout(function(){ try{ if(typeof CITIES!=="undefined"&&Object.keys(CITIES).
 const _HS='h5,.desc-title,.desc-sub-title,.card-title,.bz-five-title,.bz-wuxing-title,.bz-wx-result,.aspect-title';
 function makeLongResultCollapsible(I,R){const E=document.getElementById(I);if(!E)return;const H=Array.from(E.querySelectorAll(_HS)).filter(h=>h.closest('#'+I));if(!H.length)return;const T=h=>{const t=h.textContent.trim();return t.length>20?t.slice(0,20):t};H.forEach(h=>{const B=[];let n=h.nextSibling;while(n){if(n.nodeType===1&&n.matches(_HS))break;B.push(n);n=n.nextSibling}if(!B.length)return;const W=document.createElement('div');W.className='result-block collapsible';W.dataset.title=T(h);const d=document.createElement('div');d.className='rb-header';d.innerHTML=`<span class="rb-title">${T(h)}</span><span class="rb-arrow">\u25BE</span>`;d.onclick=()=>W.classList.toggle('collapsed');const b=document.createElement('div');b.className='rb-body';h.parentNode.insertBefore(W,h);W.appendChild(d);W.appendChild(b);b.appendChild(h);B.forEach(s=>b.appendChild(s));if(R&&R.defaultCollapsed&&R.defaultCollapsed(T(h)))W.classList.add('collapsed')})}
 /* 批次C 自测 */
-  if(DEBUG){
-(function batchCSelfTest(){
-  _log("%c===== 批次C 自测：分享卡 & 今日小组件 =====","color:#A0522D;font-weight:bold;");
-  try { _log('分享卡函数:', typeof generateShareCardImage === 'function', typeof buildShareCardHTML === 'function', typeof onShareCardClick === 'function'); }catch(e){_log('分享卡函数: ❌err',e);}
-  try { _log('小组件函数:', typeof renderWidget_5score==='function', typeof renderWidget_dailyTarot==='function', typeof renderWidget_godsDir==='function', typeof renderWidget_wuxingToday==='function', typeof renderWidget_jqCountdown==='function', typeof renderWidget_festivalCountdown==='function', typeof renderWidget_yijiRadar==='function', typeof renderWidget_peopleShortcut==='function'); }catch(e){_log('小组件函数: ❌err',e);}
-  try { _log('renderToday:', typeof renderToday === 'function' ? "✅function" : "❌"+typeof renderToday); }catch(e){_log('renderToday: ❌err',e);}
-  try {
-    const tm = typeof buildShareCardHTML === 'function' ? buildShareCardHTML('bazi', {pillars:[{col:"年柱",gz:"甲子",nayin:"海中金",wx:"木水"},{col:"月柱",gz:"丙寅",nayin:"炉中火",wx:"火木"},{col:"日柱",gz:"戊辰",nayin:"大林木",wx:"土土"},{col:"时柱",gz:"庚申",nayin:"石榴木",wx:"金金"}], dayGan:"戊", zodiac:"龙", yueLing:"芒种", wangshuai:"旺", lack:[], xiYong:["火","土"], wxScore:{木:20,火:25,土:35,金:15,水:10}}) : null;
-    _log('分享卡HTML(bazi):', tm && tm.html && tm.html.includes("知命 V2") ? "✅结构含品牌" : "❌缺少");
-  }catch(e){_log('分享卡HTML: ❌err',e);}
-  try {
-    const n = Object.keys(TERM_GLOSSARY).length;
-    _log('术语库:', n, '≥286?', n>=286 ? `✅${n}条` : `❌${n}条不足`);
-  }catch(e){_log('术语库: ❌err',e);}
-})();
-  }
 
 window._selfTest = function(){
     validateJieqi();
@@ -21956,17 +21423,6 @@ function renderDiaryMonthlyStats(y, m){
 }
 
 /* ===== 批次X1 自测 ===== */
-  if(DEBUG){
-(function batchX1SelfTest(){
-  setTimeout(()=>{
-    _log("%c===== 批次X1 自测：PWA & 占卜日记 =====","color:#8B6F47;font-weight:bold;");
-    _log('PWA:', typeof PWA_MANIFEST_JSON === 'string', typeof ICON192_SVG === 'string');
-    _log('日记:', typeof openDiaryModal === 'function', typeof saveDiaryEntry === 'function');
-    _log('TYPE_LABEL数量:', Object.keys(TYPE_LABEL).length, '(应为11)');
-    _log('HIST_TYPE_COLOR数量:', Object.keys(HIST_TYPE_COLOR).length, '(应为11)');
-  }, 60);
-})();
-  }
 
 window.openDiaryModal = openDiaryModal;
 window.closeDiaryModal = closeDiaryModal;
@@ -22688,174 +22144,6 @@ function buildLingshuCopyText(r){
 /* =========================================================
  *  X2 类型扩展 - summarizeHist / restoreHistory / copyResult / buildShareCardHTML
  * =======================================================*/
-(function extendSummarizeHistX2(){
-  const orig = window.summarizeHist;
-  window.summarizeHist = function(h){
-    try{
-      if (h.type === "meihua"){
-        const i = h.input || {};
-        const r = h.result || {};
-        const modeMap = {time:"时间",num:"数字",zi:"字占"};
-        const mode = modeMap[i.mode] || "";
-        const ben = r.benGua ? r.benGua.name : "";
-        const bian = r.bianGua ? r.bianGua.name : "";
-        const q = i.question ? String(i.question).slice(0, 14) : "";
-        return `<b>梅花</b>·${mode}：<b style="color:var(--pri);">${ben}</b>→${bian} ${r.rel?("("+r.rel.level+")"):""} ${q?"问:"+q:""}`;
-      }
-      if (h.type === "lingshu"){
-        const i = h.input || {};
-        const r = h.result || {};
-        const n = r.lifeNum || "?";
-        const mast = r.isMaster ? "(卓)" : "";
-        return `<b>灵数</b>：${i.year||""}-${i.month||""}-${i.day||""} → 命数<b style="color:var(--pri);">${n}</b>${mast} · 流年${r.personalYear||"?"}`;
-      }
-    }catch(e){}
-    return orig(h);
-  };
-})();
-(function extendRestoreHistX2(){
-  const orig = window.restoreHistory;
-  window.restoreHistory = function(id){
-    const h = getHistory().find(x=>x.id===id);
-    if (!h) return;
-    if (h.type === "meihua"){
-      const i = h.input || {};
-      switchTab("cn"); switchSec("cn","cn7");
-      if (i.mode){ setMhMode(i.mode); }
-      if (i.mode === "time"){
-        document.getElementById("mh-year").value = i.year || "";
-        document.getElementById("mh-month").value = i.month || "";
-        document.getElementById("mh-day").value = i.day || "";
-        document.getElementById("mh-hour").value = i.hour || "";
-        document.getElementById("mh-minute").value = i.minute || 0;
-      } else if (i.mode === "num"){
-        document.getElementById("mh-num1").value = i.num1 || "";
-        document.getElementById("mh-num2").value = i.num2 || "";
-      } else if (i.mode === "zi"){
-        document.getElementById("mh-zi").value = i.zi || "";
-      }
-      document.getElementById("mh-question").value = i.question || "";
-      calcMeihua();
-      closeHistory();
-      return;
-    }
-    if (h.type === "lingshu"){
-      const i = h.input || {};
-      switchTab("wu"); switchSec("wu","wu3");
-      document.getElementById("ls-year").value = i.year || "";
-      document.getElementById("ls-month").value = i.month || "";
-      document.getElementById("ls-day").value = i.day || "";
-      calcLingshu();
-      closeHistory();
-      return;
-    }
-    orig(id);
-  };
-})();
-(function extendCopyResultX2(){
-  const orig = window.copyResult;
-  window.copyResult = function(){
-    const activeSec = document.querySelector(".section.active");
-    const secId = activeSec ? activeSec.id : "";
-    if (secId === "sec-cn7" && _lastMeihuaResult){
-      return _execCopy(buildMeihuaCopyText(_lastMeihuaResult));
-    }
-    if (secId === "sec-wu3" && _lastLingshuResult){
-      return _execCopy(buildLingshuCopyText(_lastLingshuResult));
-    }
-    orig();
-  };
-})();
-(function extendShareCardX2(){
-  const orig = window.buildShareCardHTML;
-  window.buildShareCardHTML = function(type, r){
-    const W = 720, IS_DARK = document.body.classList.contains("theme-dark");
-    const BRAND = "#6A9B52", BRAND_DARK = "#4C7A3A", TEXT_C = "#2b2b2b", SUB = "#666", BG = IS_DARK ? "#2a2620" : "#FAF8F5", CARD_BG = IS_DARK ? "#3A3530" : "#ffffff";
-    const WU_BRAND = "#C78FB8", WU_BRAND_DARK = "#9E6A92";
-    const now = new Date();
-    const dateLabel = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,"0")}.${String(now.getDate()).padStart(2,"0")}`;
-    if (type === "meihua"){
-      const title = "🌸 梅花易数";
-      const benG = r.benGua || {}, huG = r.huGua || {}, bianG = r.bianGua || {};
-      const guaMini = (g,tag,c) => g && g.top ? `<div style="flex:1;padding:10px;text-align:center;background:${IS_DARK?'#3f382c':'#EFE6D8'};border-radius:10px;margin:0 4px;border:2px solid ${c||'transparent'};">
-        <div style="font-size:11px;color:${SUB};margin-bottom:2px;">${tag}</div>
-        <div style="font-size:30px;line-height:1;color:${BRAND_DARK};">${g.top.symbol||""}${g.bot.symbol||""}</div>
-        <div style="font-size:14px;font-weight:700;">${g.name||""}</div>
-        <div style="font-size:10px;color:${SUB};">上${g.top?g.top.name:""}${g.top?g.top.wx:""} / 下${g.bot?g.bot.name:""}${g.bot?g.bot.wx:""}</div>
-      </div>` : "";
-      const relColor = (r.rel && r.rel.color) || BRAND;
-      const bodyHTML = `
-        <div style="margin:0 0 12px;">
-          <div style="font-size:12px;color:${SUB};margin-bottom:4px;">${r.modeName||""}</div>
-          <div style="font-size:13px;color:${TEXT_C};line-height:1.6;">${r.inputSummary||""}</div>
-          ${r.question?`<div style="font-size:12px;color:${BRAND_DARK};margin-top:4px;">💬 ${r.question}</div>`:""}
-        </div>
-        <div style="display:flex;margin:0 0 14px;">
-          ${guaMini(benG, "本卦·现状", (r.rel?"#FFC107":"transparent"))}
-          ${guaMini(huG, "互卦·过程")}
-          ${guaMini(bianG, "变卦·结果")}
-        </div>
-        <div style="background:linear-gradient(135deg,${IS_DARK?'#3f382c':'#EFE6D8'} 0%,${CARD_BG} 100%);border-radius:12px;padding:16px;margin:0 0 12px;border:2px solid ${relColor};">
-          <div style="display:flex;justify-content:center;align-items:center;gap:18px;">
-            <div style="text-align:center;">
-              <div style="font-size:24px;">${r.tiYong&&r.tiYong.tiGua?r.tiYong.tiGua.symbol:""}</div>
-              <div style="font-size:13px;font-weight:700;">体·${r.tiYong&&r.tiYong.tiGua?r.tiYong.tiGua.name:""}${r.tiWx?"("+r.tiWx+")":""}</div>
-            </div>
-            <div style="font-size:32px;">${r.rel?r.rel.emoji:""}</div>
-            <div style="text-align:center;">
-              <div style="font-size:24px;">${r.tiYong&&r.tiYong.yongGua?r.tiYong.yongGua.symbol:""}</div>
-              <div style="font-size:13px;font-weight:700;">用·${r.tiYong&&r.tiYong.yongGua?r.tiYong.yongGua.name:""}${r.yongWx?"("+r.yongWx+")":""}</div>
-            </div>
-          </div>
-          <div style="text-align:center;margin-top:10px;"><span style="padding:4px 14px;border-radius:12px;background:${relColor};color:#fff;font-size:14px;font-weight:700;">${r.rel?r.rel.label:""} · ${r.rel?r.rel.level:""}</span></div>
-          <div style="margin-top:8px;font-size:12px;color:${TEXT_C};line-height:1.6;text-align:center;">${r.rel?r.rel.desc:""}</div>
-        </div>
-        <div style="font-size:12px;color:${TEXT_C};line-height:1.8;">
-          ${r.tip?`<div>💼 ${r.tip.career}</div><div>💕 ${r.tip.love}</div><div>🎯 ${r.tip.decision}</div>`:""}
-        </div>`;
-      return _wrapShareCard(W, BG, CARD_BG, title, dateLabel, bodyHTML, 1080, BRAND);
-    }
-    if (type === "lingshu"){
-      const title = "🔢 生命灵数";
-      const c = r.mainColor || WU_BRAND;
-      const bodyHTML = `
-        <div style="text-align:center;background:linear-gradient(135deg,${IS_DARK?'#352f50':'#F3E5F5'} 0%,${CARD_BG} 100%);border:3px solid ${c};border-radius:16px;padding:20px;margin:0 0 14px;">
-          <div style="font-size:12px;color:${WU_BRAND_DARK};font-weight:700;">生命灵数 · 命数</div>
-          <div style="font-size:96px;font-weight:900;line-height:1;color:${c};margin:6px 0;">${r.lifeNum||"?"}</div>
-          ${r.isMaster && r.lifeInfo ? `<div style="font-size:14px;font-weight:700;color:#8E24AA;">${r.lifeInfo.title||""}</div>`:""}
-          <div style="font-size:13px;color:${TEXT_C};margin-top:6px;">出生：${r.year}-${String(r.month).padStart(2,"0")}-${String(r.day).padStart(2,"0")}</div>
-        </div>
-        <div style="display:flex;gap:8px;margin:0 0 14px;">
-          <div style="flex:1;background:${IS_DARK?'#352f50':'#F3E5F5'};border-radius:12px;padding:12px;text-align:center;">
-            <div style="font-size:11px;color:${WU_BRAND_DARK};font-weight:600;">天赋数</div>
-            <div style="display:flex;justify-content:center;gap:6px;margin:4px 0;">
-              ${(r.talentDigits||[]).map(n=>`<div style="width:44px;height:44px;border-radius:50%;background:#8E24AA;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;">${n}</div>`).join("")}
-            </div>
-          </div>
-          <div style="flex:1;background:${CARD_BG};border:1px solid var(--card-border,#ece3d6);border-radius:12px;padding:12px;text-align:center;">
-            <div style="font-size:11px;color:${WU_BRAND_DARK};font-weight:600;">生日数</div>
-            <div style="width:44px;height:44px;border-radius:50%;background:#4A6B8A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;margin:4px auto;">${r.birthNum||"?"}</div>
-          </div>
-          <div style="flex:1;background:${CARD_BG};border:1px solid var(--card-border,#ece3d6);border-radius:12px;padding:12px;text-align:center;">
-            <div style="font-size:11px;color:${WU_BRAND_DARK};font-weight:600;">个人年</div>
-            <div style="width:44px;height:44px;border-radius:50%;background:${r.pInfo?"#58A77A":"#888"};color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;margin:4px auto;">${r.personalYear||"?"}</div>
-          </div>
-        </div>
-        ${r.pInfo?`<div style="background:${IS_DARK?'#352f50':'#F3E5F5'};border-radius:12px;padding:12px 14px;margin:0 0 12px;">
-          <div style="font-size:13px;font-weight:700;color:${WU_BRAND_DARK};margin-bottom:4px;">📅 ${new Date().getFullYear()}个人年${r.personalYear} · ${r.pInfo.title}（${r.pInfo.theme}）</div>
-          <div style="font-size:12px;color:${TEXT_C};line-height:1.7;">${r.pInfo.desc}</div>
-        </div>`:""}
-        ${r.lifeInfo?`<div style="font-size:12px;color:${TEXT_C};line-height:1.7;">
-          <div style="margin-bottom:4px;"><b style="color:${WU_BRAND_DARK};">天赋概述：</b>${r.lifeInfo.talent}</div>
-          <div style="margin-bottom:4px;"><b style="color:${WU_BRAND_DARK};">事业方向：</b>${r.lifeInfo.career}</div>
-          <div style="margin-bottom:4px;"><b style="color:${WU_BRAND_DARK};">感情模式：</b>${r.lifeInfo.love}</div>
-          <div><b style="color:#B8860B;">功课：</b>${r.lifeInfo.lesson}</div>
-        </div>`:""}`;
-      return _wrapShareCard(W, BG, CARD_BG, title, dateLabel, bodyHTML, 1280, WU_BRAND);
-    }
-    return orig(type, r);
-  };
-})();
 function _wrapShareCard(W, BG, CARD_BG, title, dateLabel, bodyHTML, cardH, brandColor){
   const BRAND = brandColor || "#8B6F47";
   return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:0;">
@@ -24637,26 +23925,6 @@ window.setHistFeedback = function(id, val){
   try{ renderHistory(); }catch(_){}
 };
 /* ---- 5. 西玄 subtab 支持 wu6/wu7 ---- */
-(function extendWuSubtabs(){
-  try{
-    const st = document.getElementById('wuSubtabs');
-    if(!st) return;
-    const need = ['wu6','wu7'];
-    const have = Array.from(st.querySelectorAll('.subtab')).map(function(t){ return t.dataset.sec; });
-    need.forEach(function(sec){
-      if(have.indexOf(sec) < 0){
-        const b = document.createElement('div');
-        b.className = 'subtab';
-        b.dataset.sec = sec;
-        b.setAttribute('role','tab');
-        b.setAttribute('aria-selected','false');
-        b.setAttribute('tabindex','0');
-        b.textContent = sec==='wu6' ? '🪙 决策币' : '🎡 转盘';
-        st.appendChild(b);
-      }
-    });
-  }catch(_){}
-})();
 /* ---- 7. 占卜日记关联历史记录 ---- */
 function _diaryHistSelectHTML(dateStr){
   const all = getHistory().slice(0,20);
