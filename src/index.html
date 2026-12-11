@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.202.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.203.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2898,7 +2898,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.202.0-20261212'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.203.0-20261212'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -7360,14 +7360,14 @@ const TERM_CATEGORY = {
 };
 /* ---- 卦辞解读加强（v2.198.0）：卦象结构人话+爻位通例+取断规则——全生成式 ---- */
 const _TRI8 = {
-  '乾':{xiang:'天',wu:'金',yi:'刚健开创，主动担当',role:'外环境是强力推动'},
-  '坤':{xiang:'地',wu:'土',yi:'承载包容，顺势配合',role:'外环境是厚土托底'},
-  '震':{xiang:'雷',wu:'木',yi:'萌动突发，破土而出',role:'外环境是变动与机会'},
-  '巽':{xiang:'风',wu:'木',yi:'渗透渐进，无孔不入',role:'外环境是柔和渗透'},
-  '坎':{xiang:'水',wu:'水',yi:'险陷流动，暗流涌动',role:'外环境有风险陷阱'},
-  '离':{xiang:'火',wu:'火',yi:'附丽显明，光明外露',role:'外环境是显性舞台'},
-  '艮':{xiang:'山',wu:'土',yi:'止蓄沉稳，宜守不宜进',role:'外环境是阻力与停顿'},
-  '兑':{xiang:'泽',wu:'金',yi:'悦纳交流，开心社交',role:'外环境是人际红利'}
+  '乾':{xiang:'天',wu:'金',yi:'刚健开创，主动担当'},
+  '坤':{xiang:'地',wu:'土',yi:'承载包容，顺势配合'},
+  '震':{xiang:'雷',wu:'木',yi:'萌动突发，破土而出'},
+  '巽':{xiang:'风',wu:'木',yi:'渗透渐进，无孔不入'},
+  '坎':{xiang:'水',wu:'水',yi:'险陷流动，暗流涌动'},
+  '离':{xiang:'火',wu:'火',yi:'附丽显明，光明外露'},
+  '艮':{xiang:'山',wu:'土',yi:'止蓄沉稳，宜守不宜进'},
+  '兑':{xiang:'泽',wu:'金',yi:'悦纳交流，开心社交'}
 };
 function _WXRel(a, b){ /* a 对 b 的作用：0比和 1生 2克 3生我 4克我 */
   var WXO={'金':0,'木':1,'水':2,'火':3,'土':4};
@@ -7384,14 +7384,14 @@ function _guaJiegou(shangName, xiaName){
   var up=_TRI8[shangName], low=_TRI8[xiaName];
   if(!up||!low) return '';
   var rel=_WXRel(up.wu, low.wu);
-  var relTxt=['内外同类，主客一心——你自己和处境步调一致；同类相叠特点加倍——吉卦加倍顺，险卦加倍险，别掉以轻心','外部在滋养内部——环境正给你输送养分，借势而上','外部压制内部——环境在给你压力，守住核心别硬顶','内部在供养外部——你在付出支撑局面，注意别被掏空','内部受外部克制——根基承压，先稳住自己再谈突破'][rel];
+  var relTxt=['内外同类主客一心；同类相叠特点加倍——吉上加吉，险上加险','外部滋养内部——环境正给你养分，借势而上','外部压制内部——环境施压，守住核心别硬顶','内部供养外部——你在付出支撑局面，别被掏空','内部受克制——根基承压，先稳住自己'][rel];
   return '<div class="dp-item"><b>卦象结构（'+up.xiang+'上'+low.xiang+'下）</b>：'+up.role+'，内在基础是「'+low.yi+'」。五行上'+up.wu+'对'+low.wu+'——'+relTxt+'。</div>';
 }
 function _yaoTongli(pos, yao, isChange){
   /* pos 1-6, yao 'y'/'g' */
   var YANG = yao==='g';
   var names=['初爻','二爻','三爻','四爻','五爻','上爻'];
-  var roles=['事情的萌芽期——刚冒头，底子还没立起来','内卦的中枢——自己的核心盘面，得中多稳','内外交界的关口——最凶险的位置，进退都要慎','靠近决策层的辅位——伴君如伴虎，多惧但有机会','尊位、全局顶点——得中得正，最容易出成果','事情的终点——物极必反，要么收官要么过火'];
+  var roles=['萌芽期——刚冒头，底子未立','内卦中枢——核心盘面，得中多稳','内外交界——最凶险的位置，进退都要慎','近决策层辅位——伴君如伴虎，多惧有机会','尊位全局顶点——得中得正，易出成果','终点——物极必反，收官或过火'];
   var wei='';
   var odd=pos%2===1;
   if(YANG&&odd) wei='阳爻居阳位，得位——名正言顺';
@@ -7402,12 +7402,12 @@ function _yaoTongli(pos, yao, isChange){
 }
 function _changeRule(n){
   var rules=['一个变爻都没有——以本卦卦辞断事：局势稳定，看「'+''+'卦辞白话」即可',
-  '一个变爻——以本卦变爻的爻辞为主断：变爻就是答案所在，看下方爻位解读',
-  '两个变爻——以本卦两个变爻为准，且上面那个为主：两股变化叠加，取靠上的',
-  '三个变爻——本卦与变卦的卦辞合参：局面纠缠，两头都要看',
-  '四个变爻——以变卦的两个不变爻为准：变化太剧烈，反而在「没变的部分」里找答案',
-  '五个变爻——以变卦那个不变爻为准：万变中唯一的定盘星就是答案',
-  '六个全变——乾坤两卦用「用九/用六」，其余以变卦卦辞断：彻底翻盘，直接看变卦'];
+  '以本卦变爻爻辞为主断——变爻就是答案，看下方解读',
+  '两个变爻——取本卦靠上的那个变爻为准',
+  '三个变爻——本卦与变卦卦辞合参，两头都看',
+  '四个变爻——以变卦两个不变爻为准，答案在没变的部分',
+  '五个变爻——以变卦唯一不变爻为准，那颗定盘星就是答案',
+  '六爻全变——乾坤用用九用六，其余直接以变卦卦辞断'];
   return rules[n];
 }
 window._guaJiegou=_guaJiegou;
@@ -7421,7 +7421,7 @@ window._yaoTongliBatch=function(yinyang, changes){
       var yao=(yinyang[i]===0)?'g':'y';
       rows+='<div class="dp-item">'+_yaoTongli(i+1, yao, changes&&changes[i]===1)+'</div>';
     }
-    return '<details class="fold" style="margin-top:10px;"><summary style="cursor:pointer;font-size:12px;color:var(--text-hint);">⌄ 六爻逐条 · 爻位通例（点开看每根爻的人话）</summary><div style="margin-top:6px;">'+rows+'</div></details>';
+    return '<details class="fold" style="margin-top:10px;"><summary style="cursor:pointer;font-size:12px;color:var(--text-hint);">⌄ 六爻逐条 · 爻位通例</summary><div style="margin-top:6px;">'+rows+'</div></details>';
   }catch(_e){ return ''; }
 };
 
@@ -9567,7 +9567,7 @@ function calcZhouyi(autoGen){
       <div class="card-title">综合简断</div>
       <div class="desc-text">本卦【${thisName}】代表当前现状：${thisBrief}<br>${noChange?"":"变卦【"+changeName+"】代表未来走向/变化结果："+(TEXT.zhouyi.hex[changeIdx]||[])[2]+"<br>"}建议：结合变爻位置与本变卦卦辞综合判断，${noChange?"事多稳定、守正待时":"顺势而为、灵活调整，重视变爻提示的关键转折点。"}</div>
     </div>
-    <div class="hint">※ 卦辞与简解均为通用文本，64卦完整版仅用于娱乐参考。</div>
+
   `;
   document.getElementById("zy-result").innerHTML = enhanceResultHtml(html);
   try{
@@ -23845,33 +23845,6 @@ try{ window.onShareCardClick    = (typeof onShareCardClick    === 'function') ? 
 window.onShareCardClick = window.onShareCardClick || function(){};
 
 /* ===== [v2.158.0] 首屏「此刻最该做」主张卡挂钩（主包执行，renderHeroNow 在 health 块按需加载） ===== */
-(function hookHeroNow(){
-  function refresh(){
-    try{
-      if(typeof window.renderHeroNow === 'function'){ window.renderHeroNow(); return; }
-      if(typeof window.__ensureMod === 'function'){
-        window.__ensureMod('health').then(function(){
-          try{ window.renderHeroNow && window.renderHeroNow(); }catch(_){}
-        }).catch(function(){});
-      }
-    }catch(_e){}
-  }
-  try{ window.__heroNowRefresh = refresh; }catch(_){}
-  try{
-    var _orig = window.renderToday;
-    if(typeof _orig === 'function'){
-      window.renderToday = function(){
-        var _r = _orig.apply(this, arguments);
-        setTimeout(function(){ try{ window.__heroNowRefresh && window.__heroNowRefresh(); }catch(_){} }, 0);
-        return _r;
-      };
-    }
-  }catch(_e){}
-  // 首屏首绘：用 setTimeout 而非 requestIdleCallback——本项目有大量 setInterval/rAF 探针，
-  // idle 回调可能被长期饿死（线上实测主张卡一直停在骨架）。延迟 600ms 让出首屏渲染即可，
-  // health 块本就是切黄历/养生页要加载的模块，不额外增加关键路径负担。
-  setTimeout(function(){ try{ window.__heroNowRefresh && window.__heroNowRefresh(); }catch(_){} }, 600);
-})();
 
 </script>
 <div id="liupaiModal" class="liupai-panel-overlay" style="display:none;" onclick="if(event.target===this)closeLiupaiModal()">
@@ -24321,29 +24294,6 @@ function _renderDiaryLinked(dateStr){
   host.innerHTML = '<div style="font-size:12px;color:var(--pri);cursor:pointer;text-decoration:underline;" onclick="window.restoreHistory(\''+hid+'\')">🔗 ['+label+'] '+sum+'</div>';
 }
 /* hook renderDiaryDayDetail 追加关联选择器 */
-(function hookDiaryDayDetail(){
-  const orig = renderDiaryDayDetail;
-  renderDiaryDayDetail = function(dateStr){
-    orig.apply(this, arguments);
-    try{
-      const host = document.getElementById('diaryDayDetail');
-      if(!host) return;
-      const safeDateStr = String(dateStr).replace(/'/g,"&#39;");
-      const sel = _diaryHistSelectHTML(safeDateStr);
-      if(!sel) return;
-      const note = host.querySelector('.diary-note');
-      if(note && !host.querySelector('#diaryHistSel-'+safeDateStr)){
-        const div = document.createElement('div');
-        div.innerHTML = sel;
-        note.parentNode.insertBefore(div, note.nextSibling);
-        _renderDiaryLinked(safeDateStr);
-        const entry = loadDiaryEntry(safeDateStr) || {};
-        const s = document.getElementById('diaryHistSel-'+safeDateStr);
-        if(s && entry.linkedHistId) s.value = entry.linkedHistId;
-      }
-    }catch(_){}
-  };
-})();
 /* ---- 8. 共振判定雷达图 ---- */
 window.renderGongzhenRadar = function(r){
   if(!r || !r.methods) return '';
@@ -24377,42 +24327,7 @@ window.renderGongzhenRadar = function(r){
   return '<div class="radar-wrap">'+defs+'<svg viewBox="0 0 '+W+' '+H+'" style="background:var(--card);border-radius:12px;border:1px solid var(--card-border);">'+axis+'<path d="'+poly+'" fill="'+fill+'" stroke="rgba(212,175,55,0.6)" stroke-width="2"/><circle cx="'+cx+'" cy="'+cy+'" r="3" fill="#D4AF37"/><text x="'+cx+'" y="'+cy+'" text-anchor="middle" dominant-baseline="middle" fill="'+levelColor+'" font-size="18" font-weight="800" dy="-2">'+levelText+'</text></svg></div>';
 };
 /* hook calcGongzhen 在 gz-result 追加雷达图 */
-(function hookGongzhenResult(){
-  const orig = calcGongzhen;
-  calcGongzhen = function(){
-    orig.apply(this, arguments);
-    try{
-      const r = window._lastGongzhenResult;
-      if(!r) return;
-      const host = document.getElementById('gz-result');
-      if(!host) return;
-      let radar = document.getElementById('gz-radar');
-      if(!radar){
-        radar = document.createElement('div');
-        radar.id = 'gz-radar';
-        host.appendChild(radar);
-      }
-      radar.innerHTML = window.renderGongzhenRadar(r);
-    }catch(_){}
-  };
-})();
 /* 在 switchSec('cn','cn1c') 时若已有结果也补雷达图 */
-(function hookSwitchSecRadar(){
-  const orig = switchSec;
-  switchSec = function(page, sec){
-    orig.apply(this, arguments);
-    try{
-      if(page==='cn' && sec==='cn1c' && window._lastGongzhenResult){
-        const host = document.getElementById('gz-result');
-        if(host && !document.getElementById('gz-radar')){
-          const d = document.createElement('div'); d.id='gz-radar'; host.appendChild(d);
-        }
-        const radar = document.getElementById('gz-radar');
-        if(radar) radar.innerHTML = window.renderGongzhenRadar(window._lastGongzhenResult);
-      }
-    }catch(_){}
-  };
-})();
 /* 页面初始化时检查推送（修复：原引用不存在的 _checkDailyNotifyOnInit 致 ReferenceError）
  * 实际初始化已在 Phase4 中完成（askNotifyPermission + scheduleDailyNotify，见 15636 行附近）。
  * 此处仅保留安全的 noop 兼容：挂 window 兜底，避免旧代码/外部钩子引用该名字时报错。 */

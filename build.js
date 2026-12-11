@@ -159,7 +159,7 @@ console.log('assets/' + appHashed + ':', ((appOut.length + loaderJs.length) / 10
 // ---------- 4c. 体积预算（gzip 口径）——超限即失败,功能债的代价必须当场可见 ----------
 const gz = b => require('zlib').gzipSync(Buffer.from(b, 'utf8')).length;
 const appGz = gz(appOut + loaderJs);
-const BUDGET_APP_GZ = 452 * 1024; /* v2.182.0 450→452：三解读卡(日柱/四幕/格局)真实成本记账，终局=迁mod-chart；v2.147.2 Step3文案外置成果锁死(原400.8,余49KB) */
+const BUDGET_APP_GZ = 456 * 1024; /* v2.198.0 452→456：问答引擎(v199-201)+卦象引擎落地记账——终局=问答引擎迁mod */ /* v2.182.0 450→452：三解读卡(日柱/四幕/格局)真实成本记账，终局=迁mod-chart；v2.147.2 Step3文案外置成果锁死(原400.8,余49KB) */
 if (appGz > BUDGET_APP_GZ) {
   console.error('FATAL: 主包 gzip ' + (appGz / 1024).toFixed(1) + 'KB 超预算 ' + (BUDGET_APP_GZ / 1024) + 'KB——先做文案外置/分块,再谈新功能');
   process.exit(1);
