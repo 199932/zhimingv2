@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.205.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.207.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2617,11 +2617,10 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 <div class="page" id="page-health">
   <div class="section active" id="sec-health1">
     <div style="display:flex;gap:8px;margin:0 0 12px;padding:0 2px;">
-      <button id="hst-body" onclick="window._healthSub('body')" style="flex:1;padding:9px 0;border-radius:12px;border:1.5px solid var(--pri);background:var(--pri);color:#fff;font-size:13px;font-weight:700;cursor:pointer;">🩺 身体调理</button>
-      <button id="hst-fs" onclick="window._healthSub('fs')" style="flex:1;padding:9px 0;border-radius:12px;border:1.5px solid var(--card-border);background:var(--card);color:var(--text-sub);font-size:13px;font-weight:700;cursor:pointer;opacity:.8;">🧭 风水自查</button>
+
+
     </div>
     <div id="health-body"></div>
-    <div id="health-fs" style="display:none;"></div>
     <div class="foot-disclaimer">※ 穴位按压与风水调适均为传统养生/民俗文化参考，不能替代就医诊断；急症或持续不适请及时就医</div>
   </div>
 </div>
@@ -2898,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.205.0-20261212'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.207.0-20261212'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -28478,15 +28477,10 @@ try{ (function(){ var b=document.getElementById("boot"); if(!b) return;
      eat:'无需特别食补，热敷更直接：颈部热敷 15 分钟', life:'枕头换低一点的，48 小时内别猛甩头，不缓解再就医'}
     ];
 
-    function _healthSub(which){
-      var b=document.getElementById('health-body'), f=document.getElementById('health-fs');
-      var bt=document.getElementById('hst-body'), ft=document.getElementById('hst-fs');
-      if(!b||!f) return;
-      b.style.display = which==='body'?'':'none';
-      f.style.display = which==='fs'?'':'none';
-      if(which==='body'&&!b.dataset.fsInit){ b.dataset.done=''; try{ renderBody(); }catch(_hb){} } /* 每次切回重渲Top1=数据新鲜 */
-      if(bt){ bt.style.background = which==='body'?'var(--pri)':'var(--card)'; bt.style.color = which==='body'?'#fff':'var(--text-sub)'; bt.style.borderColor='var(--pri)'; bt.style.opacity = which==='body'?'1':'.8'; }
-      if(ft){ ft.style.background = which==='fs'?'var(--pri)':'var(--card)'; ft.style.color = which==='fs'?'#fff':'var(--text-sub)'; ft.style.borderColor='var(--pri)'; ft.style.opacity = which==='fs'?'1':'.8'; }
+    function _healthSub(which){ /* v2.204.1 子签已合并，兼容空转 */
+      var b=document.getElementById('health-body');
+      if(!b) return;
+      b.style.display = '';
     }
     window._healthSub = _healthSub;
 
@@ -29348,7 +29342,19 @@ function renderBody(){
         +'<div style="flex:1;"><div style="font-size:14px;font-weight:700;color:var(--text);">厨房应急 · 家里现成的就能顶上</div>'
         +'<div style="font-size:12px;color:var(--text-hint);margin-top:2px;">吃撑了、受凉了、上火了——5 分钟搞定的食疗法</div></div>'
         +'<div style="font-size:18px;color:var(--pri);">›</div></div></div>';
-      h+='<div id="health-menu" style="grid-column:1/-1;"></div><div style="grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:8px 0 2px;"><span style="font-size:12px;color:var(--text-hint);white-space:nowrap;">🔊 声音与节律</span><span style="flex:1;height:1px;background:#E3E6EC;"></span></div><div id="health-muyu" style="grid-column:1/-1;"></div><div id="health-bowl" style="grid-column:1/-1;"></div><div id="health-song" style="grid-column:1/-1;"></div><div id="health-mixer" style="grid-column:1/-1;"></div><div id="health-music"></div><div id="health-sheng"></div><div style="grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:8px 0 2px;"><span style="font-size:12px;color:var(--text-hint);white-space:nowrap;">🌬 呼吸与定力</span><span style="flex:1;height:1px;background:#E3E6EC;"></span></div><div id="health-breath"></div><div id="health-kouji"></div><div id="health-xiang"></div><div style="grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:8px 0 2px;"><span style="font-size:12px;color:var(--text-hint);white-space:nowrap;">🩺 身体与饮食</span><span style="flex:1;height:1px;background:#E3E6EC;"></span></div><div id="health-ppg"></div><div id="health-mai"></div><div id="health-flavor"></div><div id="health-pt"></div><div id="health-dy"></div><div style="grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:8px 0 2px;"><span style="font-size:12px;color:var(--text-hint);white-space:nowrap;">🏠 居住与环境</span><span style="flex:1;height:1px;background:#E3E6EC;"></span></div><div id="health-hui"></div><div id="health-detail"></div>';
+      h+='<div id="health-menu" style="grid-column:1/-1;"></div>';
+      h+='<details class="fold" id="hgrp-sound" style="margin:10px 0 2px;"><summary style="cursor:pointer;font-size:12px;color:var(--text-hint);">🔊 声音与节律 · 木鱼/颂钵/心跳/混音/声相（6 件，点开用）</summary><div style="display:grid;grid-template-columns:1fr;gap:0;margin-top:8px;">'
+        +'<div id="health-muyu" style="grid-column:1/-1;"></div><div id="health-bowl" style="grid-column:1/-1;"></div><div id="health-song" style="grid-column:1/-1;"></div><div id="health-mixer" style="grid-column:1/-1;"></div><div id="health-music" style="grid-column:1/-1;"></div><div id="health-sheng" style="grid-column:1/-1;"></div>'
+        +'</div></details>';
+      h+='<details class="fold" id="hgrp-breath" style="margin:8px 0 2px;"><summary style="cursor:pointer;font-size:12px;color:var(--text-hint);">🌬 呼吸与定力 · 呼吸/扣机/声场（3 件）</summary><div style="display:grid;grid-template-columns:1fr;gap:0;margin-top:8px;">'
+        +'<div id="health-breath" style="grid-column:1/-1;"></div><div id="health-kouji" style="grid-column:1/-1;"></div><div id="health-xiang" style="grid-column:1/-1;"></div>'
+        +'</div></details>';
+      h+='<details class="fold" id="hgrp-body" style="margin:8px 0 2px;"><summary style="cursor:pointer;font-size:12px;color:var(--text-hint);">🩺 测量与调理 · 心率/把脉/五味/拍打/导引/回环（6 件）</summary><div style="display:grid;grid-template-columns:1fr;gap:0;margin-top:8px;">'
+        +'<div id="health-ppg" style="grid-column:1/-1;"></div><div id="health-mai" style="grid-column:1/-1;"></div><div id="health-flavor" style="grid-column:1/-1;"></div><div id="health-pt" style="grid-column:1/-1;"></div><div id="health-dy" style="grid-column:1/-1;"></div><div id="health-hui" style="grid-column:1/-1;"></div><div id="health-detail" style="grid-column:1/-1;"></div>'
+        +'</div></details>';
+      h+='<details class="fold" id="hgrp-fs" style="margin:8px 0 2px;"><summary style="cursor:pointer;font-size:12px;color:var(--text-hint);">🏠 居住与环境 · 宅况自查/床头朝向（点开）</summary><div style="display:grid;grid-template-columns:1fr;gap:0;margin-top:8px;">'
+        +'<div id="health-fs-inline" style="grid-column:1/-1;"></div>'
+        +'</div></details>';
       el.innerHTML=h; el.dataset.done='1';
       try{ window._musicRender(); }catch(_e){}
       try{ window._maiRender(); }catch(_e){}
@@ -29367,6 +29373,7 @@ function renderBody(){
       try{ window._xiangRender(); }catch(_e){}
       try{ window._ptRender(); }catch(_e){}
       try{ window._dyRender(); }catch(_e){}
+      try{ window._renderHealthFS(); }catch(_e){}
     }
     window._healthPick = function(i){
       var s=SYMPTOMS[i]; var el=document.getElementById('health-detail'); if(!s||!el) return;
@@ -30095,7 +30102,7 @@ function renderBody(){
     });
   }
   window._renderHealthFS = function(){
-    var el=document.getElementById('health-fs'); if(!el) return;
+    var el=document.getElementById('health-fs-inline')||document.getElementById('health-fs'); if(!el) return;
     var r=_qmNow();
     if(!r||!r.bamen){
       el.innerHTML='<div class="widget" style="grid-column:1/-1;text-align:center;padding:24px;color:var(--text-hint);">奇门局加载中，稍后再点开试试</div><div id="fs-today-area"></div><div id="fs-map-area"></div><div id="fs-compass-area"></div>';
