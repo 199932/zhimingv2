@@ -10,6 +10,7 @@
   T4 大运单调性 —— startYear 逐 +10 / endSui-startSui===9
   T5 主张卡仅今日页显示 —— 跨 Tab 隐藏、切回恢复（v2.161 用户反馈「到处都是」防复发）
   T6 今日页仅 1 张主张卡 —— 去重（v2.162 用户反馈「两处」防复发）
+  T42 首屏主张卡自动渲染 —— 不主动触发、只等首绘，断言骨架屏被真实内容替换（v2.205.0 用户截图「有空白」防复发；T5/T6 因主动调用渲染未能拦住此 bug）
   T7 决策质量洞察分组 —— 情绪/睡眠 × 准确率的分组计算（v2.165.2）
   T8 并发合并产物共存 —— 多 agent 合并后双方功能同页共存（v2.166.0 首次实战）：
      T8a 底部 7 导航图标均为内联 SVG（我方 v2.166.0）
@@ -357,6 +358,32 @@ try:
                   '今日:%s 黄历:%s(%s) 切回:%s' % (hero['todayVis'], hero['alVis'], hero['alPage'], hero['backVis']))
             check('T6 今日页仅 1 张「此刻最该做」卡（去重）',
                   hero['todayCards']==1, '可见卡数=%d' % hero['todayCards'])
+        # ---------- T42: 首屏主张卡自动渲染（v2.205.0 用户截图「有空白」bug 固化） ----------
+        # 背景: v2.202~204 并发清理误删了 hookHeroNow IIFE（只剩孤立注释），
+        # 导致 heroNowSlot 骨架屏永不替换、首屏留空白。T5/T6 因主动调用 renderHeroNow 未能拦住。
+        # 本断言用全新页面、不主动触发，只等首绘 hook 的 600ms 定时器，验证骨架被真实内容替换。
+        hc = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        hp = hc.new_page()
+        herrs = []
+        hp.on('pageerror', lambda e: herrs.append(str(e)))
+        hp.goto(f'http://localhost:{PORT}/index.html?v=hero'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        hp.wait_for_timeout(2600)  # hook 600ms + health 懒加载 + 渲染裕量；不主动调用任何渲染函数
+        hres = hp.evaluate("""() => {
+          const slot=document.getElementById('heroNowSlot');
+          if(!slot) return {err:'no slot'};
+          return {txt:(slot.innerText||'').trim(),
+                  shimmer: !!slot.querySelector('[style*=Shimmer]'),
+                  hooked: typeof window.__heroNowRefresh==='function'};
+        }""")
+        if hres.get('err'):
+            check('T42 首屏主张卡自动渲染（无空白）', False, hres['err'])
+        else:
+            rendered = ('此刻最该做' in hres['txt']) and not hres['shimmer']
+            check('T42 首屏主张卡自动渲染（无空白）',
+                  rendered and hres['hooked'] and not herrs,
+                  'hooked=%s rendered=%s shimmer=%s txt=%r errs=%s' % (
+                    hres['hooked'], rendered, hres['shimmer'], hres['txt'][:30], herrs[:2]))
+        hc.close()
         # ---------- T7: 决策质量洞察分组计算（v2.165.2 新功能） ----------
         # 独立 context 注入 mock: 开心日 2准 + 平静熬夜日 1准(同时进开心组) / 忧虑日 2不准
         dq_ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')

@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.204.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.205.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2898,7 +2898,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.204.0-20261212'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.205.0-20261212'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -23854,6 +23854,33 @@ try{ window.onShareCardClick    = (typeof onShareCardClick    === 'function') ? 
 window.onShareCardClick = window.onShareCardClick || function(){};
 
 /* ===== [v2.158.0] 首屏「此刻最该做」主张卡挂钩（主包执行，renderHeroNow 在 health 块按需加载） ===== */
+/* v2.205.0 修复：v2.202~204 并发清理时误删了此 IIFE（只剩孤立注释），
+   导致 heroNowSlot 的骨架屏永不渲染、首屏留一块空白。恢复之。 */
+(function hookHeroNow(){
+  function refresh(){
+    try{
+      if(typeof window.renderHeroNow === 'function'){ window.renderHeroNow(); return; }
+      if(typeof window.__ensureMod === 'function'){
+        window.__ensureMod('health').then(function(){
+          try{ window.renderHeroNow && window.renderHeroNow(); }catch(_){}
+        }).catch(function(){});
+      }
+    }catch(_e){}
+  }
+  try{ window.__heroNowRefresh = refresh; }catch(_){}
+  try{
+    var _orig = window.renderToday;
+    if(typeof _orig === 'function'){
+      window.renderToday = function(){
+        var _r = _orig.apply(this, arguments);
+        setTimeout(function(){ try{ window.__heroNowRefresh && window.__heroNowRefresh(); }catch(_){} }, 0);
+        return _r;
+      };
+    }
+  }catch(_e){}
+  // 首屏首绘：setTimeout 让出首屏渲染；health 块本就切黄历/养生页要加载
+  setTimeout(function(){ try{ window.__heroNowRefresh && window.__heroNowRefresh(); }catch(_){} }, 600);
+})();
 
 </script>
 <div id="liupaiModal" class="liupai-panel-overlay" style="display:none;" onclick="if(event.target===this)closeLiupaiModal()">
