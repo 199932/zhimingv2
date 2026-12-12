@@ -11,6 +11,7 @@
   T5 主张卡仅今日页显示 —— 跨 Tab 隐藏、切回恢复（v2.161 用户反馈「到处都是」防复发）
   T6 今日页仅 1 张主张卡 —— 去重（v2.162 用户反馈「两处」防复发）
   T42 首屏主张卡自动渲染 —— 不主动触发、只等首绘，断言骨架屏被真实内容替换（v2.205.0 用户截图「有空白」防复发；T5/T6 因主动调用渲染未能拦住此 bug）
+  T42b 首屏主张卡静态兜底 —— health 懒加载失败时首屏也不空白（v2.205.0）
   T7 决策质量洞察分组 —— 情绪/睡眠 × 准确率的分组计算（v2.165.2）
   T8 并发合并产物共存 —— 多 agent 合并后双方功能同页共存（v2.166.0 首次实战）：
      T8a 底部 7 导航图标均为内联 SVG（我方 v2.166.0）
@@ -384,6 +385,19 @@ try:
                   'hooked=%s rendered=%s shimmer=%s txt=%r errs=%s' % (
                     hres['hooked'], rendered, hres['shimmer'], hres['txt'][:30], herrs[:2]))
         hc.close()
+        # ---------- T42b: health 懒加载失败时的静态兜底（v2.205.0）----------
+        # 线上真机 health 块偶发加载失败 → renderHeroNow 永不出；静态兜底卡必须保证首屏不空白。
+        bc = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        bc.route('**/assets/mod-health.*.js', lambda route: route.abort())
+        bp = bc.new_page()
+        bp.goto(f'http://localhost:{PORT}/index.html?v=fallback'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        bp.wait_for_timeout(1800)
+        bres = bp.evaluate("""() => { const s=document.getElementById('heroNowSlot');
+          return {txt:(s?s.innerText:'').trim(), shimmer:s?!!s.querySelector('[style*=Shimmer]'):null}; }""")
+        fallback_ok = ('此刻最该做' in bres['txt']) and not bres['shimmer']
+        check('T42b 首屏主张卡静态兜底（health 加载失败也不空白）',
+              fallback_ok, 'txt=%r shimmer=%s' % (bres['txt'][:30], bres['shimmer']))
+        bc.close()
         # ---------- T7: 决策质量洞察分组计算（v2.165.2 新功能） ----------
         # 独立 context 注入 mock: 开心日 2准 + 平静熬夜日 1准(同时进开心组) / 忧虑日 2不准
         dq_ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')

@@ -1826,7 +1826,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 
 <!-- ===== 今日主Tab ===== -->
 <!-- ===== [v2.158.0] 今日主张卡：把「此刻最该做」提到首屏第一眼，对齐「今日页=身心仪表盘」产品主轴 ===== -->
-<div id="heroNowSlot" aria-label="此刻最该做" style="padding:12px 12px 0;"><div style="height:74px;border-radius:16px;background:linear-gradient(90deg,var(--card),var(--bg),var(--card));background-size:200% 100%;animation:heroShimmer 1.6s linear infinite;opacity:.6;"></div></div>
+<div id="heroNowSlot" aria-label="此刻最该做" style="padding:12px 12px 0;"><div style="position:relative;overflow:hidden;border-radius:var(--radius);padding:13px 15px;background:linear-gradient(135deg,rgba(139,111,71,.12),rgba(107,92,165,.10));border:1.5px solid var(--pri);box-shadow:0 2px 10px var(--card-shadow);"><div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--pri);">◎ 此刻最该做</div><div style="font-size:16px;font-weight:800;color:var(--text);margin-top:6px;line-height:1.4;">先停下来，看一眼当下</div><div style="font-size:12px;color:var(--text-sub);line-height:1.6;margin-top:4px;">深呼吸三次，把手头一件事做好——知命会按你的时辰与记录，在下方给你更贴切的今日建议。</div></div></div>
 <style>@keyframes heroShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}@keyframes sealDrop{0%{transform:scale(1.7) rotate(-9deg);opacity:0;}60%{transform:scale(.92) rotate(-2deg);opacity:.95;}100%{transform:scale(1) rotate(-3deg);opacity:1;}}/* 主张卡仅今日页显示：双重保险（JS 在 switchTab 已控制，CSS 兜底初始时序） */body[data-page]:not([data-page="today"]) #heroNowSlot{display:none!important;}</style>
 <!-- ===== 顶部 Primary Action Zone（新手第一眼入口） ===== -->
 <div class="primary-action" id="primaryActionZone" aria-label="今日我想算">
