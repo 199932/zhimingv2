@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.203.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.204.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2898,7 +2898,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.203.0-20261212'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.204.0-20261212'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -6201,14 +6201,16 @@ function qianDraw(byDate){
     if (p){
       const nm = escProfileName(p.name || "此人");
       const bd = [p.year, p.month, p.day].filter(v=>v).join("-");
-      profileLine = '<div class="hint" style="margin-top:6px;">🔗 本次卦签依「' + nm + '」' + (bd ? '（生日 ' + bd + '）' : '') + '的档案抽取：同一日期不同命主，卦象亦不相同。</div>';
+      profileLine = '<div style="margin-top:6px;font-size:11px;color:var(--text-hint);">🔗 依「' + nm + '」的档案抽取 · 同日不同命，卦亦不同</div>';
     }
   }catch(_){}
   const html = '<div class="card"><div class="card-title">' + (byDate ? "🍀 今日卦签" : "🎋 重新抽取") + ' · ' + name + (gong ? ' <span class="badge" style="font-size:11px;opacity:.75;">' + gong + '</span>' : '') + '</div>' +
     (hexInfo && hexInfo[1] ? '<div class="kv"><span class="k">卦辞</span><span class="v">' + hexInfo[1] + '</span></div>' : '') +
     (hexInfo && hexInfo[2] ? '<div class="hint" style="margin-top:6px;">' + hexInfo[2] + '</div>' : '') +
-    profileLine +
-    '<div class="hint" style="margin-top:6px;font-size:11px;opacity:.8;">心法：吉卦不狂喜，凶卦不气馁——观其启示，修正言行。</div>' +
+    '<div class="dp-item" style="margin-top:10px;">' + (function(){ try{ var xia=idx&7, shang=(idx>>3)&7; var tr=TEXT.zhouyi.tri||[]; return (typeof _guaJiegou==='function') ? _guaJiegou(tr[shang], tr[xia]) : ''; }catch(_e){ return ''; } })() + '</div>' +
+    '<div class="dp-item"><b>今天怎么用</b>：' + (function(){ try{ var xia=idx&7, shang=(idx>>3)&7; var tr=TEXT.zhouyi.tri||[]; var up=_TRI8[tr[shang]], low=_TRI8[tr[xia]]; if(!up||!low) return ''; return (typeof _qianAction==='function')?_qianAction(tr[shang], tr[xia]):'';; }catch(_e){ return ''; } })() + '</div>' +    profileLine +
+    '<div class="dp-item" style="margin-top:10px;"><b>本卦心法</b>：' + (function(){ try{ var xia=idx&7, shang=(idx>>3)&7; var tr=TEXT.zhouyi.tri||[]; var jg=(typeof _guaJiegou==='function')?_guaJiegou(tr[shang], tr[xia]):''; var yis=[]; [shang,xia].forEach(function(k){ var t=_TRI8[tr[k]]; if(t&&t.yi) yis.push(t.yi); }); return (yis.length>=2 ? (yis[0]===yis[1] ? '这一卦内外同象——「'+yis[0]+'」的特质今天被加倍放大。' : '这一卦是「'+yis[0]+'」遇上「'+yis[1]+'」。') : '') + '今天的关键词：<b>'+ (yis[0]||'顺势') + '</b>——顺着卦意走，别拧着来。'; }catch(_e){ return ''; } })() + '</div>' +
+    '<div class="hint" style="margin-top:6px;font-size:11px;opacity:.8;">通则：吉卦不狂喜，凶卦不气馁——观其启示，修正言行。</div>' +
     '<div style="display:flex;gap:8px;margin-top:10px;">' +
     '<button class="btn-secondary" style="flex:1;" onclick="window.qianReDraw()">🎋 重新抽取</button>' +
     '<button class="btn-primary" style="width:auto;flex:1.4;margin-top:0;" onclick="window.qianSave()">💾 存入历史</button></div></div>';
@@ -7385,7 +7387,7 @@ function _guaJiegou(shangName, xiaName){
   if(!up||!low) return '';
   var rel=_WXRel(up.wu, low.wu);
   var relTxt=['内外同类主客一心；同类相叠特点加倍——吉上加吉，险上加险','外部滋养内部——环境正给你养分，借势而上','外部压制内部——环境施压，守住核心别硬顶','内部供养外部——你在付出支撑局面，别被掏空','内部受克制——根基承压，先稳住自己'][rel];
-  return '<div class="dp-item"><b>卦象结构（'+up.xiang+'上'+low.xiang+'下）</b>：'+up.role+'，内在基础是「'+low.yi+'」。五行上'+up.wu+'对'+low.wu+'——'+relTxt+'。</div>';
+  return '<div class="dp-item"><b>卦象结构（'+up.xiang+'上'+low.xiang+'下）</b>：'+up.xiang+'之象——'+up.yi+'，内在基础是「'+low.yi+'」。五行上'+up.wu+'对'+low.wu+'——'+relTxt+'。</div>';
 }
 function _yaoTongli(pos, yao, isChange){
   /* pos 1-6, yao 'y'/'g' */
@@ -7413,6 +7415,13 @@ function _changeRule(n){
 window._guaJiegou=_guaJiegou;
 window._yaoTongli=_yaoTongli;
 window._changeRule=_changeRule;
+window._QIAN_ACT={'乾':'今天适合果断拍板，主动推进','坤':'今天适合配合与承接，别抢主导','震':'今天留意突发机会，出现了就上','巽':'今天适合多沟通多确认，渐进推进','坎':'今天谨慎为上，绕开风险别趟浑水','离':'今天适合展示成果、亮出观点','艮':'今天适合停下复盘，蓄力不动','兑':'今天适合多社交多谈，好事在交流里'};
+function _qianAction(shangName, xiaName){
+  var a=_QIAN_ACT[shangName]||'', b=_QIAN_ACT[xiaName]||'';
+  if(shangName===xiaName) return (a||'顺着卦意走')+'——内外一个节奏，把这件事做到位就行';
+  return a+'；对内'+b.replace('今天适合','保持');
+}
+window._qianAction=_qianAction;
 window._yaoTongliBatch=function(yinyang, changes){
   try{
     if(!yinyang||yinyang.length!==6) return '';
