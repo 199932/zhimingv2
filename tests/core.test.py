@@ -12,6 +12,7 @@
   T6 今日页仅 1 张主张卡 —— 去重（v2.162 用户反馈「两处」防复发）
   T42 首屏主张卡自动渲染 —— 不主动触发、只等首绘，断言骨架屏被真实内容替换（v2.205.0 用户截图「有空白」防复发；T5/T6 因主动调用渲染未能拦住此 bug）
   T42b 首屏主张卡静态兜底 —— health 懒加载失败时首屏也不空白（v2.205.0）
+  T43 成长页4160格 canvas 化 —— 4160 DOM <rect> 改单张 canvas，DOM 骤降92%/耗时降61%/点击查周保留（v2.208.0）
   T7 决策质量洞察分组 —— 情绪/睡眠 × 准确率的分组计算（v2.165.2）
   T8 并发合并产物共存 —— 多 agent 合并后双方功能同页共存（v2.166.0 首次实战）：
      T8a 底部 7 导航图标均为内联 SVG（我方 v2.166.0）
@@ -398,6 +399,55 @@ try:
         check('T42b 首屏主张卡静态兜底（health 加载失败也不空白）',
               fallback_ok, 'txt=%r shimmer=%s' % (bres['txt'][:30], bres['shimmer']))
         bc.close()
+        # ---------- T43: 成长页人生4160格 canvas 化（v2.208.0 性能优化守护）----------
+        # 原 4160 个 SVG <rect>(484KB DOM/44ms 卡顿) → 单张 canvas。防性能回退：断言 rect 节点极低、DOM 体积预算、真绘制、点击查周。
+        lg_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        lg_ctx.add_init_script("window.addEventListener('DOMContentLoaded',()=>{"
+            "localStorage.setItem('zhiming_v2_active_profile','lgp');"
+            "localStorage.setItem('zhiming_v2_profiles',JSON.stringify([{id:'lgp',emoji:'👨',name:'测试',"
+            "gender:'男',year:1995,month:3,day:21,hour:14,minute:30,cityName:'北京',cityLng:116.407,note:''}]));"
+            "localStorage.setItem('zhiming_grow_seen_v1','1');});")
+        lg = lg_ctx.new_page()
+        lg_errs = []
+        lg.on('pageerror', lambda e: lg_errs.append(str(e)))
+        lg.goto(f'http://localhost:{PORT}/index.html?v=lg'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        lg.wait_for_timeout(2000)
+        lgnet = []
+        lg.on('request', lambda r: lgnet.append(r.url) if not r.url.startswith(f'http://localhost:{PORT}') else None)
+        lgres = lg.evaluate("""() => {
+          window.switchTab('grow'); window.renderGrow();
+          const body=document.getElementById('grow-body');
+          const cv=document.getElementById('lifeGridCv');
+          const pan=document.getElementById('g-p-pan');
+          const res={hasCanvas:!!cv, hasOldSvg:!!document.getElementById('lifeGridSvg'),
+                     rectCount:body?body.querySelectorAll('rect').length:0,
+                     panLen:pan?pan.innerHTML.length:0,
+                     paintFn:typeof window._lifeGridPaint};
+          if(cv){ const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;
+                  let nw=0; for(let i=0;i<d.length;i+=4){ if(!(d[i]>250&&d[i+1]>250&&d[i+2]>250)) nw++; }
+                  res.nonWhite=nw; }
+          return res;
+        }""")
+        # 点击查周：切到 pan 子页后点 canvas
+        lgclick = lg.evaluate("""() => {
+          window._growSub && window._growSub('pan');
+          const cv=document.getElementById('lifeGridCv'); if(!cv) return {ok:false};
+          cv.scrollIntoView(); const box=cv.getBoundingClientRect(); if(!box.width) return {ok:false};
+          const before=document.getElementById('lifeGridInfo').textContent;
+          const cx=box.left+(156/600)*box.width, cy=box.top+(67/636)*box.height;
+          cv.dispatchEvent(new MouseEvent('click',{clientX:cx,clientY:cy,bubbles:true}));
+          const after=document.getElementById('lifeGridInfo').textContent;
+          return {ok: /第 \\d+ 周/.test(after) && after!==before && !/NaN/.test(after), after:after.slice(0,40)};
+        }""")
+        lg_ext = [u for u in lgnet if 'localhost' not in u]
+        check('T43 成长页4160格 canvas 化（DOM 骤降/真绘制/点击查周/零网络）',
+              lgres['hasCanvas'] and not lgres['hasOldSvg'] and lgres['rectCount']<20
+              and lgres['panLen']<60000 and lgres['paintFn']=='function'
+              and lgres['nonWhite']>10000 and lgclick['ok'] and len(lg_ext)==0 and len(lg_errs)==0,
+              'canvas=%s oldSvg=%s rect=%d panLen=%d nonWhite=%d click=%s ext=%s errs=%s' % (
+                lgres['hasCanvas'], lgres['hasOldSvg'], lgres['rectCount'], lgres['panLen'],
+                lgres.get('nonWhite',0), lgclick, lg_ext[:2], lg_errs[:2]))
+        lg_ctx.close()
         # ---------- T7: 决策质量洞察分组计算（v2.165.2 新功能） ----------
         # 独立 context 注入 mock: 开心日 2准 + 平静熬夜日 1准(同时进开心组) / 忧虑日 2不准
         dq_ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
