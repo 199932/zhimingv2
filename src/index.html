@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.210.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.211.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.210.0-20261213'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.211.0-20261213'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -9228,6 +9228,61 @@ function zodiacBuildSubHtml(zIdx, p, scores, date){
     <div class="sub-block"><span class="sb-k">${n}：</span><span class="sb-p">${window._ZX_TONE(keys[i],val,ZODIAC_12[zIdx]?ZODIAC_12[zIdx].name+'座 ':'')}</span></div>`;
   }).join("");
 }
+/* ---- 星座今日总评·天象实算版（v2.211.0）：月座+月相+月日相位+分数联动——每天真的不同 ---- */
+function _starDailySky(zodiacIdx, scores){
+  try{
+    var now=new Date();
+    var y=now.getFullYear(), mo=now.getMonth()+1, dd=now.getDate();
+    /* 自足 JD（坑46：不跨块依赖） */
+    var yy=y, mm=mo;
+    if(mm<=2){ yy-=1; mm+=12; }
+    var A2=Math.floor(yy/100), B2=2-A2+Math.floor(A2/4);
+    var jdv=Math.floor(365.25*(yy+4716))+Math.floor(30.6001*(mm+1))+(dd+12/24+B2/24-1524.5);
+    function sinD(x){ return Math.sin(x*Math.PI/180); }
+    function norm360(x){ x%=360; return x<0?x+360:x; }
+    /* 月亮黄经（Meeus 简式，±0.25°） */
+    var T=(jdv-2451545.0)/36525;
+    var Lp=218.3164477+481267.88123421*T-0.0015786*T*T+T*T*T/538841-T*T*T*T/65194000;
+    var D=297.8501921+445267.1114034*T-0.0018819*T*T;
+    var M=357.5291092+35999.0502909*T-0.0001536*T*T;
+    var Mp=134.9633964+477198.8675055*T+0.0087414*T*T;
+    var F=93.2720950+483202.0175233*T-0.0036539*T*T;
+    var ml=norm360(Lp+6.288774*sinD(Mp)+1.274027*sinD(2*D-Mp)+0.658314*sinD(2*D)+0.213618*sinD(2*Mp)-0.185116*sinD(M)-0.114332*sinD(2*F));
+    /* 太阳黄经（简式） */
+    var L0=norm360(280.46646+36000.76983*T+0.0003032*T*T);
+    var Ms=357.52911+35999.05029*T-0.0001537*T*T;
+    var sl=norm360(L0+(1.914602-0.004817*T)*sinD(Ms)+0.019993*sinD(2*Ms));
+    var ZS=['白羊','金牛','双子','巨蟹','狮子','处女','天秤','天蝎','射手','摩羯','水瓶','双鱼'];
+    var moonSign=Math.floor(ml/30)%12;
+    var ang=norm360(ml-sl);
+    function near(x,t){ var d=Math.abs(((x-t+540)%360)-180); return d>=168; }
+    var ph, phTxt;
+    if(near(ang,0)){ ph='合'; phTxt='情绪和意志同频——想做的和感觉要做的是一件事，顺水行舟'; }
+    else if(near(ang,60)){ ph='六合'; phTxt='直觉悄悄给你搭桥，机会藏在细节里'; }
+    else if(near(ang,90)){ ph='刑'; phTxt='情绪和意志有点较劲——别硬压着感觉做事，留点缓冲'; }
+    else if(near(ang,120)){ ph='拱'; phTxt='情绪与行动顺流，是推进事情的好日子'; }
+    else if(near(ang,180)){ ph='冲'; phTxt='月亮对着你的太阳——感受和目标唱反调，先照顾情绪再谈事'; }
+    else { ph=''; phTxt='月亮走在中间地带——平稳的一天，按部就班就好'; }
+    var mp=ang;
+    var phase, phaseTxt;
+    if(mp<45||mp>=315){ phase='新月'; phaseTxt='适合定新目标、开个头'; }
+    else if(mp<135){ phase='上弦'; phaseTxt='推进中会遇到点阻力，顶过去就好'; }
+    else if(mp<225){ phase='满月'; phaseTxt='情绪和事都在峰值——结果该来的会来，注意别冲动'; }
+    else { phase='下弦'; phaseTxt='适合收尾整理放下——别再开新摊子'; }
+    var dims=['事业','财运','健康','社交'];
+    var best=0; for(var i=1;i<4;i++){ if(scores&&scores[i]>scores[best]) best=i; }
+    var dimTxt={'事业':'事业势头最足，把最重要的活放在今天','财运':'财务直觉在线，理财动作可以今天做','健康':'身体状态是今天的亮点，动起来','社交':'社交运亮眼，聊得来的人会在今天出现'}[dims[best]];
+    var MOOD=['冲劲与急躁并存','稳字当头，感官灵敏','话多脑快，信息量大','情绪柔软，恋家恋安全感','舞台感强，想被看见','细节挑剔，适合整理','讲究平衡，宜谈合作','感受深刻，别钻牛角尖','乐观爱动，想出去走走','务实冷静，宜处理正事','脑洞与疏离感齐飞','感性泛滥，梦多直觉强'];
+    var ds=y*372+mo*31+dd;
+    var v=ds%2;
+    var s1=(v===0?'月亮今天行至'+ZS[moonSign]+'座——':'月亮过境'+ZS[moonSign]+'座，今天的情绪底色是「')+MOOD[moonSign]+(v===0?'。':'」。');
+    var s2=phase+'期：'+phaseTxt+'。';
+    var s3=(ph?('月亮与你'+ZS[zodiacIdx%12]+'太阳成'+ph+'——'+phTxt+'。'):phTxt+'。');
+    var s4=(scores?dims[best]+'分最高（'+scores[best]+'），'+dimTxt+'。':'');
+    return '<div style="margin-top:4px;font-size:12.5px;color:var(--text);line-height:1.9;">'+s1+s2+s3+s4+'</div>'
+      +'<div style="margin-top:4px;font-size:11px;color:var(--text-hint);">※ 以上由今日月座/月相/月日相位实算生成，每天不同；下方通用版仅供对照</div>';
+  }catch(_e){ return ''; }
+}
 function renderZodiac(silent){
   const z = ZODIAC_12[_curZodiacIdx];
   if (!z) return;
@@ -9286,8 +9341,9 @@ function renderZodiac(silent){
     <div class="card">
       <div class="card-title">${periodNames[p]}运势 · ${z.name}座</div>
       ${subHtml}
-      <div class="desc-title">${periodNames[p]}总评</div>
-      <div class="desc-text">${summaryText}</div>
+      <div class="desc-title">${periodNames[p]}总评${p===0?' <span class="badge">天象实算</span>':''}</div>
+      <div class="desc-text">${p===0?_starDailySky(_curZodiacIdx, scores):summaryText}</div>
+      ${p===0?'<details style="margin-top:6px;"><summary style="font-size:11px;color:var(--text-hint);cursor:pointer;">⌄ 通用版总评（老文案池）</summary><div class="desc-text" style="margin-top:4px;font-size:12px;color:var(--text-sub);">'+summaryText+'</div></details>':''}
     </div>
     ${p===3?halfYearChartHtml:''}
     <div class="hint">※ 评分由日期哈希算法自动生成，每日/每周/每月自动刷新，仅供娱乐</div>
