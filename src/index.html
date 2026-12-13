@@ -1788,7 +1788,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
   <p>知命V2 是一个纯本机运行的命理与自我观察工具集：八字排盘（含真太阳时校正与大运流年）、六十四卦金钱卦、奇门遁甲、大六壬、梅花易数、韦特塔罗、本命星盘、黄历宜忌、体质自测与养生手法记录等 25 个模块。所有数据只保存在你自己的浏览器里，不经过任何服务器。</p>
 </div>
 <div id="boot"><div class="b-logo">知命</div><div class="b-sub">纯本地 · 你的成长档案</div><div class="b-spin"></div></div>
-<script>(function(){var MEM={},g;try{g=window.__storeGuard={on:true,reads:0,writes:0,removes:0,quotaHits:0,denied:0,memKeys:function(){return Object.keys(MEM);}};var P=Storage.prototype,G=P.getItem,S=P.setItem,R=P.removeItem;P.getItem=function(k){g.reads++;var v;try{v=G.call(this,k);}catch(e){g.denied++;return Object.prototype.hasOwnProperty.call(MEM,k)?MEM[k]:null;}return (v===null&&Object.prototype.hasOwnProperty.call(MEM,k))?MEM[k]:v;};P.setItem=function(k,v){g.writes++;v=String(v);try{S.call(this,k,v);}catch(e){g.denied++;if(/quota|22|1014/i.test(String((e&&(e.name||e.code))||'')))g.quotaHits++;MEM[k]=v;}};P.removeItem=function(k){g.removes++;try{R.call(this,k);}catch(e){g.denied++;}delete MEM[k];};}catch(_){if(g)g.on=false;}})();</script>
+<script>(function(){var _ML={},_MS={},g;try{var _map=function(t){try{return t===window.sessionStorage?_MS:_ML;}catch(_q){return _ML;}};g=window.__storeGuard={on:true,reads:0,writes:0,removes:0,quotaHits:0,denied:0,memKeys:function(){return Object.keys(_ML).concat(Object.keys(_MS));}};var P=Storage.prototype,G=P.getItem,S=P.setItem,R=P.removeItem;P.getItem=function(k){g.reads++;var v,M=_map(this);try{v=G.call(this,k);}catch(e){g.denied++;return Object.prototype.hasOwnProperty.call(M,k)?M[k]:null;}return (v===null&&Object.prototype.hasOwnProperty.call(M,k))?M[k]:v;};P.setItem=function(k,v){g.writes++;v=String(v);try{S.call(this,k,v);}catch(e){g.denied++;if(/quota|22|1014/i.test(String((e&&(e.name||e.code))||'')))g.quotaHits++;_map(this)[k]=v;}};P.removeItem=function(k){g.removes++;var M=_map(this);try{R.call(this,k);}catch(e){g.denied++;}delete M[k];};}catch(_){if(g)g.on=false;}})();</script>
 <script>window.__LOCK_GATE=(function(){try{return !!(JSON.parse(localStorage.getItem("zhiming_lock_v1")||"null")||{}).enabled}catch(e){return false}})();</script><script>setTimeout(function(){try{if(window.__LOCK_GATE)return;var b=document.getElementById("boot");if(b){b.classList.add("off");setTimeout(function(){if(b&&b.parentNode)b.parentNode.removeChild(b);},400);}}catch(e){}},2500);</script>
 <div id="errBox" style="display:none;position:fixed;top:0;left:0;right:0;z-index:99999;background:#D32F2F;color:#fff;padding:10px 14px;font:13px/1.5 -apple-system,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35);">
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.211.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.212.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.211.0-20261213'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.212.0-20261213'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];

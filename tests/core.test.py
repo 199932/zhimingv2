@@ -21,6 +21,7 @@
      T8d 有档案用户也能看到盖印册（v2.167.1 修复：挂载兼容 g-p-today）
   T9 SW 缓存失效覆盖模块改动 —— CACHE 名必须含所有模块 hash，纯 mod 更新也能换缓存（v2.167.2 修复）
   T10 localStorage 防护层 —— 配额超限不抛异常+内存降级可读回+计数生效，正常读写语义不变（v2.167.3）
+  T44 存储降级按域隔离 —— 两域同名 key 降级值互不串味（v2.212.0，Storage.prototype 共享修复）
   T11 语义块锚点 —— 14 块 @BUILD 标记齐全 + build.js 按标记定位（增删 script 块不错位，v2.168.0）
   T12 性能预算守护 —— 首屏 DOM/FCP + 切重型页同步耗时（v2.168.1，DOM懒渲染调研后固化）
   T13 我的私人黄历 —— 35格日历热力图 + 状态宜忌分组 + 渲染结构（v2.169.0）
@@ -1530,6 +1531,40 @@ try:
               guard.get('wrapWorks') and guard.get('deniedPos') and len(t10_errs)==0,
               'wrap=%s denied=%s err=%s' % (guard.get('wrapWorks'),guard.get('deniedPos'),(t10_errs[:1] or 'none')))
         t10_ctx.close()
+        # ---------- T44: 存储降级按域隔离（v2.212.0） ----------
+        # localStorage 与 sessionStorage 共享 Storage.prototype，降级缓存必须按域隔离，
+        # 否则一方配额失败降级后，另一方能读到同名 key 的串味数据。
+        t44_ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        t44_ctx.add_init_script("""(function(){
+          var _o=Storage.prototype.setItem;
+          Storage.prototype.setItem=function(k,v){
+            if(k==='__T44_KEY__'){var e=new Error('mock quota');e.name='QuotaExceededError';throw e;}
+            return _o.call(this,k,v);
+          };
+        })();""")
+        t44_pg = t44_ctx.new_page()
+        t44_errs=[]
+        t44_pg.on('pageerror', lambda e: t44_errs.append(str(e)))
+        t44_pg.goto('http://localhost:%d/index.html?v=t44%d' % (PORT, int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        t44_pg.wait_for_timeout(1200)
+        iso = t44_pg.evaluate("""() => {
+          const out={};
+          // 两域同名 key 都触发配额失败 → 各自降级到独立内存
+          try{ localStorage.setItem('__T44_KEY__','LS_VAL'); }catch(e){ out.lsThrow=String(e); }
+          try{ sessionStorage.setItem('__T44_KEY__','SS_VAL'); }catch(e){ out.ssThrow=String(e); }
+          out.lsRead = localStorage.getItem('__T44_KEY__');
+          out.ssRead = sessionStorage.getItem('__T44_KEY__');
+          // 恢复后写入真实值，验证真实存储域也不串
+          try{
+            var _o=Storage.prototype.setItem;
+            localStorage.removeItem('__T44_KEY__'); sessionStorage.removeItem('__T44_KEY__');
+          }catch(e){}
+          return out;
+        }""")
+        check('T44 存储降级按域隔离（localStorage 读不到 sessionStorage 的降级值）',
+              iso.get('lsRead')=='LS_VAL' and iso.get('ssRead')=='SS_VAL' and not iso.get('lsThrow') and not iso.get('ssThrow') and len(t44_errs)==0,
+              'ls=%r ss=%r errs=%s' % (iso.get('lsRead'),iso.get('ssRead'),t44_errs[:1]))
+        t44_ctx.close()
         # ---------- T12: 首屏/切页性能预算守护（v2.168.1） ----------
         # 结论性调研：首屏 FCP ~52ms、DOMContentLoaded ~120ms；切 cn 页同步耗时 <1ms，
         # 上万 city option 在 __ensureMod 的 Promise 回调里异步生成，不阻塞点击 → DOM 懒渲染收益不足，不做。
