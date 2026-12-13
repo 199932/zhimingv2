@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.208.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.210.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.208.0-20261213'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.210.0-20261213'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -6204,6 +6204,7 @@ function qianDraw(byDate){
     }
   }catch(_){}
   const html = '<div class="card"><div class="card-title">' + (byDate ? "🍀 今日卦签" : "🎋 重新抽取") + ' · ' + name + (gong ? ' <span class="badge" style="font-size:11px;opacity:.75;">' + gong + '</span>' : '') + '</div>' +
+    '<div style="text-align:center;padding-top:4px;"><div style="font-size:11px;color:var(--text-hint);margin-bottom:2px;">'+name+' · 卦形</div>' + window._guaPicHTML(idx, 170) + '</div>' +
     (hexInfo && hexInfo[1] ? '<div class="kv"><span class="k">卦辞</span><span class="v">' + hexInfo[1] + '</span></div>' : '') +
     (hexInfo && hexInfo[2] ? '<div class="hint" style="margin-top:6px;">' + hexInfo[2] + '</div>' : '') +
     '<div class="dp-item" style="margin-top:10px;">' + (function(){ try{ var xia=idx&7, shang=(idx>>3)&7; var tr=TEXT.zhouyi.tri||[]; return (typeof _guaJiegou==='function') ? _guaJiegou(tr[shang], tr[xia]) : ''; }catch(_e){ return ''; } })() + '</div>' +
@@ -7421,6 +7422,24 @@ function _qianAction(shangName, xiaName){
   return a+'；对内'+b.replace('今天适合','保持');
 }
 window._qianAction=_qianAction;
+/* ---- 卦形图：六爻阴阳杠（阳=整条，阴=两段）——「看看卦长啥样」---- */
+window._guaPicHTML=function(idx, width){
+  try{
+    var w=width||160;
+    var rows='';
+    for(var i=5;i>=0;i--){
+      var yang=((idx>>i)&1)===1;
+      if(yang){
+        rows+='<div style="height:7px;width:'+w+'px;background:var(--pri);border-radius:3px;margin:5px auto;"></div>';
+      }else{
+        rows+='<div style="display:flex;justify-content:center;gap:14px;margin:5px auto;">'
+          +'<div style="height:7px;width:'+((w-14)/2)+'px;background:var(--pri);border-radius:3px;"></div>'
+          +'<div style="height:7px;width:'+((w-14)/2)+'px;background:var(--pri);border-radius:3px;"></div></div>';
+      }
+    }
+    return '<div style="padding:8px 0 2px;">'+rows+'</div>';
+  }catch(_e){ return ''; }
+};
 window._yaoTongliBatch=function(yinyang, changes){
   try{
     if(!yinyang||yinyang.length!==6) return '';
