@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.212.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.213.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.212.0-20261213'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.213.0-20261214'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -13120,8 +13120,11 @@ function _buildCalCell(y,m,d, otherMonth, jqList, ty,tm,td){
   el.dataset.y = String(y); el.dataset.m = String(m); el.dataset.d = String(d);
   const jq = jqList.find(x=>String(x.d)===String(d) && !otherMonth) || null;
   if(jq) el.classList.add('cal-jq');
+  // v2.213.0: 农历只算一次(供节日+显示共用)，otherMonth 格跳过——84→30次/月
+  let lu=null;
+  try{ if(!otherMonth && typeof window.solar2lunar==='function') lu=window.solar2lunar(y,m,d); }catch(_){}
   const f1 = _calSolarFestival(y,m,d);
-  const f2 = _calLunarFestival(y,m,d);
+  const f2 = (lu ? (CAL_LUNAR_FESTIVALS[(lu.month||0)+'-'+(lu.day||0)] || lu.festival || '') : '');
   const fest = (otherMonth?'':(f1||f2||''));
   if(fest) el.classList.add('cal-festival');
   if(!otherMonth && y===ty && m===tm && d===td) el.classList.add('cal-today');
@@ -13129,8 +13132,7 @@ function _buildCalCell(y,m,d, otherMonth, jqList, ty,tm,td){
   // 农历日期
   let lunarTxt='';
   try{
-    const lu = solar2lunar(y,m,d);
-    lunarTxt = (lu.day===1) ? lunarMonthStr(lu.month, lu.isLeap) : lunarDayStr(lu.day);
+    if(!otherMonth && lu) lunarTxt = (lu.day===1) ? lunarMonthStr(lu.month, lu.isLeap) : lunarDayStr(lu.day);
   }catch(_){}
   const lunar = document.createElement('div'); lunar.className='cal-lunar';
   lunar.textContent = otherMonth ? '' : lunarTxt;

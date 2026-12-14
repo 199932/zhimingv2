@@ -25,6 +25,7 @@
   T11 语义块锚点 —— 14 块 @BUILD 标记齐全 + build.js 按标记定位（增删 script 块不错位，v2.168.0）
   T12 性能预算守护 —— 首屏 DOM/FCP + 切重型页同步耗时（v2.168.1，DOM懒渲染调研后固化）
   T13 我的私人黄历 —— 35格日历热力图 + 状态宜忌分组 + 渲染结构（v2.169.0）
+  T45 节气日历渲染性能 —— 农历每格只算一次（84→30次/月）+ 耗时预算 + 显示正确（v2.213.0）
   T14 异常报告诊断准确性 —— 版本号自动派生+探针日志分类+噪声过滤+无害按钮不误报（v2.169.1）
   T15 判断年报 —— 全年占卜聚合/命中率/年度关键词/入口与长图函数（v2.170.0）
   T16 年度一字 —— 全年今日一字反推/亲笔书写加权/五行分布/入口与长图函数（v2.171.0）
@@ -1565,6 +1566,40 @@ try:
               iso.get('lsRead')=='LS_VAL' and iso.get('ssRead')=='SS_VAL' and not iso.get('lsThrow') and not iso.get('ssThrow') and len(t44_errs)==0,
               'ls=%r ss=%r errs=%s' % (iso.get('lsRead'),iso.get('ssRead'),t44_errs[:1]))
         t44_ctx.close()
+        # ---------- T45: 日历渲染性能（农历只算一次，v2.213.0） ----------
+        # 原 _buildCalCell 每格调 solar2lunar 两次(节日+显示)，42格=84次；otherMonth 格纯浪费。
+        # 优化后合并为每真实格1次、otherMonth跳过。守护：调用数≈真实格数(非2倍)+渲染耗时预算+农历/节气显示正确。
+        c45_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        c45_pg = c45_ctx.new_page()
+        c45_errs=[]
+        c45_pg.on('pageerror', lambda e: c45_errs.append(str(e)))
+        c45_pg.goto('http://localhost:%d/index.html?v=c45%d' % (PORT,int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        c45_pg.wait_for_timeout(1600)
+        c45 = c45_pg.evaluate("""() => {
+          window.switchTab('cal');
+          const orig=window.solar2lunar; let n=0;
+          window.solar2lunar=function(){n++; return orig.apply(this,arguments);};
+          const times=[];
+          for(let i=0;i<5;i++){const a=performance.now();window.renderCalendar(2026,2);times.push(performance.now()-a);}
+          window.solar2lunar=orig;
+          const box=document.getElementById('calendarView');
+          const cells=[...box.querySelectorAll('.cal-cell')];
+          const real=cells.filter(c=>!c.classList.contains('other'));
+          const lunarOK=real.some(c=>/\S/.test((c.querySelector('.cal-lunar')||{}).textContent||''));
+          const jqMarks=real.filter(c=>c.classList.contains('cal-jq')).map(c=>(c.querySelector('.cal-mark')||{}).textContent);
+          times.sort((a,b)=>a-b);
+          return {perRender:n/5, real:real.length, total:cells.length,
+                  medianMs:+times[2].toFixed(1), lunarOK, hasJq:jqMarks.indexOf('立春')>=0};
+        }""")
+        check('T45a 日历农历每格只算一次（调用数≈真实格数，非2倍）',
+              c45['perRender']<=c45['real']+2 and c45['perRender']>=c45['real']-2,
+              'calls/render=%s realCells=%s total=%s' % (c45['perRender'],c45['real'],c45['total']))
+        check('T45b 日历渲染耗时预算（中位数<5ms）',
+              c45['medianMs']<5, 'median=%sms' % c45['medianMs'])
+        check('T45c 日历农历/节气显示正确+零报错',
+              c45['lunarOK'] and c45['hasJq'] and len(c45_errs)==0,
+              'lunar=%s jq=%s errs=%s' % (c45['lunarOK'],c45['hasJq'],c45_errs[:1]))
+        c45_ctx.close()
         # ---------- T12: 首屏/切页性能预算守护（v2.168.1） ----------
         # 结论性调研：首屏 FCP ~52ms、DOMContentLoaded ~120ms；切 cn 页同步耗时 <1ms，
         # 上万 city option 在 __ensureMod 的 Promise 回调里异步生成，不阻塞点击 → DOM 懒渲染收益不足，不做。
