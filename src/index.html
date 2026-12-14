@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.213.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.215.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.213.0-20261214'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.215.0-20261214'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -18100,6 +18100,39 @@ function getReversedPositionHint(spreadType, positionIdx){
   if (!arr) return "";
   return arr[positionIdx] || "";
 }
+/* ---- 牌阵故事引擎（v2.212.0）：课题分量+元素主旋律+阶段弧线——从牌堆读出「这副牌在讲什么」---- */
+function _tarotStory(cards){
+  try{
+    if(!cards||!cards.length) return '';
+    var major=0, suits={}, nums=[];
+    cards.forEach(function(c){
+      var t=TAROT_DATA[c.id]; if(!t) return;
+      if(t.type==="major") major++;
+      else if(t.suit){ suits[t.suit]=(suits[t.suit]||0)+1; if(typeof t.num==='number') nums.push(t.num); }
+    });
+    var total=cards.length;
+    var parts=[];
+    /* ① 课题分量 */
+    if(total>=3 && major>=2) parts.push('<div class="tarot-trend-line"><b>课题分量：</b>'+major+'/'+total+' 张是大阿卡纳——这不是日常琐事，是你人生某个阶段的课题，值得认真对待。</div>');
+    else if(total>=3 && major===0) parts.push('<div class="tarot-trend-line"><b>课题分量：</b>全是小阿卡纳——这是日常层面的具体事，动手做就行，不用上升到人生高度。</div>');
+    else if(major===1) parts.push('<div class="tarot-trend-line"><b>课题分量：</b>1 张大阿卡纳压阵——事情背后有个更大的主题在牵线。</div>');
+    /* ② 元素主旋律 */
+    var SUIT_EL={wands:['权杖·火','行动与热情——这阵子主旋律是「动」：多做少想，能量用出去就对'],cups:['圣杯·水','情感与直觉——这阵子主旋律是「感受」：先照顾好情绪，事会跟着顺'],swords:['宝剑·风','思维与沟通——这阵子主旋律是「想」：把话讲清楚、把理捋清楚，行动在后'],pentacles:['星币·土','物质与稳定——这阵子主旋律是「攒」：钱、身体、基础盘，稳住就是赢']};
+    var topSuit=null, topN=0;
+    for(var k in suits){ if(suits[k]>topN){ topN=suits[k]; topSuit=k; } }
+    if(topN>=2 && SUIT_EL[topSuit]) parts.push('<div class="tarot-trend-line"><b>元素主旋律：</b>'+topN+' 张'+SUIT_EL[topSuit][0]+'——'+SUIT_EL[topSuit][1]+'。</div>');
+    /* ③ 阶段弧线（小阿卡纳数字） */
+    if(nums.length>=2){
+      var avg=nums.reduce(function(a,b){return a+b;},0)/nums.length;
+      var arc= avg<=3.5 ? ['偏前段','事情刚起步，变量还很多——现在定方向比急着赶路重要'] :
+               avg<=6.5 ? ['中段','处在拉锯周旋期——耐心比聪明管用，别急着摊牌'] :
+               ['偏后段','接近收尾——把已知的做完做稳，别再开新战线'];
+      parts.push('<div class="tarot-trend-line"><b>阶段弧线：</b>小阿卡纳数字处于'+arc[0]+'——'+arc[1]+'。</div>');
+    }
+    if(!parts.length) return '';
+    return '<div class="card"><div class="card-title">📖 这副牌的故事</div>'+parts.join('')+'</div>';
+  }catch(_e){ return ''; }
+}
 function renderTarotInterpretation(cards, question, spread){
   const __lp = (typeof window.getLiupai === 'function') ? window.getLiupai() : DEFAULT_LIU_PAI;
   const order = classifyQuestion(question);
@@ -18178,6 +18211,7 @@ function renderTarotInterpretation(cards, question, spread){
     <div class="tarot-sum-title">✨ 综合解读</div>
     <div class="tarot-sum-text">${wrapTerms(sumArr.join(""))}</div>
   </div>`;
+  try{ var __story=_tarotStory(cards); if(__story) html+=__story; }catch(_st_e){}
   // 牌阵对比分析（多牌牌阵的能量趋势 / 选项对比）
   const stat = analyzeTarotCards(cards);
   if (cards.length >= 3){
@@ -35791,6 +35825,36 @@ window._mengTimeHint=function(){
   else if(h>=5&&h<10) el.innerHTML='🌅 早晨是记梦黄金档——趁刷牙前写下它。';
   else el.innerHTML='💭 白天想起的梦也有效——记关键词就行。';
 };
+/* ---- 解梦叙事引擎（v2.212.0）：情绪底色抽取+多象串联+重复梦检测 ---- */
+window.MENG_EMOS=[
+  {ks:['害怕','吓','恐','惊','追','逃','跑'], tone:'紧张', tip:'梦里在跑或在躲——白天的压力在夜里换了个剧本重演，最近是不是有什么在追着你（deadline、别人的期待）'},
+  {ks:['飞','飘','轻','翱翔'], tone:'释放', tip:'会飞的梦通常出现在压力刚刚松开的时段——最近某件事终于落地了'},
+  {ks:['开心','高兴','笑','快乐','幸福'], tone:'明快', tip:'梦里笑出来的都是白天攒的甜，别小看这些梦，它们说明你状态不错'},
+  {ks:['找不到','丢失','丢','迷路','雾','找不到路'], tone:'迷茫', tip:'找东西找不到的梦=现实里有件没定下来的事悬着——把它写下来，梦就不反复来了'},
+  {ks:['迟到','赶不上','来不及','赶车','误'], tone:'焦虑', tip:'赶不上的梦最经典——怕错过什么的焦虑，通常跟真实的时间压力对得上'},
+  {ks:['哭','难过','悲伤','伤心','失去'], tone:'低落', tip:'梦里哭完醒来反而轻松——梦在替你排情绪，白天没流的眼泪夜里流'},
+  {ks:['死','去世','死了','葬礼'], tone:'转折', tip:'别怕——梦里的「死」几乎从不是坏兆头，它是「结束」的意象：一件事快收尾了，旧的让位给新的'},
+  {ks:['拥抱','温暖','家人','妈妈','家'], tone:'安稳', tip:'梦里出现家人和拥抱=内心在找充电桩，最近累了的话早点睡'},
+  {ks:['水','大海','河水','洪水','下雨'], tone:'流动', tip:'水是情绪的经典意象——平静的水=情绪稳，大风浪=最近心里有起伏'},
+  {ks:['考试','考题','答题'], tone:'被检验', tip:'成年后还梦见考试，多半不是学习焦虑，而是「怕自己不够好」——你最近在被人评估什么吗'}
+];
+window._mengEmo=function(txt){
+  try{
+    var hits=[];
+    window.MENG_EMOS.forEach(function(e){
+      for(var i=0;i<e.ks.length;i++){ if(txt.indexOf(e.ks[i])>=0){ hits.push(e); break; } }
+    });
+    return hits.slice(0,2);
+  }catch(_e){ return []; }
+};
+window._mengRepeat=function(gname){
+  try{
+    var a=[]; try{ a=JSON.parse(localStorage.getItem('zhiming_meng_v1')||'[]'); }catch(_){}
+    var n=0;
+    a.forEach(function(it){ if(it.g===gname) n++; });
+    return n;
+  }catch(_e){ return 0; }
+};
 window._mengGo=function(){
   try{
     var inp=document.getElementById('meng-input');
@@ -35812,6 +35876,8 @@ window._mengGo=function(){
     }else{
       var main=hits[0];
       var second=hits[1]||null;
+      var _emos=window._mengEmo?_mengEmo(txt):[];
+      var _repN=window._mengRepeat?_mengRepeat(main.name):0;
       h='<div style="padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--card-border);">';
       h+='<div style="text-align:center;margin:2px 0 4px;"><span style="font-size:26px;font-weight:800;letter-spacing:4px;color:var(--pri);">'+main.name+'之梦</span><span style="font-size:12px;color:var(--text-hint);margin-left:8px;">五行属'+main.wx+'</span></div>';
       h+='<div style="font-size:12.5px;line-height:1.8;color:var(--text-sub);margin-top:6px;"><b>🀄 传统这么说：</b>'+main.trad+'</div>';
@@ -35823,7 +35889,18 @@ window._mengGo=function(){
       if(hits.length>2){
         h+='<div style="font-size:10.5px;color:var(--text-hint);margin-top:4px;">这个梦意象很稠（命中'+hits.length+'个梦象）——主看前两象，其余是背景。</div>';
       }
-      h+='<div style="font-size:10.5px;color:var(--text-hint);margin-top:7px;">梦是心事的信使不是判决书——同一个梦，醒来情绪不同，解读方向就不同。</div>';
+      if(_emos.length){
+        h+='<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--card-border);"><div style="font-size:12px;font-weight:800;">🎨 情绪底色：'+_emos.map(function(e){return e.tone;}).join(' + ')+'</div>';
+        h+='<div style="font-size:12px;line-height:1.8;color:var(--text-sub);margin-top:3px;">'+_emos.map(function(e){return e.tip;}).join(' ')+'</div></div>';
+      }
+      if(second){
+        h+='<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--card-border);"><div style="font-size:12px;font-weight:800;">🔗 把意象放一起读</div>';
+        h+='<div style="font-size:12px;line-height:1.8;color:var(--text-sub);margin-top:3px;">梦里同时出现「'+main.name+'」和「'+second.name+'」不是巧合——你心里的这两件事是连在一起的：'+main.name.slice(0,2)+'的'+(main.name.length>2?'状态':'事')+'里，夹着'+second.name.slice(0,2)+'的影子。主看'+main.name+'，'+second.name+'是它旁边的注脚。</div></div>';
+      }
+      if(_repN>=1){
+        h+='<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--pri-light);"><div style="font-size:12px;font-weight:800;">🔁 第 '+(_repN+1)+' 次梦见「'+main.name+'」</div><div style="font-size:12px;line-height:1.7;color:var(--text-sub);margin-top:2px;">反复出现的意象，是心里一直没放下的事——正眼看它一次，它就不总来了。</div></div>';
+      }
+            h+='<div style="font-size:10.5px;color:var(--text-hint);margin-top:7px;">梦是心事的信使不是判决书——同一个梦，醒来情绪不同，解读方向就不同。</div>';
       h+='</div>';
     }
     document.getElementById('meng-result').innerHTML=h;
