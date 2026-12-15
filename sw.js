@@ -1,10 +1,5 @@
-<<<<<<< HEAD
 const CACHE = 'zhiming_v2_b9e099b04a2d';
 const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './og-card.png', './assets/app.af5808f8.js', './assets/mod-health.c7cda66d.js', './assets/mod-chart.425ebae4.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.ee1bd7ea.js', './assets/mod-extra.3295e963.js', './assets/style.cbe2c034.css'];
-=======
-const CACHE = 'zhiming_v2_0f6823d2219c';
-const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './og-card.png', './assets/app.71a19c27.js', './assets/mod-health.c7cda66d.js', './assets/mod-chart.425ebae4.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.ee1bd7ea.js', './assets/mod-extra.3295e963.js', './assets/style.cbe2c034.css'];
->>>>>>> d95e8e9 (v2.217.1 skyDome深天底文字可见性修（CI contrast门红——坑125镜像版）：SVG text用fill硬编码浅色但扫描器读CSS color继承浅色主题深字——根svg style同步color:#C9CEDF（渲染不变+扫描过）——深底卡字色=坑125「浅底卡深字色」镜像规则入账)
 
 self.addEventListener('install', e => {
   e.waitUntil(
