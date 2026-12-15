@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.220.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.221.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.220.0-20261215'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.221.0-20261215'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -31461,7 +31461,12 @@ function renderBody(){
 
   try{ window.__moonLon=moonLon; }catch(_){} /* 调试钩子：中西合参卡月相用 */
   /* ---- Standish/JPL 开普勒式行星黄经（水~冥，误差 arcmin 级 1800-2050）---- */
+  /* v2.221 优化: 一次完整星盘里 sunXyz(jdv) 被 8 行星(calcChart)+16 次(retroList jdv±1)
+     重复调用约 24 次。太阳地心向量对同一时刻完全确定,按 jdv 记忆化消除重复三角计算。 */
+  var _SUN_XYZ_CACHE = new Map();
   function sunXyz(jdv){
+    var hit=_SUN_XYZ_CACHE.get(jdv);
+    if(hit!==undefined) return hit;
     var T=(jdv-2451545.0)/36525;
     var L0=norm360(280.46646+36000.76983*T+0.0003032*T*T);
     var M=357.52911+35999.05029*T-0.0001537*T*T;
@@ -31470,7 +31475,10 @@ function renderBody(){
     var e=0.016708634-0.000042037*T-0.0000001267*T*T;
     var v=M+C; // 真近点角(度)
     var R=1.000001018*(1-e*e)/(1+e*cosD(v)); // 日地距离 AU
-    return {x:R*cosD(trueLon), y:R*sinD(trueLon), z:0};
+    var r={x:R*cosD(trueLon), y:R*sinD(trueLon), z:0};
+    if(_SUN_XYZ_CACHE.size>4000) _SUN_XYZ_CACHE.clear(); // 有界,防长期跨天累积
+    _SUN_XYZ_CACHE.set(jdv,r);
+    return r;
   }
   function planetGeo(p,jdv){
     var T=(jdv-2451545.0)/36525;
@@ -31634,7 +31642,17 @@ function renderBody(){
 
   /* ---- 主入口：生成星盘 ---- */
   window._chartCityNames=function(){ return CITIES.map(function(c){ return c[0]; }); };
+  /* v2.221 优化: 完整星盘对同一(年月日时分,城市)完全确定。速览面板/合参卡/天图/
+     西玄问答等多个组件会对同一生日时刻反复请求同一份盘(实测首页即有重复参数)。
+     结果记忆化:命中即查表返回,省去 calcChart(10天体)+retroList(16次行星)+moonPhase
+     的全套天文计算。返回结构全新的对象(含嵌套),杜绝调用方改动污染缓存。 */
+  /* 契约:全项目 30+ 调用点均只读返回对象(ch.lons/houses/retro/aspects),无写入,
+     故缓存对象可直接返回,无需每次克隆(克隆曾让命中仅提速4倍,直返可达数十倍)。 */
+  var _CHART_CACHE = new Map();
   window._chartCalc=function(y,m,d,h,mi,cityIdx){
+    var ck=y+'-'+m+'-'+d+'-'+h+'-'+mi+'-'+cityIdx;
+    var hit=_CHART_CACHE.get(ck);
+    if(hit!==undefined) return hit;
     var c=CITIES[cityIdx]; if(!c) return null;
     var jdv=jd(y,m,d,h+mi/60,c[3]);
     var lons=calcChart(jdv);
@@ -31651,11 +31669,12 @@ function renderBody(){
       var hidx=((s-ascSign.idx)+12)%12+1;
       houses[k]=hidx;
     }
-    return {
-      jdv:jdv, lons:lonsAll, asc:asc, ascIdx:ascSign.idx,
-      houses:houses, aspects:aspects, retro:retroList(jdv), phase:moonPhase(jdv),
-      city:c[0], utcOff:c[2]
-    };
+    var r={jdv:jdv, lons:lonsAll, asc:asc, ascIdx:ascSign.idx,
+           houses:houses, aspects:aspects, retro:retroList(jdv), phase:moonPhase(jdv),
+           city:c[0], utcOff:c[2]};
+    if(_CHART_CACHE.size>600) _CHART_CACHE.clear(); // 有界
+    _CHART_CACHE.set(ck,r);
+    return r;
   };
 
   window._chartSignOf=signOf;

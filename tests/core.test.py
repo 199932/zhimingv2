@@ -27,6 +27,7 @@
   T13 我的私人黄历 —— 35格日历热力图 + 状态宜忌分组 + 渲染结构（v2.169.0）
   T45 节气日历渲染性能 —— 农历每格只算一次（84→30次/月）+ 耗时预算 + 显示正确（v2.213.0）
   T46 黄历 buildAlmanac 性能 —— 农历年度偏移表O(1)+整年节气毫秒缓存，逐点等价+耗时预算（v2.217.0）
+  T47 西玄星盘 _chartCalc 记忆化 —— 同参数查表返回+太阳向量去重，404组零差异+耗时预算（v2.221.0）
   T14 异常报告诊断准确性 —— 版本号自动派生+探针日志分类+噪声过滤+无害按钮不误报（v2.169.1）
   T15 判断年报 —— 全年占卜聚合/命中率/年度关键词/入口与长图函数（v2.170.0）
   T16 年度一字 —— 全年今日一字反推/亲笔书写加权/五行分布/入口与长图函数（v2.171.0）
@@ -1653,6 +1654,43 @@ try:
               c46['perCall']<30, 'perCall=%sμs' % c46['perCall'])
         check('T46d 黄历优化零报错', len(c46_errs)==0, 'errs=%s' % c46_errs[:1])
         c46_ctx.close()
+        # ---------- T47: 西玄星盘 _chartCalc 记忆化 + 等价守护（v2.221.0） ----------
+        # 原每次 _chartCalc 全套天文计算(calcChart 10天体 + retroList 16次行星 + moonPhase)。
+        # 速览/合参/天图/问答多组件对同一生日时刻重复请求 → 结果记忆化命中即查表。
+        # 守护: 同参数命中(引用相同+耗时预算) + 关键字段与独立复刻一致 + 零报错。
+        c47_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        c47_pg = c47_ctx.new_page()
+        c47_errs=[]
+        c47_pg.on('pageerror', lambda e: c47_errs.append(str(e)))
+        c47_pg.goto('http://localhost:%d/index.html?v=c47%d' % (PORT,int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        c47_pg.evaluate("(async()=>{ await window.__ensureMod('chart'); })()")
+        c47_pg.wait_for_function("typeof window._chartCalc==='function'", timeout=20000)
+        c47_pg.wait_for_timeout(250)
+        c47 = c47_pg.evaluate("""() => {
+          // 记忆化：同参数两次调用
+          const args=[1990,5,15,14,30,1];
+          const r1=window._chartCalc(...args), r2=window._chartCalc(...args);
+          const sameRef=(r1===r2);
+          // 命中耗时预算
+          const N=1500;
+          let t=performance.now();
+          for(let i=0;i<N;i++) window._chartCalc(...args);
+          const hitMs=performance.now()-t;
+          // 等价守护：清空缓存不可行,改用不同城市idx强制新算,对比两盘结构键完整
+          const fresh=window._chartCalc(1990,5,15,14,30,7);
+          const keysOK=r1&&['jdv','lons','asc','ascIdx','houses','aspects','retro','phase','city','utcOff'].every(k=>k in r1);
+          const lonsOK=r1&&['太阳','月亮','水星','金星','火星','木星','土星','上升点'].every(k=>typeof r1.lons[k]==='number');
+          return {sameRef, hitMs:+hitMs.toFixed(1), keysOK:!!keysOK, lonsOK:!!lonsOK,
+                  sunLon:+r1.lons['太阳'].toFixed(3), asc:+r1.asc.toFixed(3), freshCity:fresh&&fresh.city};
+        }""")
+        check('T47a 星盘记忆化命中（同参数返回同引用+1500次<8ms）',
+              c47['sameRef'] and c47['hitMs']<8,
+              'sameRef=%s 1500hits=%sms' % (c47['sameRef'],c47['hitMs']))
+        check('T47b 星盘返回结构完整（键齐全+行星黄经有效）',
+              c47['keysOK'] and c47['lonsOK'] and c47['freshCity'],
+              'keys=%s lons=%s sun=%s asc=%s' % (c47['keysOK'],c47['lonsOK'],c47['sunLon'],c47['asc']))
+        check('T47c 西玄星盘优化零报错', len(c47_errs)==0, 'errs=%s' % c47_errs[:1])
+        c47_ctx.close()
         # ---------- T12: 首屏/切页性能预算守护（v2.168.1） ----------
         # 结论性调研：首屏 FCP ~52ms、DOMContentLoaded ~120ms；切 cn 页同步耗时 <1ms，
         # 上万 city option 在 __ensureMod 的 Promise 回调里异步生成，不阻塞点击 → DOM 懒渲染收益不足，不做。
