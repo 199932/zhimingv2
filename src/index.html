@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.216.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.217.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.216.0-20261214'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.217.0-20261214'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -5625,6 +5625,147 @@ function _threeHoursCard(a){
   }catch(_e){ return ''; }
 }
 
+/* ═══ 🌗 今天的你·一张图（v2.217.0）：天空SVG+状态三弧（体力/情绪/思维）——天文实算+时辰节律，看完知道今天怎么过 ═══ */
+function _todayMeCalc(){
+  try{
+    var d=new Date(), h=d.getHours();
+    /* 体力：十二时辰活力曲线（胃经进餐上行/脾经黄金/心经峰值/膀胱二峰/肾收/三焦备睡） */
+    var VIGOR={'子':22,'丑':16,'寅':26,'卯':48,'辰':66,'巳':86,'午':74,'未':62,'申':80,'酉':64,'戌':46,'亥':30};
+    var zhiNow='子丑寅卯辰巳午未申酉戌亥'.charAt(Math.floor(((h+1)%24)/2));
+    try{ if(window._shichenNow){ zhiNow='子丑寅卯辰巳午未申酉戌亥'.charAt(window._shichenNow()); } }catch(_e){}
+    var vigor=VIGOR[zhiNow]||50;
+    /* 体质修正：气虚/阳虚早低晚低——温和修正 */
+    try{
+      var cst=JSON.parse(localStorage.getItem('zhiming_constitution_v1')||'null');
+      if(cst&&cst.t){ var t=cst.t;
+        if(t==='qixu'||t==='yangxu') vigor=Math.round(vigor*0.88);
+        if(t==='yindeficiency') vigor=Math.round(vigor*0.95);
+      }
+    }catch(_e){}
+    /* 情绪：月相亮度（新月0满月100）+月座四元素微调 */
+    var yy=d.getFullYear(), mm=d.getMonth()+1, dd=d.getDate();
+    var yy2=yy, mm2=mm;
+    if(mm2<=2){ yy2-=1; mm2+=12; }
+    var A2=Math.floor(yy2/100), B2=2-A2+Math.floor(A2/4);
+    var jdv=Math.floor(365.25*(yy2+4716))+Math.floor(30.6001*(mm2+1))+(dd+12/24+B2/24-1524.5);
+    function sinD(x){ return Math.sin(x*Math.PI/180); }
+    function norm360(x){ x%=360; return x<0?x+360:x; }
+    var T=(jdv-2451545.0)/36525;
+    var Lp=218.3164477+481267.88123421*T-0.0015786*T*T;
+    var D=297.8501921+445267.1114034*T-0.0018819*T*T;
+    var Mp=134.9633964+477198.8675055*T+0.0087414*T*T;
+    var ml=norm360(Lp+6.288774*sinD(Mp)+1.274027*sinD(2*D-Mp)+0.658314*sinD(2*D)+0.213618*sinD(2*Mp));
+    var L0=norm360(280.46646+36000.76983*T);
+    var Ms=357.52911+35999.05029*T;
+    var sl=norm360(L0+1.914602*sinD(Ms)+0.019993*sinD(2*Ms));
+    var ang=norm360(ml-sl);
+    var mood=Math.round(50-50*Math.cos(ang*Math.PI/180));
+    var msign=Math.floor(ml/30)%12;
+    var mAdj=[5,0,-5,10,5,0,0,10,-5,0,-5,10][msign]; /* 火土风/水相粗调 */
+    mood=Math.max(5,Math.min(100,mood+mAdj));
+    /* 思维：文昌时高峰/深夜低谷 */
+    var dayG='';
+    try{ var a=buildAlmanac?buildAlmanac(d):null; if(a&&a.dayGZ) dayG=a.dayGZ.charAt(0); }catch(_e){}
+    var wen=_3H_WEN[dayG]||'巳';
+    var wenSpan=_3H_SPAN[wen]||'';
+    var think=55;
+    try{
+      var si=window._shichenNow?window._shichenNow():-1;
+      if(si>=0){
+        if(si==='子丑寅卯辰巳午未申酉戌亥'.indexOf(wen)) think=92;
+        else{ var wi='子丑寅卯辰巳午未申酉戌亥'.indexOf(wen); if(wi>=0&&Math.abs(wi-si)<=1) think=70; }
+      }
+    }catch(_e){}
+    if(h>=23||h<5) think=30;
+    return {vigor:vigor, mood:mood, think:think, moonPhase:ang, msign:msign, zhiNow:zhiNow, wen:wen, jdv:jdv};
+  }catch(_e){ return null; }
+}
+function _todayMeCard(){
+  try{
+    var c=_todayMeCalc();
+    if(!c) return '';
+    var ZS=['白羊','金牛','双子','巨蟹','狮子','处女','天秤','天蝎','射手','摩羯','水瓶','双鱼'];
+    var VIGOR_NOTE={'子':'子时胆经当令——身体在深度修复，别熬了','丑':'丑时肝经回血——睡着的你在充电','寅':'寅时肺经清浊——浅睡时段，醒了别刷手机','卯':'卯时大肠经——起床喝水，一天的身体从这启动','辰':'辰时胃经当令——好好吃早饭，体力在爬坡','巳':'巳时脾经黄金——体力接近峰值，把重活放这','午':'午时心经峰值——小憩15分钟，下午不塌','未':'未时小肠经——吸收时段，午后缓缓来','申':'申时膀胱经二峰——第二波体力，把没做完的收掉','酉':'酉时肾经收敛——锻炼趁现在收尾，别剧烈了','戌':'戌时心包经——放松减压，别谈正事','亥':'亥时三焦备睡——身体在降速，手机放下'};
+    var MOOD_NOTE= c.mood<20?'情绪很平——适合独处整理，别硬找感觉': c.mood<45?'情绪偏静——按部就班就好': c.mood<70?'情绪在上升——社交和表达都顺手':'情绪浓度高——有话直说，但别冲动决策';
+    var THINK_NOTE= c.think>=90?'文昌时！写方案、学东西、做决定，趁现在': c.think>=70?'接近文昌时段——脑力活可以铺开了': c.think>=50?'思维平稳——常规任务没问题':'深夜脑力低谷——重要决定明天再说';
+    /* SVG 三弧 */
+    function arc(r,v,color){
+      var C=360*(v/100);
+      return '<circle cx="75" cy="75" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="9" stroke-linecap="round" transform="rotate(90 75 75)" stroke-dasharray="'+(2.356*r*C/100)+' '+(2.356*r*2.7)+'" opacity="0.92"/>';
+    }
+    var svg='<svg viewBox="0 0 150 150" style="width:150px;height:150px;flex:none;">'
+      +'<circle cx="75" cy="75" r="110" fill="none" stroke="var(--card-border)" stroke-width="9"/>'
+      +arc(110,Math.min(96,c.vigor),'#5B8C3E').replace('r="110"','r="110" cx="75" cy="75"')
+      +'<circle cx="75" cy="75" r="88" fill="none" stroke="var(--card-border)" stroke-width="9"/>'
+      +'<circle cx="75" cy="75" r="88" fill="none" stroke="#C25E52" stroke-width="9" stroke-linecap="round" transform="rotate(90 75 75)" stroke-dasharray="'+(2.356*88*c.mood/100)+' 999" opacity="0.92"/>'
+      +'<circle cx="75" cy="75" r="66" fill="none" stroke="var(--card-border)" stroke-width="9"/>'
+      +'<circle cx="75" cy="75" r="66" fill="none" stroke="#7C9EC9" stroke-width="9" stroke-linecap="round" transform="rotate(90 75 75)" stroke-dasharray="'+(2.356*66*c.think/100)+' 999" opacity="0.92"/>'
+      +'<text x="75" y="70" text-anchor="middle" font-size="10" fill="var(--text-hint)">体力'+c.vigor+'</text>'
+      +'<text x="75" y="84" text-anchor="middle" font-size="10" fill="var(--text-hint)">情绪'+c.mood+'</text>'
+      +'<text x="75" y="98" text-anchor="middle" font-size="10" fill="var(--text-hint)">思维'+c.think+'</text>'
+      +'</svg>';
+    /* 天空 */
+    var sky='';
+    try{
+      if(window._skyCalc&&window._skySvg){
+        var lng=103.8,lat=36.0;
+        try{ var pf=window.getActiveProfile?window.getActiveProfile():null; if(pf&&pf.cityLng){ lng=pf.cityLng; lat=pf.cityLat||36.0; } }catch(_e){}
+        var res=window._skyCalc(c.jdv,lng,lat);
+        if(res) sky='<div style="text-align:center;">'+window._skySvg(res)+'</div>';
+      }else if(window.__ensureMod){
+        /* 天空内核在懒加载块——触发后重挂一次（ensureMod签名(n)→Promise） */
+        try{ window.__ensureMod('chart').then(function(){ setTimeout(function(){ try{ var pan=document.getElementById('almanac-body'); if(pan&&pan.innerHTML.indexOf('今天的你')>=0) window._todayMeRender(); }catch(_e){} }, 400); }).catch(function(_){}); }catch(_em){}
+      }
+    }catch(_e){}
+    var best=[['体力',c.vigor,'把体力活放在'+({'巳':'上午','申':'下午'}[c.zhiNow]||'状态好的时段')],['情绪',c.mood,'适合社交表达'],['思维',c.think,'适合脑力决策']];
+    best.sort(function(a,b){ return b[1]-a[1]; });
+    return '<div class="card"><div class="card-title">🌗 今天的你 · 一张图 <span style="font-weight:400;font-size:10px;color:var(--text-hint);">天文实算·每天不同</span></div>'
+      +sky
+      +'<div style="display:flex;gap:14px;align-items:center;margin-top:6px;">'+svg
+      +'<div style="flex:1;min-width:0;font-size:12px;line-height:1.9;color:var(--text-sub);">'
+      +'<div>💪 <b>体力 '+c.vigor+'</b> — '+VIGOR_NOTE[c.zhiNow]+'</div>'
+      +'<div>🌊 <b>情绪 '+c.mood+'</b> — '+MOOD_NOTE+'（月亮在'+ZS[c.msign]+'座）</div>'
+      +'<div>🧠 <b>思维 '+c.think+'</b> — '+THINK_NOTE+'</div>'
+      +'<div style="margin-top:4px;padding-top:6px;border-top:1px dashed var(--card-border);color:var(--text);"><b>今天怎么用</b>：'+best[0][0]+'最足——'+best[0][2]+'。</div>'
+      +'</div></div></div>';
+  }catch(_e){ return ''; }
+}
+window._todayMeCard=_todayMeCard;
+window._todayMeRender=function(){
+  try{
+    var pan=document.getElementById('almanac-body');
+    if(!pan) return;
+    var old=null, cards=pan.querySelectorAll('.card');
+    for(var i=0;i<cards.length;i++){
+      var t=cards[i].querySelector('.card-title');
+      if(t&&t.textContent.indexOf('今天的你')>=0){ old=cards[i]; break; }
+    }
+    var html=window._todayMeCard();
+    if(!html) return;
+    var tmp=document.createElement('div'); tmp.innerHTML=html;
+    var card=tmp.firstElementChild; if(!card) return;
+    if(old){ pan.replaceChild(card, old); }
+    else{
+      /* 插在三吉时卡后（找不到就 append） */
+      var jishi=null, cs=pan.querySelectorAll('.card');
+      for(var j=0;j<cs.length;j++){ var tt=cs[j].querySelector('.card-title'); if(tt&&tt.textContent.indexOf('三吉时')>=0){ jishi=cs[j]; break; } }
+      if(jishi&&jishi.nextSibling) pan.insertBefore(card, jishi.nextSibling);
+      else pan.appendChild(card);
+    }
+  }catch(_e){}
+};
+/* boot 首挂兜底：轮询等黄历体非空（offset切换链已挂钩，这里只兜boot首次） */
+(function(){
+  var _t=0;
+  var _iv=setInterval(function(){
+    _t++;
+    var pan=document.getElementById('almanac-body');
+    if(pan&&pan.innerHTML&&pan.innerHTML.indexOf('今天的你')<0&&pan.innerHTML.length>200){
+      clearInterval(_iv); try{ window._todayMeRender(); }catch(_e){}
+    }
+    else if(_t>60){ clearInterval(_iv); }
+  }, 600);
+})();
 function renderAlmanac(date){
   const a = buildAlmanac(date);
   const lunarStr = `${a.yearGZ}年【${a.zodiac}年】 ${lunarMonthStr(a.lunar.month,a.lunar.isLeap)}${lunarDayStr(a.lunar.day)}`;
@@ -5677,7 +5818,8 @@ function switchAlmanac(off){
   const d = new Date(); d.setDate(d.getDate()+off);
   document.getElementById("almanac-body").innerHTML = renderAlmanac(d);
       try{ window._inkRender(); }catch(_e){}
-      try{ window._hecanMount(); }catch(_hme2){} /* 页内offset切换也重挂合参卡 */
+      try{ window._hecanMount(); }catch(_hme2){} /* 页内offset切换也重挂
+      try{ window._todayMeRender(); }catch(_tm2){}合参卡 */
     try{ window._inkRender(); }catch(_e){}
 }
 
@@ -7735,6 +7877,7 @@ function switchTab(page){
     if (!document.getElementById("almanac-body").innerHTML || _almanacOffset===0){
       const d = new Date(); d.setDate(d.getDate()+_almanacOffset);
       document.getElementById("almanac-body").innerHTML = renderAlmanac(d);
+      try{ window._todayMeRender(); }catch(_tme){}
       try{ window._inkRender(); }catch(_e){}
       try{ window._hecanMount(); }catch(_hme1){} /* 中西合参卡挂黄历页流尾 */
     try{ var _ns=document.getElementById('nowdoSlot'); if(_ns){ if(typeof window._nowDoCardHTML==='function') _ns.innerHTML=window._nowDoCardHTML(); else if(window.__ensureMod) window.__ensureMod('health').then(function(){ var _n2=document.getElementById('nowdoSlot'); if(_n2&&typeof window._nowDoCardHTML==='function') _n2.innerHTML=window._nowDoCardHTML(); }).catch(function(_nme){}); } }catch(_nsE){} /* 每次切黄历刷Top1=数据新鲜；mod-health懒加载就绪后补渲染 */
@@ -22747,7 +22890,7 @@ try{ window.rebuildCurrentShareCard = rebuildCurrentShareCard; }catch(_){}
 })();
 
 function paintPrimaryActionsSkeleton(){try{if(typeof renderAlmanac==='undefined'||typeof switchTab==='undefined'){setTimeout(function(){try{paintPrimaryActionsSkeleton();}catch(_){}},16);return;}var b=document.body;if(!b||b.getAttribute('data-skel-painted')==='1')return;var z=document.getElementById('primaryActionZone')||document.querySelector('.primary-action')||(b&&b.firstElementChild);if(!z)return;if(z.querySelector('.skel-primary-wrap')){b.setAttribute('data-skel-painted','1');return;}var w=document.createElement('div');w.className='skel-primary-wrap';w.style.cssText='position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px 4px;pointer-events:none;z-index:1;';for(var i=0;i<4;i++){var s=document.createElement('div');s.style.cssText='height:48px;border-radius:12px;background:var(--track-bg,#e5e1d8);opacity:.6;animation:skelPulse 1.2s ease-in-out infinite;';w.appendChild(s);}try{if(!document.getElementById('skel-pulse-style')){var st=document.createElement('style');st.id='skel-pulse-style';st.textContent='@keyframes skelPulse{0%,100%{opacity:.5}50%{opacity:.8}}';document.head.appendChild(st);}}catch(_){}z.style.position='relative';z.appendChild(w);b.setAttribute('data-skel-painted','1');}catch(_){}}
-function paintRaf1Widgets(){try{if(typeof renderAlmanac==='undefined'||typeof switchTab==='undefined'){setTimeout(function(){try{paintRaf1Widgets();}catch(_){}},16);return;}var d=new Date();try{document.getElementById('almanac-body').innerHTML=renderAlmanac(d);}catch(_){}try{switchTab('today');}catch(_){}try{var tb=document.getElementById('today-body');if(tb){var ws=tb.querySelectorAll('.today-widget-grid .widget');for(var i=0;i<ws.length;i++){if(i===1||i>=4){ws[i].classList.add('lazy-hidden');try{ws[i].style.display='none';}catch(_){}}}}}catch(_){}}catch(_){}}
+function paintRaf1Widgets(){try{if(typeof renderAlmanac==='undefined'||typeof switchTab==='undefined'){setTimeout(function(){try{paintRaf1Widgets();}catch(_){}},16);return;}var d=new Date();try{document.getElementById('almanac-body').innerHTML=renderAlmanac(d);try{window._todayMeRender();}catch(_tme2){}}catch(_){}try{switchTab('today');}catch(_){}try{var tb=document.getElementById('today-body');if(tb){var ws=tb.querySelectorAll('.today-widget-grid .widget');for(var i=0;i<ws.length;i++){if(i===1||i>=4){ws[i].classList.add('lazy-hidden');try{ws[i].style.display='none';}catch(_){}}}}}catch(_){}}catch(_){}}
 function paintRaf2Widgets(){try{if(typeof renderAlmanac==='undefined'||typeof switchTab==='undefined'){setTimeout(function(){try{paintRaf2Widgets();}catch(_){}},16);return;}try{var hs=document.querySelectorAll('.lazy-hidden');for(var i=0;i<hs.length;i++){hs[i].classList.remove('lazy-hidden');try{hs[i].style.display='';}catch(_){}}}catch(_){}try{var sp=document.querySelectorAll('.skel-primary-wrap');for(var j=0;j<sp.length;j++){try{sp[j].remove();}catch(_){}}}catch(_){}try{if(typeof window.renderTrendCharts==='function'){};}catch(_){}if(typeof window.loadFromHash==='undefined'){window.loadFromHash=function(){};}}catch(_){}}
 window.paintPrimaryActionsSkeleton = paintPrimaryActionsSkeleton;
 window.paintRaf1Widgets = paintRaf1Widgets;
