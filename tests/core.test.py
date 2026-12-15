@@ -26,6 +26,7 @@
   T12 性能预算守护 —— 首屏 DOM/FCP + 切重型页同步耗时（v2.168.1，DOM懒渲染调研后固化）
   T13 我的私人黄历 —— 35格日历热力图 + 状态宜忌分组 + 渲染结构（v2.169.0）
   T45 节气日历渲染性能 —— 农历每格只算一次（84→30次/月）+ 耗时预算 + 显示正确（v2.213.0）
+  T46 黄历 buildAlmanac 性能 —— 农历年度偏移表O(1)+整年节气毫秒缓存，逐点等价+耗时预算（v2.217.0）
   T14 异常报告诊断准确性 —— 版本号自动派生+探针日志分类+噪声过滤+无害按钮不误报（v2.169.1）
   T15 判断年报 —— 全年占卜聚合/命中率/年度关键词/入口与长图函数（v2.170.0）
   T16 年度一字 —— 全年今日一字反推/亲笔书写加权/五行分布/入口与长图函数（v2.171.0）
@@ -1600,6 +1601,58 @@ try:
               c45['lunarOK'] and c45['hasJq'] and len(c45_errs)==0,
               'lunar=%s jq=%s errs=%s' % (c45['lunarOK'],c45['hasJq'],c45_errs[:1]))
         c45_ctx.close()
+        # ---------- T46: 黄历 buildAlmanac 性能 + 等价守护（v2.217.0） ----------
+        # 原 buildAlmanac 每次 solar2lunar 从1900逐年累加(126年×12月) + 节气三重循环72次 new Date。
+        # 优化: 农历年度偏移表 O(1) 定位年 + 整年节气毫秒数组缓存。守护: 与旧算法逐点等价 +
+        #       getJieqi 缓存命中 + 耗时预算(原基线~82μs/次)。
+        c46_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        c46_pg = c46_ctx.new_page()
+        c46_errs=[]
+        c46_pg.on('pageerror', lambda e: c46_errs.append(str(e)))
+        c46_pg.goto('http://localhost:%d/index.html?v=c46%d' % (PORT,int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        c46_pg.wait_for_timeout(1600)
+        c46 = c46_pg.evaluate("""() => {
+          // 旧版 solar2lunar 逐字复刻(v2.216.0)，做等价对照
+          const oldLunar=function(y,m,d){
+            const b=new Date(1900,0,31),c=new Date(y,m-1,d);
+            let o=Math.floor((c-b)/86400000),yy=1900,mm=1,dd=1,leap=false;
+            for(;yy<LY+LUNAR_INFO.length&&o>0;yy++){
+              const {leap:L,ms,ls}=parseLY(yy);let t=348;
+              for(let i=0;i<12;i++)t+=ms[i]===30?1:0;
+              if(L)t+=ls; if(o<t)break; o-=t;
+            }
+            const {leap:L,ms,ls}=parseLY(yy);let lp=false;
+            for(let i=0;i<12;i++){
+              if(L&&i+1===L&&!lp){if(o<ls){leap=true;break;}o-=ls;lp=true;i--;continue;}
+              if(o<ms[i]){mm=i+1;break;} o-=ms[i];
+            }
+            dd=o+1; return{year:yy,month:mm,day:dd,isLeap:leap};
+          };
+          let mism=0,checked=0;
+          for(let y=1900;y<=2100;y+=3) for(let m=1;m<=12;m+=2){
+            const a=window.solar2lunar(y,m,15), b2=oldLunar(y,m,15); checked++;
+            if(a.year!==b2.year||a.month!==b2.month||a.day!==b2.day||a.isLeap!==b2.isLeap) mism++;
+          }
+          // getJieqi 缓存: 连调两次同值,且第二次极快(命中缓存)
+          const j1=window.getJieqi(2026,2).getTime(), j2=window.getJieqi(2026,2).getTime();
+          const t0=performance.now(); for(let i=0;i<2000;i++) window.getJieqi(2026,2);
+          const jqCacheMs=performance.now()-t0;
+          // buildAlmanac 耗时预算
+          const N=1500, ds=[]; for(let i=0;i<N;i++) ds.push(new Date(2000+i%30,i%12,1+i%28,12,0,0,0));
+          const s0=performance.now(); for(let i=0;i<N;i++) window.buildAlmanac(ds[i]);
+          const perCall=(performance.now()-s0)/N*1000; // μs/次
+          return {checked, mism, jqSame:j1===j2, jqCacheMs:+jqCacheMs.toFixed(1), perCall:+perCall.toFixed(1)};
+        }""")
+        check('T46a 黄历农历与旧算法逐点等价（零行为差异）',
+              c46['mism']==0 and c46['checked']>350,
+              'checked=%s mism=%s' % (c46['checked'],c46['mism']))
+        check('T46b getJieqi 记忆化命中（同值+2000次调用<15ms）',
+              c46['jqSame'] and c46['jqCacheMs']<15,
+              'same=%s 2000calls=%sms' % (c46['jqSame'],c46['jqCacheMs']))
+        check('T46c buildAlmanac 单次耗时预算（<30μs，原基线~82μs）',
+              c46['perCall']<30, 'perCall=%sμs' % c46['perCall'])
+        check('T46d 黄历优化零报错', len(c46_errs)==0, 'errs=%s' % c46_errs[:1])
+        c46_ctx.close()
         # ---------- T12: 首屏/切页性能预算守护（v2.168.1） ----------
         # 结论性调研：首屏 FCP ~52ms、DOMContentLoaded ~120ms；切 cn 页同步耗时 <1ms，
         # 上万 city option 在 __ensureMod 的 Promise 回调里异步生成，不阻塞点击 → DOM 懒渲染收益不足，不做。

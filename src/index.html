@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.217.0-20261214'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.217.0-20261215'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -3932,10 +3932,26 @@ const JQ_ANCHORS = {};
   JQ_ANCHORS["1990_20"] = new Date(1990, 10, 7, 20, 45, 0);
   JQ_ANCHORS["2000_5"]  = new Date(2000, 2, 20, 15, 35, 0);
 })();
-function getJieqi(year, jqIdx){
+/* v2.217 优化: 节气结果按(year,idx)记忆化。节气每年固定,黄历/日历/八字反复查同一组节气,
+   原每次 new Date + 公式重算;缓存后仅首次计算。返回全新 Date 避免调用方改动污染缓存。 */
+const JQ_CACHE = new Map();
+function _jqMs(year, jqIdx){
+  const ck = year*24 + jqIdx;
+  const hit = JQ_CACHE.get(ck);
+  if (hit !== undefined) return hit;
   const key = year + "_" + jqIdx;
-  if (JQ_ANCHORS[key]) return new Date(JQ_ANCHORS[key].getTime());
-  return _getJieqiRaw(year, jqIdx);
+  const ms = JQ_ANCHORS[key] ? JQ_ANCHORS[key].getTime() : _getJieqiRaw(year, jqIdx).getTime();
+  JQ_CACHE.set(ck, ms);
+  return ms;
+}
+function getJieqi(year, jqIdx){ return new Date(_jqMs(year, jqIdx)); }
+/* v2.217: 整年 24 节气毫秒数缓存为 Float64Array,供黄历「最近节气」线性扫描用——
+   避免循环里 72 次 Map.get + new Date。 */
+const JQ_YEAR_CACHE = new Map();
+function _jqYearMs(year){
+  let a = JQ_YEAR_CACHE.get(year);
+  if (!a){ a = new Float64Array(24); for (let j=0;j<24;j++) a[j]=_jqMs(year,j); JQ_YEAR_CACHE.set(year,a); }
+  return a;
 }
 function validateJieqi(){
   const expects = [
@@ -4048,7 +4064,26 @@ function nayinGZ(gzStr){
 const LUNAR_INFO = [0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0xada2,0x095b0,0x14977,0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b6a0,0x195a6,0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x055c0,0x0ab60,0x096d5,0x092e0,0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,0x05aa0,0x076a3,0x096d0,0x04bd7,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0,0x14b63,0x09370,0x049f8,0x04970,0x064b0,0x168a6,0x0ea50,0x06b20,0x1a6c4,0x0aae0,0x0a2e0,0x0d2e3,0x0c960,0x0d557,0x0d4a0,0x0da50,0x05d55,0x056a0,0x0a6d0,0x055d4,0x052d0,0x0a9b8,0x0a950,0x0b4a0,0x0b6a6,0x0ad50,0x055a0,0x0aba4,0x0a5b0,0x052b0,0x0b273,0x06930,0x07337,0x06aa0,0x0ad50,0x14b55,0x04b60,0x0a570,0x054e4,0x0d160,0x0e968,0x0d520,0x0daa0,0x16aa6,0x056d0,0x04ae0,0x0a9d4,0x0a2d0,0x0d150,0x0f252,0x0d520];
 const LY = 1900;
 function parseLY(y){const c=LUNAR_INFO[y-LY];return {leap:c&0xf,ms:Array.from({length:12},(_,i)=>(c>>(16-i-1))&1?30:29),ls:c&0xf?((c&0x10000)?30:29):0};}
-function solar2lunar(y,m,d){const b=new Date(1900,0,31),c=new Date(y,m-1,d);let o=Math.floor((c-b)/86400000),yy=1900,mm=1,dd=1,leap=false;for(;yy<LY+LUNAR_INFO.length&&o>0;yy++){const {leap:L,ms,ls}=parseLY(yy);let t=348;for(let i=0;i<12;i++)t+=ms[i]===30?1:0;if(L)t+=ls;if(o<t)break;o-=t;}const {leap:L,ms,ls}=parseLY(yy);let lp=false;for(let i=0;i<12;i++){if(L&&i+1===L&&!lp){if(o<ls){leap=true;break;}o-=ls;lp=true;i--;continue;}if(o<ms[i]){mm=i+1;break;}o-=ms[i];}dd=o+1;return{year:yy,month:mm,day:dd,isLeap:leap};}
+/* v2.217 优化: 预计算「每年春节距 1900-01-31 的天数」偏移表,把原 O(年跨度×12) 的逐年累减
+   改成 O(1) 查表定位年份,再在单年内逐月定位(≤13次)。LUNAR_INFO 固定,表只算一次。 */
+const LUNAR_YEAR_LEN = (function(){const a=new Int32Array(LUNAR_INFO.length);for(let i=0;i<LUNAR_INFO.length;i++){const {leap:L,ms,ls}=parseLY(LY+i);let t=348;for(let k=0;k<12;k++)if(ms[k]===30)t++;if(L)t+=ls;a[i]=t;}return a;})();
+const LUNAR_YEAR_CUM = (function(){const a=new Int32Array(LUNAR_INFO.length+1);let s=0;for(let i=0;i<LUNAR_INFO.length;i++){a[i]=s;s+=LUNAR_YEAR_LEN[i];}a[LUNAR_INFO.length]=s;return a;})();
+const _SOLAR_BASE_1900 = new Date(1900,0,31);
+function solar2lunar(y,m,d){
+  const c=new Date(y,m-1,d);
+  let o=Math.floor((c-_SOLAR_BASE_1900)/86400000);
+  let yy;
+  if(o<=0){yy=LY;}
+  else{
+    // 二分找最大 i 使 CUM[i] <= o (CUM[i]=第i年起点距基准天数),即日期所在农历年序号
+    let lo=0,hi=LUNAR_INFO.length;
+    while(lo<hi){const mid=(lo+hi+1)>>1;if(LUNAR_YEAR_CUM[mid]<=o)lo=mid;else hi=mid-1;}
+    yy=LY+lo;o-=LUNAR_YEAR_CUM[lo];
+  }
+  const {leap:L,ms,ls}=parseLY(yy);let mm=1,dd=1,leap=false;
+  {let lp=false;for(let i=0;i<12;i++){if(L&&i+1===L&&!lp){if(o<ls){leap=true;break;}o-=ls;lp=true;i--;continue;}if(o<ms[i]){mm=i+1;break;}o-=ms[i];}dd=o+1;}
+  return{year:yy,month:mm,day:dd,isLeap:leap};
+}
 const L_MON=["正","二","三","四","五","六","七","八","九","十","冬","腊"];
 function lunarDayStr(d){if(d===10)return"初十";if(d===20)return"二十";if(d===30)return"三十";const t=Math.floor(d/10),g=d%10;return["初","十","廿","三"][t]+["一","二","三","四","五","六","七","八","九"][g-1];}
 function lunarMonthStr(m,l){return(l?"闰":"")+L_MON[m-1]+"月";}
@@ -5167,14 +5202,18 @@ function buildAlmanac(date){
   const yearGZ = GAN[ygIdx]+ZHI[yzIdx];
   const zodiac = ZODIAC[yzIdx];
   const dayGZObj = riGZ(date);
+  /* v2.217: 原三重循环每年 24 次 getJieqi(每次 Map.get + new Date)。改缓存整年毫秒数组,
+     (jt-date) 毫秒运算与原 Date 减法完全等价;date 字段命中时才构造,返回结构不变。 */
   let nearest = null, nd = Infinity;
+  const dateMs = date.getTime();
   for (let yi = Y-1; yi <= Y+1; yi++){
+    const jy = _jqYearMs(yi);
     for (let j = 0; j < 24; j++){
-      const jt = getJieqi(yi, j);
-      const diff = Math.ceil((jt - date)/86400000);
-      const diff2 = Math.floor((jt - date)/86400000);
-      if (diff > 0 && diff < nd){ nd = diff; nearest = {name:JQ_NAMES[j], days:diff, date:jt}; }
-      else if (diff2 === 0) { nearest = {name:JQ_NAMES[j], days:0, date:jt, isToday:true}; nd = -1; break; }
+      const dt = jy[j] - dateMs;
+      const diff = Math.ceil(dt/86400000);
+      const diff2 = Math.floor(dt/86400000);
+      if (diff > 0 && diff < nd){ nd = diff; nearest = {name:JQ_NAMES[j], days:diff, date:new Date(jy[j])}; }
+      else if (diff2 === 0) { nearest = {name:JQ_NAMES[j], days:0, date:new Date(jy[j]), isToday:true}; nd = -1; break; }
     }
     if (nd === -1) break;
   }
