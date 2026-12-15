@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.219.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.220.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.219.0-20261215'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.220.0-20261215'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -28366,7 +28366,8 @@ try{ (function(){ var b=document.getElementById("boot"); if(!b) return;
           +'<div style="text-align:center;font-size:11px;color:var(--text-hint);">每侧轻揉 2 分钟，酸胀为宜，天天按也不腻</div></div>';
       }
       h+='<div style="display:flex;gap:10px;margin-top:14px;">';
-      if(showSave) h+='<div onclick="window._constSave(\''+key+'\',\''+(sub||'')+'\')" style="flex:1;background:var(--pri);color:#fff;border-radius:12px;padding:12px;text-align:center;font-size:14px;font-weight:600;cursor:pointer;">保存结果</div>';
+      if(showSave===true) h+='<div onclick="window._constSave(\''+key+'\',\''+(sub||'')+'\')" style="flex:1;background:var(--pri);color:#fff;border-radius:12px;padding:12px;text-align:center;font-size:14px;font-weight:600;cursor:pointer;">保存结果</div>';
+      else if(showSave==='saved') h+='<div onclick="window._constStart()" style="flex:1;background:var(--card-border);color:var(--text);border-radius:12px;padding:12px;text-align:center;font-size:14px;font-weight:600;cursor:pointer;">🔄 重新测一次</div>';
       h+='<div onclick="window._constStart()" style="flex:1;border:1.5px solid var(--card-border);border-radius:12px;padding:12px;text-align:center;font-size:14px;color:var(--text-sub);cursor:pointer;">重测</div></div>';
       var _bz=_baziCons();
       if(_bz){
@@ -28417,7 +28418,11 @@ try{ (function(){ var b=document.getElementById("boot"); if(!b) return;
     window._constResult = function(){
       var r=_constCalc(window._constAnsArr||[]);
       var el=document.getElementById('constitution-area'); if(!el) return;
-      el.innerHTML=_constCardHTML(r.main, r.sub, r.soft, true);
+      /* v2.220.0 根修（TA反馈「测完结果不会保有」）：测完立即自动保存——不用等用户点保存 */
+      var _bz=_baziCons();
+      try{ localStorage.setItem('zhiming_constitution_v1', JSON.stringify({t:r.main,sub:r.sub||'',at:Date.now(),src:'quiz',quizT:r.main,baziT:(_bz?_bz.t:'')})); }catch(_){}
+      el.innerHTML=_constCardHTML(r.main, r.sub, r.soft, 'saved');
+      try{ window.showToast&&window.showToast('✅ 已保存——养生建议将按「'+(CONST9[r.main]?CONST9[r.main].n:'')+'」调整','ok',1800); }catch(_){}
       try{ el.scrollIntoView({behavior:'smooth',block:'start'}); }catch(_){}
     };
     window._constSave = function(t, sub){
@@ -34739,7 +34744,15 @@ window._ssDeepHTML = _ssDeepHTML;
   };
   function defMode(){
     var h=new Date().getHours();
-    if(h>=22||h<5) return 'sleep';   /* 夜里→助眠 */
+    if(h>=22||h<5) return 'sleep';   /* 夜里→助眠（生理优先） */
+    /* v2.220.0（TA反馈「所有建议按体质调整」）：白天按体质默认——气虚/阴虚→温和养气，阳虚→定心提振 */
+    try{
+      var c=JSON.parse(localStorage.getItem('zhiming_constitution_v1')||'null');
+      if(c&&c.t){
+        if(c.t==='qixu'||c.t==='yindeficiency') return 'gentle';
+        if(c.t==='yangxu') return 'box';
+      }
+    }catch(_e){}
     if(h>=5&&h<11) return 'gentle';  /* 清晨上午→温和醒神 */
     return 'box';                     /* 其他→定心 */
   }
