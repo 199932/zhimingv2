@@ -34060,6 +34060,12 @@ window._ssDeepHTML = _ssDeepHTML;
       if(p&&p.year){
         fillForce('ls-year', p.year); fillForce('ls-month', p.month); fillForce('ls-day', p.day);
         fillForce('ls-Y', p.year); fillForce('ls-M', p.month); fillForce('ls-D', p.day);
+        /* v2.226.0（TA反馈「点一次刷新就又回来了」）：部分国产浏览器刷新=恢复旧DOM快照
+           ——1986旧结果卡随快照回来。预填后立即自动算一次，用档案结果冲掉残留 */
+        setTimeout(function(){
+          try{ if(window.calcLingshu) window.calcLingshu(); }catch(_e1){}
+          try{ if(window.calcAndRenderLingshu) window.calcAndRenderLingshu(); }catch(_e2){}
+        }, 300);
       }
     }catch(_e){}
     /* 改动自动重算（防抖450ms）——灵数解读卡与九宫图卡 */
