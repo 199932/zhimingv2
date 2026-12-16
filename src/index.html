@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.223.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.225.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.223.0-20261216'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.225.0-20261216'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -33954,6 +33954,62 @@ window._ssDeepHTML = _ssDeepHTML;
   (function wait(){
     if(mount()) return;
     if(++tries>40) return;
+    setTimeout(wait, 500);
+  })();
+})();
+
+/* ═══ v2.224.0 灵数输入体验（TA反馈「不会按我填的生日解读」）：输入框预填档案生日+改动自动重算——不用再点按钮 ═══ */
+(function(){
+  'use strict';
+  function pf(){ try{ return window.getActiveProfile?window.getActiveProfile():null; }catch(_e){ return null; } }
+  function fill(id, v){ var el=document.getElementById(id); if(el&&!el.value) el.value=v; }
+  function fillForce(id, v){ var el=document.getElementById(id); if(el) el.value=v; }
+  function fillFromProfile(force){
+    try{
+      var p=pf(); if(!p||!p.year) return;
+      if(force||!document.getElementById('ls-year').value){
+        fillForce('ls-year', p.year); fillForce('ls-month', p.month); fillForce('ls-day', p.day);
+        fillForce('ls-Y', p.year); fillForce('ls-M', p.month); fillForce('ls-D', p.day);
+      }
+    }catch(_e){}
+  }
+  var _t=null;
+  function bindAuto(ids, fn){
+    ids.forEach(function(id){
+      var el=document.getElementById(id);
+      if(!el) return;
+      el.addEventListener('input', function(){
+        try{
+          var all=ids.every(function(k){ var e=document.getElementById(k); return e&&e.value&&+e.value>0; });
+          if(!all) return;
+          if(_t) clearTimeout(_t);
+          _t=setTimeout(fn, 450);
+        }catch(_e){}
+      });
+    });
+  }
+  function boot(){
+    /* 预填档案生日（覆盖 1986 示例默认——有档案才覆盖） */
+    try{
+      var p=pf();
+      if(p&&p.year){
+        fillForce('ls-year', p.year); fillForce('ls-month', p.month); fillForce('ls-day', p.day);
+        fillForce('ls-Y', p.year); fillForce('ls-M', p.month); fillForce('ls-D', p.day);
+      }
+    }catch(_e){}
+    /* 改动自动重算（防抖450ms）——灵数解读卡与九宫图卡 */
+    bindAuto(['ls-year','ls-month','ls-day'], function(){ try{ window.calcLingshu(); }catch(_e){} });
+    bindAuto(['ls-Y','ls-M','ls-D'], function(){ try{ window.calcAndRenderLingshu(); }catch(_e){} });
+    /* 从无档案→有档案（切换/新建）时补填 */
+    try{ document.addEventListener('click', function(e){
+      var t=e.target; if(!t||!t.closest) return;
+      if(t.closest('[data-action="profile-save"],.profile-save,#profileSave')) setTimeout(function(){ fillFromProfile(true); }, 400);
+    }); }catch(_e){}
+  }
+  var tries=0;
+  (function wait(){
+    if(document.getElementById('ls-year')&&document.getElementById('ls-Y')){ try{ boot(); }catch(_e){} return; }
+    if(++tries>60) return;
     setTimeout(wait, 500);
   })();
 })();
