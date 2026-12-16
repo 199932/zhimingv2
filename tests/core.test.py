@@ -29,6 +29,7 @@
   T46 黄历 buildAlmanac 性能 —— 农历年度偏移表O(1)+整年节气毫秒缓存，逐点等价+耗时预算（v2.217.0）
   T47 西玄星盘 _chartCalc 记忆化 —— 同参数查表返回+太阳向量去重，404组零差异+耗时预算（v2.221.0）
   T48 命理解读提质 —— 神煞/合冲/大运/缺十神接回回答，纯函数稳定+三档案差异化+功能不变（v2.223.0）
+  T49 黄历择日依据提质 —— 建除十二神/黄黑道/纳音/彭祖百忌接入解读，口诀一致+确定性+差异化+原字段不变（v2.226.0）
   T14 异常报告诊断准确性 —— 版本号自动派生+探针日志分类+噪声过滤+无害按钮不误报（v2.169.1）
   T15 判断年报 —— 全年占卜聚合/命中率/年度关键词/入口与长图函数（v2.170.0）
   T16 年度一字 —— 全年今日一字反推/亲笔书写加权/五行分布/入口与长图函数（v2.171.0）
@@ -1748,6 +1749,65 @@ try:
                   'keep=%s rich=%s'%(keep,hasdetail))
         check('T48d 命理解读提质零报错', len(fq_errs)==0, 'errs=%s' % fq_errs[:2])
         fq_ctx.close()
+        # ---------- T49: 黄历择日依据提质 —— 建除十二神/黄黑道/纳音/彭祖百忌接入解读（v2.226.0） ----------
+        # 提质前: 宜忌纯 hash 随机、无出处; 术语词典里的建除/纳音/彭祖数据全浪费。
+        # 提质后: buildAlmanac 追加 7 个确定性质量字段(原18字段不动), _almanacWisdom 出有出处的解读。
+        c49_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        c49_pg = c49_ctx.new_page()
+        fq49_errs=[]
+        c49_pg.on('pageerror', lambda e: fq49_errs.append(str(e)))
+        c49_pg.goto('http://localhost:%d/index.html?v=t49_%d' % (PORT, int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        c49_pg.wait_for_timeout(2200)
+        c49 = c49_pg.evaluate("""()=>{
+          if(typeof buildAlmanac!=='function'||typeof _almanacWisdom!=='function')
+            return {err:'函数缺失'};
+          // 1) 黄黑道口诀独立复刻: 建满平收破闭=黑, 除危定执成开=黄
+          //    用 buildAlmanac 输出的建除名↔黄黑道对应关系验证(不依赖内部const)
+          const HUANG=new Set(['除','危','定','执','成','开']);
+          const blackSet=new Set(['建','满','平','收','破','闭']);
+          let tblOK=true, tblN=0;
+          // 2) 多日期建除/纳音/彭祖/卡片
+          const rows=[];
+          for(const [y,m,d] of [[2026,12,16],[2026,12,17],[2026,12,18],[2026,12,19],
+                                [2024,2,10],[2025,1,1],[2000,1,1],[1995,3,21]]){
+            const a=buildAlmanac(new Date(y,m-1,d,12));
+            const a2=buildAlmanac(new Date(y,m-1,d,12));
+            const card=_almanacWisdom(a);
+            const jcName=(a.jianchu||'').charAt(0);
+            if(HUANG.has(jcName)||blackSet.has(jcName)){
+              tblN++;
+              if(HUANG.has(jcName)!==!!a.huangdao) tblOK=false;
+            }
+            rows.push({y,m,d, jc:a.jianchu, hd:a.huangdao, ny:a.nayin, pz:a.pengzu, wx:a.dayWx,
+                       qi:a.qiDesc, hasOld:!!(a.yi&&a.ji&&a.chongsha&&a.nearest&&a.dayGZ),
+                       stable:a.jianchu===a2.jianchu&&a.nayin===a2.nayin&&a.pengzu===a2.pengzu,
+                       cardHas: card.includes(a.jianchu)&&card.includes(a.nayin)&&(a.pengzu?card.includes(a.pengzu):true),
+                       cardLen:card.length});
+          }
+          // 3) 建除12神全覆盖(扫更多日期)
+          const jcSet=new Set();
+          for(let d=1;d<=28;d++) jcSet.add(buildAlmanac(new Date(2026,0,d,12)).jianchu);
+          return {tblOK, tblN, rows, jcVariety:jcSet.size};
+        }""")
+        if 'err' in c49:
+            check('T49 黄历择日依据提质', False, c49['err'])
+        else:
+            rows=c49['rows']
+            tbl = c49['tblOK'] and c49['tblN']>=8
+            check('T49a 建除黄黑道与古法口诀一致（逐日核对）', tbl, 'tblOK=%s n=%s' % (c49['tblOK'],c49['tblN']))
+            check('T49b 新增字段确定性+原字段结构完整',
+                  all(r['stable'] and r['hasOld'] for r in rows) and len(rows)==8,
+                  'stable=%s hasold=%s' % (all(r['stable'] for r in rows), all(r['hasOld'] for r in rows)))
+            jcVar = len(set(r['jc'] for r in rows))
+            nyVar = len(set(r['ny'] for r in rows))
+            check('T49c 建除/纳音随日期差异化（非套话）',
+                  jcVar>=4 and nyVar>=4 and c49['jcVariety']>=8,
+                  'jcVar=%d nyVar=%d jcCover=%d' % (jcVar,nyVar,c49['jcVariety']))
+            check('T49d 解读卡含建除/纳音/彭祖且非空',
+                  all(r['cardHas'] and r['cardLen']>60 for r in rows),
+                  'ok=%s' % all(r['cardHas'] and r['cardLen']>60 for r in rows))
+        check('T49e 黄历择日依据提质零报错', len(fq49_errs)==0, 'errs=%s' % fq49_errs[:2])
+        c49_ctx.close()
         # ---------- T12: 首屏/切页性能预算守护（v2.168.1） ----------
         # 结论性调研：首屏 FCP ~52ms、DOMContentLoaded ~120ms；切 cn 页同步耗时 <1ms，
         # 上万 city option 在 __ensureMod 的 Promise 回调里异步生成，不阻塞点击 → DOM 懒渲染收益不足，不做。

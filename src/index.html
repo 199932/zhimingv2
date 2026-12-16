@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.225.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.226.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.225.0-20261216'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.226.0-20261216'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -5190,6 +5190,34 @@ function hashPick(arr, seed, count){
   }
   return Array.from(new Set(res));
 }
+/* ---- v2.226 黄历提质: 择日依据内核（纯干支历推导,零随机,每天不同） ---- */
+const JC_NAMES = ["建","除","满","平","定","执","破","危","成","收","开","闭"];
+const JC_HUANG = [0,1,0,0,1,1,0,1,1,0,1,0]; /* 建满平收破闭=黑(0), 除危定执成开=黄(1) */
+const PZ_GAN = {"甲":"甲不开仓财物耗散","乙":"乙不栽植千株不长","丙":"丙不修灶必见灾殃","丁":"丁不剃头头必生疮","戊":"戊不受田田主不祥","己":"己不破券二比并亡","庚":"庚不经络织机虚张","辛":"辛不合酱主人不尝","壬":"壬不汲水更难提防","癸":"癸不词讼理弱敌强"};
+const WX_GAN = {"甲":"木","乙":"木","丙":"火","丁":"火","戊":"土","己":"土","庚":"金","辛":"金","壬":"水","癸":"水"};
+function a_lunarMonthIdx(lunar){ /* 月支序号: 正月=寅(2)…以节气月为准,简化用农历月+1 */
+  var m = lunar && lunar.month ? lunar.month : 1;
+  return (m+1)%12; /* 返回地支idx: 寅=2 */
+}
+function _almanacQuality(Y,M,D,dayGZObj, monthZhiIdx){
+  var dayZhiIdx = dayGZObj.idx%12;
+  var jcIdx = ((dayZhiIdx - monthZhiIdx)%12+12)%12; /* 日支相对月支定建除 */
+  var jianchu = JC_NAMES[jcIdx] + "日";
+  var huang = !!JC_HUANG[jcIdx];
+  var huangDesc = huang ? "黄道吉日 · 事宜顺势推进" : "黑道日 · 宜守成慎动";
+  var ny = (typeof nayinGZ==='function') ? nayinGZ(dayGZObj.gz) : "";
+  var pz = PZ_GAN[dayGZObj.g] || "";
+  var wx = WX_GAN[dayGZObj.g] || "";
+  /* 节气深浅: 距最近节气天数→仲气/节令说明 */
+  var qiDesc = "";
+  try{
+    var j1=getJieqi(Y, Math.max(0,(M-1)*2)), j2=getJieqi(Y, Math.min(23,(M-1)*2+1));
+    var dObj=new Date(Y,M-1,D,12);
+    var dd=Math.min(Math.abs(j1-dObj),Math.abs(j2-dObj))/86400000;
+    qiDesc = dd<3 ? "正处节令交替,气场转换之期" : (dd<9 ? "节气渐入,势在酝酿" : "节气稳定,气势平和");
+  }catch(_e){ qiDesc=""; }
+  return {jianchu, huangdao:huang, huangDesc, nayin:ny, pengzu:pz, dayWx:wx, qiDesc};
+}
 function buildAlmanac(date){
   const Y=date.getFullYear(),M=date.getMonth()+1,D=date.getDate();
   const week = ["周日","周一","周二","周三","周四","周五","周六"][date.getDay()];
@@ -5221,12 +5249,17 @@ function buildAlmanac(date){
   const _al_ok = typeof TEXT!=='undefined' && !!TEXT.almanac;
   const yi = _al_ok ? hashPick(TEXT.almanac.yiList, seed, 6) : [];
   const ji = _al_ok ? hashPick(TEXT.almanac.jiList, seed+7, 5) : [];
+  /* v2.226 提质: 追加"择日依据"字段——建除十二神/黄黑道/纳音/彭祖百忌/日干五行,全部干支历确定性推导。
+     原17字段不动; 这些是新增字段,供 _almanacWisdom 出解读,每个字都有出处。 */
+  const _q = _almanacQuality(Y,M,D,dayGZObj, a_lunarMonthIdx(lunar));
   return {
     Y,M,D,week,lunar,yearGZ,zodiac,
     dayGZ:dayGZObj.gz, dayGan:dayGZObj.g, dayZhi:dayGZObj.z, dayIdx:dayGZObj.idx,
     chongsha:CHONG_SHA[dayGZObj.z],
     xiShen:XI_SHEN[dayGZObj.g], caiShen:CAI_SHEN[dayGZObj.g], fuShen:FU_SHEN[dayGZObj.g],
-    nearest, yi, ji
+    nearest, yi, ji,
+    jianchu:_q.jianchu, huangdao:_q.huangdao, huangDesc:_q.huangDesc,
+    nayin:_q.nayin, pengzu:_q.pengzu, dayWx:_q.dayWx, qiDesc:_q.qiDesc
   };
 }
 /* ---- 今晚月亮：月相卡（纯天文计算，无门槛） ---- */
@@ -5805,6 +5838,37 @@ window._todayMeRender=function(){
     else if(_t>60){ clearInterval(_iv); }
   }, 600);
 })();
+/* v2.226 择日依据卡: 把建除/纳音/彭祖/五行/节气串成有出处的白话解读 */
+function _almanacWisdom(a){
+  try{
+    if(!a || !a.jianchu) return "";
+    var hd = a.huangdao ? "#58A77A" : "#C0392B";
+    var jcTip = {
+      "建":"万物生育之始,宜规划开局、忌大动干戈",
+      "除":"扫除旧秽之日,宜整理清理、祛除积弊",
+      "满":"丰盈圆满之象,宜收获庆典、忌过度",
+      "平":"平稳安和之中,宜守常循序渐进",
+      "定":"安定成形之日,宜缔约定案、忌变动",
+      "执":"执持守成之日,宜固守现有、忌妄进",
+      "破":"冲破之日,宜破旧立新、忌嫁娶开市",
+      "危":"危而能安之日,宜谨慎稳行、忌冒险",
+      "成":"成就之日,宜办喜事、求学立业",
+      "收":"收敛之日,宜收纳进财、忌外出远行",
+      "开":"开启之日,宜开市求医、启用新事",
+      "闭":"闭藏之日,宜收尾总结、忌开张"
+    };
+    var k = (a.jianchu||"").charAt(0);
+    var tip = jcTip[k] || "顺其自然,趋吉避凶";
+    var h = '<div class="card"><div class="card-title">📜 择日依据 · 建除十二神</div>'
+      + '<div style="font-size:13px;line-height:1.75;color:var(--text-main);">'
+      + '今日值 <b style="color:var(--pri,#6B5CA5);">' + a.jianchu + '</b> · <b style="color:' + hd + ';">' + (a.huangdao?"黄道":"黑道") + '</b>，' + a.huangDesc + '。'
+      + '<br>' + tip + '。'
+      + '<br>日柱 <b>' + a.dayGZ + '</b>（' + a.dayWx + '·' + a.nayin + '）；' + (a.pengzu ? '彭祖百忌：' + a.pengzu + '。' : '')
+      + (a.qiDesc ? '<br>' + a.qiDesc + '。' : '')
+      + '</div><div class="hint" style="margin-top:7px;">※ 建除十二神/纳音/彭祖百忌由当日干支历确定性推算，古法择日参考，仅供文化了解。</div></div>';
+    return h;
+  }catch(_e){ return ""; }
+}
 function renderAlmanac(date){
   const a = buildAlmanac(date);
   const lunarStr = `${a.yearGZ}年【${a.zodiac}年】 ${lunarMonthStr(a.lunar.month,a.lunar.isLeap)}${lunarDayStr(a.lunar.day)}`;
@@ -5833,6 +5897,7 @@ function renderAlmanac(date){
       <div class="ji-box"><div class="yj-t">❌ 忌</div><div class="yj-list">${a.ji.map(y=>`<span class="yj-tag">${y}</span>`).join("")}</div></div>
     </div>
   </div>
+${_almanacWisdom(a)}
 ${_moonCard(date)}
 ${_shichenStrip()}
 ${_threeHoursCard(a)}
