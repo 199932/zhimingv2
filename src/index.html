@@ -1209,12 +1209,12 @@ body.theme-dark .term {
 
   /* Phase 3: 灵数九宫 / 卢恩 / 六壬 互动 */
   .lingshu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px auto;max-width:320px;padding:10px;border-radius:14px;background:var(--card);border:1px solid var(--card-border);box-shadow:var(--wu-shadow-card);}
-  .lingshu-cell{aspect-ratio:1;border-radius:12px;background:var(--bg);border:1px solid var(--card-border);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;position:relative;transition:all .35s ease;}
+  .lingshu-cell{aspect-ratio:1;border-radius:12px;background:var(--bg);border:1px solid var(--card-border);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 4px 15px;position:relative;transition:all .35s ease;}
   .lingshu-cell.empty{background:var(--bg);opacity:.45;border-style:dashed;}
   .lingshu-cell.main{background:rgba(107,92,165,0.12);color:#F0E6FF;box-shadow:0 0 8px rgba(107,92,165,0.12);border:1px solid rgba(139,126,200,0.45);}
   .lingshu-cell .num{font-size:22px;font-weight:800;color:var(--text);line-height:1;}
-  .lingshu-cell.main .num{font-size:36px;font-weight:900;color:#8B7EC8;text-shadow:0 0 16px rgba(139,126,200,0.40);}
-  .lingshu-cell .kw{font-size:10px;text-align:center;margin-top:2px;line-height:1.15;color:var(--text-sub);}
+  .lingshu-cell.main .num{font-size:30px;font-weight:900;color:#8B7EC8;text-shadow:0 0 16px rgba(139,126,200,0.40);}
+  .lingshu-cell .kw{font-size:9.5px;text-align:center;margin-top:2px;line-height:1.15;color:var(--text-sub);}
   .lingshu-cell .dots{position:absolute;bottom:4px;display:flex;gap:2px;}
   .lingshu-cell .dots i{width:6px;height:6px;border-radius:50%;background:var(--pri);}
   .lingshu-legend{font-size:12px;color:var(--text-hint);margin-top:8px;}
@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.221.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.222.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.221.0-20261215'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+" // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -13951,6 +13951,31 @@ const LINGSHU_KW = {
   8: {name:'权财丰盛', kw:'野心·资源·显化'},
   9: {name:'大爱智慧', kw:'慈悲·圆满·服务'}
 };
+
+/* v2.221.0 缺数解读+主命数纵深（TA反馈：缺数只罗列没解读/主命数一行太薄） */
+const LINGSHU_MISSING = {
+  1: '少了「自己拍板」的能量——容易随大流。练法：小事上先表态，今天吃什么自己定',
+  2: '少了「配合共情」——容易一根筋直来直去。练法：开口前先问一句别人怎么想',
+  3: '少了「表达的出口」——心里有货嘴上打转。练法：想法写下来或讲给朋友听，别憋着',
+  4: '少了「落地执行」——点子多收尾少。练法：一次只盯一件事，做完再开下一个',
+  5: '少了「求变敢闯」——容易困在舒适圈。练法：每月给自己安排一件没做过的事',
+  6: '少了「照顾人」的能量——不是冷漠，是关心没说出口。练法：把「注意身体」换成具体行动',
+  7: '少了「静下来想」——信息吃得多消化少。练法：每周留半小时不带手机的独处',
+  8: '少了「经营资源」——对钱和谈判不敏感。练法：记账，谈报酬时别不好意思',
+  9: '少了「更大的视野」——容易陷在自己的小事里。练法：顺手帮个小忙，视野自然打开'
+};
+const LINGSHU_DEEP = {
+  1: '天生要开路的人。你的人生课题不是「合群」，是敢当第一个——九宫里最「敢」的能量，但也最容易变成独来独往。留意：自己来 ≠ 不听劝，先尝试说服别人再单干，你会比想象中走得远。',
+  2: '天生的粘合剂。你擅长读空气、照顾关系，团队里少了你就不转——九宫里最「柔」的能量，但柔不是弱，是高段的协调力。留意：别把自己磨没了，温和 ≠ 没立场，该说「不」的时候你的「不」很有分量。',
+  3: '想法和灵感源源不断的人。你是九宫里的「出口」——天生的表达者，话说得好听、点子来得快。留意：表达力是双刃剑，说出来的要有做出来的撑着，选一两件真想做的做完它。',
+  4: '稳扎稳打的长期主义者。九宫里最「实」的能量——别人追风口，你搭地基，时间越久越值钱。留意：稳过头会变成固执，规则是你搭的，你也有权改它。',
+  5: '变化是你的养分。九宫里最「活」的能量——一成不变会杀死你，新东西让你发光。留意：自由不等于漂着，给自己留一两个锚点（稳定的关系或收入），飞得更稳。',
+  6: '责任感刻在骨子里。九宫里最「暖」的能量——家人朋友有事你永远第一个到。留意：照顾别人之前先把自己照顾好，你的电量耗尽，对谁都帮不了。',
+  7: '你的世界在里面。九宫里最「深」的能量——别人看热闹，你看门道，独处是充电不是孤僻。留意：想明白了要说出来，你的洞察对别人是宝藏，闷着可惜。',
+  8: '对资源和结果有天然嗅觉。九宫里最「实权」的能量——知道什么值钱、怎么放大。留意：野心没错，但数字之外留点不划算的温柔，那是人味。',
+  9: '站得比一般人高的理想主义者。九宫里最「大」的能量——你在意的不只是自己过得好。留意：大爱别变成操不完的心，从帮好身边一个人开始。'
+};
+try{ window.LINGSHU_MISSING = LINGSHU_MISSING; window.LINGSHU_DEEP = LINGSHU_DEEP; }catch(_){}
 try{ window.LINGSHU_KW = LINGSHU_KW; }catch(_){}
 
 function reduceToSingle(n){
@@ -14008,12 +14033,21 @@ function renderLingshuGrid(core){
     html += '</div>';
   });
   html += '</div>';
-  html += '<div class="lingshu-legend">主命数：<b style="color:#d9a21c;">'+core.lifePath+' '+LINGSHU_KW[core.lifePath].name+'</b>（'+LINGSHU_KW[core.lifePath].kw+'），宫点越多表示该能量越强（最多3点）。</div>';
-  // 缺数提示
+  html += '<div class="lingshu-legend">主命数：<b style="color:#d9a21c;">'+core.lifePath+' '+LINGSHU_KW[core.lifePath].name+'</b>（'+LINGSHU_KW[core.lifePath].kw+'）——宫点越多表示该能量越强（最多3点）。</div>';
+  /* v2.221.0 主命数纵深 */
+  html += '<div style="margin-top:10px;padding:12px 14px;border-radius:12px;background:rgba(217,162,28,0.07);border:1px solid rgba(217,162,28,0.22);">'
+    +'<div style="font-size:13px;font-weight:800;color:#d9a21c;">🔢 你是 '+core.lifePath+' 号人 · '+LINGSHU_KW[core.lifePath].name+'</div>'
+    +'<div style="font-size:12.5px;line-height:1.85;color:var(--text);margin-top:5px;">'+LINGSHU_DEEP[core.lifePath]+'</div></div>';
+  // 缺数提示（v2.221.0：罗列+逐条人话——缺数≤3直接展开，多则折叠）
   const missing = [];
   for(let i=1;i<=9;i++) if(!present.has(i)) missing.push(i);
   if(missing.length){
-    html += '<div class="lingshu-tip">🧩 <b>缺数提示</b>：九宫缺少 '+missing.map(n=>n+'·'+LINGSHU_KW[n].name).join(' / ')+'。<br>建议日常可通过对应颜色/数字物品或刻意练习补足这些能量（仅供参考）。</div>';
+    const tipList = missing.map(n=>'<div style="font-size:12px;line-height:1.8;color:var(--text-sub);margin-top:5px;"><b style="color:var(--text);">'+n+'·'+LINGSHU_KW[n].name+'</b>——'+LINGSHU_MISSING[n]+'</div>').join('');
+    if(missing.length<=3){
+      html += '<div class="lingshu-tip">🧩 <b>缺数提示</b>（缺少 '+missing.map(n=>n+'·'+LINGSHU_KW[n].name).join(' / ')+'）：'+tipList+'</div>';
+    } else {
+      html += '<details style="margin-top:8px;"><summary style="font-size:12px;color:var(--text-hint);cursor:pointer;">🧩 缺数提示：九宫缺 '+missing.length+' 个能量——点开逐条看怎么补</summary><div style="margin-top:6px;">'+tipList+'</div></details>';
+    }
   } else {
     html += '<div class="lingshu-tip">✨ <b>圆满九宫</b>：1-9 数字齐备，整体能量均衡，可重点关注主命数 '+core.lifePath+' 的深化修炼。</div>';
   }
