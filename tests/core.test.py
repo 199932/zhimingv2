@@ -31,6 +31,7 @@
   T48 命理解读提质 —— 神煞/合冲/大运/缺十神接回回答，纯函数稳定+三档案差异化+功能不变（v2.223.0）
   T49 黄历择日依据提质 —— 建除十二神/黄黑道/纳音/彭祖百忌接入解读，口诀一致+确定性+差异化+原字段不变（v2.226.0）
   T50 闲置数据回接提质 —— 小六壬落宫标题(r.name兜底)+雷诺曼逆位文案激活+今天的你文昌时辰/月相入文案，三处零视觉结构改动（v2.227.0）
+  T51 分享卡链路修复 —— 统一 {html,height} 对象契约消除 [object Object]，generateShareCardImage 挂 window，端到端可生成（v2.228.0）
   T14 异常报告诊断准确性 —— 版本号自动派生+探针日志分类+噪声过滤+无害按钮不误报（v2.169.1）
   T15 判断年报 —— 全年占卜聚合/命中率/年度关键词/入口与长图函数（v2.170.0）
   T16 年度一字 —— 全年今日一字反推/亲笔书写加权/五行分布/入口与长图函数（v2.171.0）
@@ -1896,6 +1897,62 @@ try:
                     c50.get('todayNoUndef'),c50.get('todayLong')))
         check('T50e 闲置数据回接提质零报错', len(c50_errs)==0, 'errs=%s' % c50_errs[:2])
         c50_ctx.close()
+        # ---------- T51: 分享卡链路修复（v2.228.0） ----------
+        # 修复前(原版既有缺陷): buildShareCardHTML 多层包装把原始 {html,height} 对象当字符串拼 →
+        #   "[object Object]"，且 generateShareCardImage 读 built.html/.height 崩溃，分享卡 100% 不可用；
+        #   另 generateShareCardImage 从未挂 window，但 HTML onclick 直接 window.generateShareCardImage → 按钮点击报错。
+        # 修复后: 所有包装层统一对象契约，generateShareCardImage 就近挂 window，端到端可生成。
+        c51_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        c51_pg = c51_ctx.new_page()
+        c51_errs=[]
+        c51_pg.on('pageerror', lambda e: c51_errs.append(str(e)))
+        c51_pg.goto('http://localhost:%d/index.html?v=t51_%d' % (PORT, int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        c51_pg.wait_for_timeout(2200)
+        c51 = c51_pg.evaluate("""()=>{
+          const out={};
+          try{
+            out.genType = typeof window.generateShareCardImage;
+            out.bscType = typeof window.buildShareCardHTML;
+            const x = calcXiaoliuren({month:3,day:5,hour:2});
+            // ① 返回对象契约稳定（连续多次不漂移）
+            const seq=[];
+            for(let i=0;i<3;i++){
+              const c = window.buildShareCardHTML('xiaoliuren', x);
+              seq.push(typeof c + ':' + (typeof (c&&c.html)) + ':' + (c&&c.height));
+            }
+            out.seq = seq;
+            out.retObj = seq.every(s=>s.indexOf('object:string:')===0);
+            // ② 无 [object Object] + 小六壬标题真显示（上一轮 r.name 兜底在此链路真正生效）
+            const c = window.buildShareCardHTML('xiaoliuren', x);
+            const h = (c && c.html) || '';
+            out.noObjObj = h.indexOf('[object Object]')<0;
+            out.hasTitle = h.indexOf('>' + (x.name||x.daxian) + '<')>=0;
+            out.hasWrap = h.indexOf('share-card-wrap')>=0 || h.indexOf('sharecard')>=0;
+            // ③ 端到端：真实 generateShareCardImage 不崩溃，走到 SVG Blob 构造
+            let reached=false;
+            const oco = URL.createObjectURL;
+            URL.createObjectURL = (bb)=>{ reached=true; return 'blob:mock'; };
+            try{ window.generateShareCardImage('xiaoliuren', x); out.genOK=true; }
+            catch(e){ out.genOK=false; out.genErr=String(e); }
+            URL.createObjectURL = oco;
+            out.reachedBlob = reached;
+          }catch(e){ out.err=String(e); }
+          return out;
+        }""")
+        if c51.get('err') or c51.get('genErr'):
+            check('T51 分享卡链路修复', False, json.dumps(c51, ensure_ascii=False))
+        else:
+            check('T51a buildShareCardHTML 稳定返回 {html,height} 对象契约（无漂移）',
+                  c51.get('retObj') and c51.get('bscType')=='function',
+                  'retObj=%s seq=%s' % (c51.get('retObj'), c51.get('seq')))
+            check('T51b 分享卡无 [object Object] + 小六壬标题真显示 + 主题壳在',
+                  c51.get('noObjObj') and c51.get('hasTitle') and c51.get('hasWrap'),
+                  'noObjObj=%s title=%s wrap=%s' % (c51.get('noObjObj'),c51.get('hasTitle'),c51.get('hasWrap')))
+            check('T51c generateShareCardImage 挂 window 且端到端可生成（不崩溃）',
+                  c51.get('genType')=='function' and c51.get('genOK') and c51.get('reachedBlob'),
+                  'genType=%s genOK=%s blob=%s' % (c51.get('genType'),c51.get('genOK'),c51.get('reachedBlob')))
+        check('T51d 分享卡链路修复零报错', len(c51_errs)==0, 'errs=%s' % c51_errs[:2])
+        c51_ctx.close()
         # ---------- T12: 首屏/切页性能预算守护（v2.168.1） ----------
         # 结论性调研：首屏 FCP ~52ms、DOMContentLoaded ~120ms；切 cn 页同步耗时 <1ms，
         # 上万 city option 在 __ensureMod 的 Promise 回调里异步生成，不阻塞点击 → DOM 懒渲染收益不足，不做。

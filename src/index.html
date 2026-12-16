@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.227.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.228.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.227.0-20261216'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.228.0-20261217'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -14738,7 +14738,11 @@ try{window._shareCardBgSVG=_shareCardBgSVG;}catch(_){}
     // 恢复上次主题
     try{ const saved=localStorage.getItem('zhiming_v2_share_theme'); if(saved) window.__shareCardTheme=saved; }catch(_){}
     window.buildShareCardHTML = function(){
-      let html = orig.apply(this, arguments) || '';
+      // v2.228 修复：兼容 {html,height} 对象契约（orig 返回对象，旧代码当字符串拼接致 [object Object]）
+      const raw = orig.apply(this, arguments);
+      const isObj = raw && typeof raw === 'object' && typeof raw.html === 'string';
+      let html = isObj ? raw.html : (raw || '');
+      const cardH = isObj ? (raw.height || 1200) : 1200;
       try{
         const t = window.__shareCardTheme || 'cn';
         const swatches =
@@ -14755,12 +14759,12 @@ try{window._shareCardBgSVG=_shareCardBgSVG;}catch(_){}
         }else{
           // 否则整体包一层
           html = swatches + '<div class="sharecard theme-'+t+'">'+_shareCardBgSVG(t)+html+'</div>';
-          return html;
+          return isObj ? {html: html, height: cardH} : html;
         }
         // swatches 放在卡片外面前置
         html = swatches + html;
       }catch(_){}
-      return html;
+      return isObj ? {html: html, height: cardH} : html;
     };
   }catch(_){}
 })();
@@ -21259,7 +21263,11 @@ try{window._shareCardBgSVG=_shareCardBgSVG;}catch(_){}
     // 恢复上次主题
     try{ const saved=localStorage.getItem('zhiming_v2_share_theme'); if(saved) window.__shareCardTheme=saved; }catch(_){}
     window.buildShareCardHTML = function(){
-      let html = orig.apply(this, arguments) || '';
+      // v2.228 修复：兼容 {html,height} 对象契约（orig 返回对象，旧代码当字符串拼接致 [object Object]）
+      const raw = orig.apply(this, arguments);
+      const isObj = raw && typeof raw === 'object' && typeof raw.html === 'string';
+      let html = isObj ? raw.html : (raw || '');
+      const cardH = isObj ? (raw.height || 1200) : 1200;
       try{
         const t = window.__shareCardTheme || 'cn';
         const swatches =
@@ -21276,12 +21284,12 @@ try{window._shareCardBgSVG=_shareCardBgSVG;}catch(_){}
         }else{
           // 否则整体包一层
           html = swatches + '<div class="sharecard theme-'+t+'">'+_shareCardBgSVG(t)+html+'</div>';
-          return html;
+          return isObj ? {html: html, height: cardH} : html;
         }
         // swatches 放在卡片外面前置
         html = swatches + html;
       }catch(_){}
-      return html;
+      return isObj ? {html: html, height: cardH} : html;
     };
   }catch(_){}
 })();
@@ -21564,7 +21572,13 @@ const _orig_bsc = buildShareCardHTML;
 buildShareCardHTML = function(/* any args */){
   const themeKey = getShareCardTheme();
   const theme = SHARE_THEMES[themeKey] || SHARE_THEMES.cn;
-  const inner = _orig_bsc.apply(this, arguments);
+  // v2.228 修复：_orig_bsc 返回 {html, height} 对象（原始契约），旧代码直接当字符串拼接
+  // 导致整条分享卡链路产出 "[object Object]"，且 generateShareCardImage 读 built.html/.height 崩溃。
+  // 这里正确解构对象、仅对 html 做主题包装，并原样返回 {html, height} 对象恢复契约。
+  const raw = _orig_bsc.apply(this, arguments);
+  const isObj = raw && typeof raw === 'object' && typeof raw.html === 'string';
+  const inner = isObj ? raw.html : (raw || '');
+  const cardH = isObj ? (raw.height || 1200) : 1200;
   const swatches = ['cn','wu','al'].map(k=>{
     const on = (k===themeKey) ? ' on' : '';
     const cls = 'sts-'+k;
@@ -21573,7 +21587,8 @@ buildShareCardHTML = function(/* any args */){
   }).join('');
   const bar = '<div class="share-theme-bar">'+swatches+'</div>';
   const styleAttr = theme.css;
-  return '<div class="share-card-wrap" style="'+styleAttr+'">'+theme.bgSvg+'<div class="share-card">'+bar+inner+'</div></div>';
+  const wrapped = '<div class="share-card-wrap" style="'+styleAttr+'">'+theme.bgSvg+'<div class="share-card">'+bar+inner+'</div></div>';
+  return {html: wrapped, height: cardH};
 };
 try{ window.buildShareCardHTML = buildShareCardHTML; }catch(_){}
 function generateShareCardImage(type, resultData){
@@ -21623,6 +21638,7 @@ function generateShareCardImage(type, resultData){
   };
   img.src = url;
 }
+try{ window.generateShareCardImage = generateShareCardImage; }catch(_){}
 
 const RC_KEY='zhiming_v2_recent_cities';
 function getRecentCities(){try{return JSON.parse(localStorage.getItem(RC_KEY)||'[]')}catch(e){return []}}
