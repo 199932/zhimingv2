@@ -30,6 +30,7 @@
   T47 西玄星盘 _chartCalc 记忆化 —— 同参数查表返回+太阳向量去重，404组零差异+耗时预算（v2.221.0）
   T48 命理解读提质 —— 神煞/合冲/大运/缺十神接回回答，纯函数稳定+三档案差异化+功能不变（v2.223.0）
   T49 黄历择日依据提质 —— 建除十二神/黄黑道/纳音/彭祖百忌接入解读，口诀一致+确定性+差异化+原字段不变（v2.226.0）
+  T50 闲置数据回接提质 —— 小六壬落宫标题(r.name兜底)+雷诺曼逆位文案激活+今天的你文昌时辰/月相入文案，三处零视觉结构改动（v2.227.0）
   T14 异常报告诊断准确性 —— 版本号自动派生+探针日志分类+噪声过滤+无害按钮不误报（v2.169.1）
   T15 判断年报 —— 全年占卜聚合/命中率/年度关键词/入口与长图函数（v2.170.0）
   T16 年度一字 —— 全年今日一字反推/亲笔书写加权/五行分布/入口与长图函数（v2.171.0）
@@ -1808,6 +1809,93 @@ try:
                   'ok=%s' % all(r['cardHas'] and r['cardLen']>60 for r in rows))
         check('T49e 黄历择日依据提质零报错', len(fq49_errs)==0, 'errs=%s' % fq49_errs[:2])
         c49_ctx.close()
+        # ---------- T50: 闲置数据回接提质（v2.227.0） ----------
+        # 提质前: 三处数据算好了却没进用户文案——
+        #   ①小六壬长图只读 r.gong(结果对象无此字段)→88px标题空白+复制文本 undefined
+        #   ②雷诺曼36张牌全写了 reversed 文案，但抽牌/解读/分享/播报只读 upright→逆位闲置
+        #   ③今天的你 _todayMeCalc 算了 wen/moonPhase，卡片文案没消费
+        # 提质后: 三处各接回闲置数据，纯文案/字段兜底，零视觉结构改动。
+        c50_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        c50_pg = c50_ctx.new_page()
+        c50_errs=[]
+        c50_pg.on('pageerror', lambda e: c50_errs.append(str(e)))
+        c50_pg.goto('http://localhost:%d/index.html?v=t50_%d' % (PORT, int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        c50_pg.wait_for_timeout(2200)
+        c50 = c50_pg.evaluate("""async ()=>{
+          const out={};
+          // ---- ① 小六壬落宫标题：结果对象无 gong，须用 name/daxian 兜底 ----
+          // 注: buildShareCardHTML 链路上游既有 [object Object] 问题(原版即如此,不在本轮范围),
+          //     故产物层用 fetch app.js 文本断言兜底表达式存在 + 复制文本运行时断言。
+          try{
+            const r=calcXiaoliuren({month:3,day:5,hour:2});
+            out.xlrName = r && (r.name||r.daxian);
+            out.xlrHasGong = !!(r && r.gong);
+            const copy=buildXiaoliurenCopyText(r);
+            out.xlrCopyOK = !!out.xlrName && copy.indexOf('落宫：'+out.xlrName)>=0 && copy.indexOf('undefined')<0;
+            const src = await fetch(location.pathname.replace(/index\\.html.*$/,'')+'assets/'+
+              (Array.from(document.scripts).map(s=>s.src).find(s=>/\\/app\\.[0-9a-f]+\\.js/.test(s))||'').split('/').pop()).then(r=>r.text());
+            out.xlrSrcFallback = src.indexOf('r.gong||r.name||r.daxian')>=0;
+          }catch(e){ out.xlrErr=String(e); }
+          // ---- ② 雷诺曼逆位：36张牌 reversed 文案全激活 ----
+          // 注: LENORMAND_CARDS 为打包后块级 const, evaluate 不可见; 统一基于抽牌钩子输出验证(同 T49 手法)
+          try{
+            // 抽满 36 张(_lenormandDrawTest 用 splice 无放回)——牌表全量快照
+            const draw=window._lenormandDrawTest(36);
+            const N=draw.length;
+            out.lenoN=N;
+            out.lenoDrawN=N;
+            out.lenoAllRev = draw.every(c=>typeof c.reversed==='string' && c.reversed.length>4 && c.reversed!==c.upright);
+            // 纯函数正/逆分支
+            const t={upright:'正位文案', reversed:'逆位文案'};
+            out.lenoFnUpright = _lenormandMeaning(Object.assign({},t,{isRev:false}))==='正位文案';
+            out.lenoFnReversed = _lenormandMeaning(Object.assign({},t,{isRev:true}))==='逆位文案';
+            // 抽牌带 isRev 布尔
+            out.lenoDrawHasFlag=draw.every(c=>typeof c.isRev==='boolean');
+            // 不污染牌表: 第二次重抽的正逆文案仍完整、isRev 重新独立随机（浅拷贝隔离证明）
+            const draw2=window._lenormandDrawTest(36);
+            out.lenoNoPollute = draw2.every(c=> typeof c.reversed==='string' && c.reversed.length>4 && typeof c.isRev==='boolean');
+            // 逆位分布合理（36张应有一定比例逆位，非全正/全逆）
+            const revN=draw.filter(c=>c.isRev).length;
+            out.lenoRevN=revN;
+            out.lenoMix = revN>0 && revN<N;
+            // 逆位牌取 reversed、正位取 upright
+            out.lenoMeaningOK = draw.every(c=> _lenormandMeaning(c) === (c.isRev?c.reversed:c.upright));
+          }catch(e){ out.lenoErr=String(e); }
+          // ---- ③ 今天的你：文昌时辰 + 月相入文案 ----
+          try{
+            const html=_todayMeCard();
+            out.todayHasWen = /今日文昌在[子丑寅卯辰巳午未申酉戌亥]时/.test(html);
+            out.todayHasMoon = /新月|娥眉月|上弦月|盈凸月|满月|亏凸月|下弦月|残月/.test(html);
+            out.todayNoUndef = html.indexOf('undefined')<0;
+            out.todayLong = html.length>300;
+          }catch(e){ out.todayErr=String(e); }
+          return out;
+        }""")
+        if 'xlrErr' in c50 or 'lenoErr' in c50 or 'todayErr' in c50:
+            check('T50 闲置数据回接提质', False, json.dumps({k:v for k,v in c50.items() if k.endswith('Err')}, ensure_ascii=False))
+        else:
+            check('T50a 小六壬落宫标题用 name 兜底（复制文本+产物兜底表达式）',
+                  bool(c50.get('xlrName')) and c50.get('xlrHasGong')==False
+                  and c50.get('xlrCopyOK') and c50.get('xlrSrcFallback'),
+                  'name=%s copy=%s srcFallback=%s' % (c50.get('xlrName'),c50.get('xlrCopyOK'),c50.get('xlrSrcFallback')))
+            check('T50b 雷诺曼逆位文案全激活（36张正逆分支+不污染牌表）',
+                  c50.get('lenoN')==36 and c50.get('lenoAllRev')
+                  and c50.get('lenoFnUpright') and c50.get('lenoFnReversed')
+                  and c50.get('lenoDrawN')==36 and c50.get('lenoDrawHasFlag')
+                  and c50.get('lenoNoPollute') and c50.get('lenoMeaningOK'),
+                  'N=%s allRev=%s fn=%s/%s draw=%s flag=%s pollute=%s mean=%s revN=%s' % (
+                    c50.get('lenoN'),c50.get('lenoAllRev'),c50.get('lenoFnUpright'),c50.get('lenoFnReversed'),
+                    c50.get('lenoDrawN'),c50.get('lenoDrawHasFlag'),c50.get('lenoNoPollute'),
+                    c50.get('lenoMeaningOK'),c50.get('lenoRevN')))
+            check('T50c 雷诺曼正逆位混合（非全正/全逆，逆位真随机）',
+                  bool(c50.get('lenoMix')), 'revN=%s' % c50.get('lenoRevN'))
+            check('T50d 今天的你接回文昌时辰+月相（零视觉结构改动）',
+                  bool(c50.get('todayHasWen')) and bool(c50.get('todayHasMoon'))
+                  and c50.get('todayNoUndef') and c50.get('todayLong'),
+                  'wen=%s moon=%s noUndef=%s len=%s' % (c50.get('todayHasWen'),c50.get('todayHasMoon'),
+                    c50.get('todayNoUndef'),c50.get('todayLong')))
+        check('T50e 闲置数据回接提质零报错', len(c50_errs)==0, 'errs=%s' % c50_errs[:2])
+        c50_ctx.close()
         # ---------- T12: 首屏/切页性能预算守护（v2.168.1） ----------
         # 结论性调研：首屏 FCP ~52ms、DOMContentLoaded ~120ms；切 cn 页同步耗时 <1ms，
         # 上万 city option 在 __ensureMod 的 Promise 回调里异步生成，不阻塞点击 → DOM 懒渲染收益不足，不做。

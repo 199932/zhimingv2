@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.226.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.227.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.226.0-20261216'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.227.0-20261216'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -5760,6 +5760,11 @@ function _todayMeCard(){
     var VIGOR_NOTE={'子':'子时胆经当令——身体在深度修复，别熬了','丑':'丑时肝经回血——睡着的你在充电','寅':'寅时肺经清浊——浅睡时段，醒了别刷手机','卯':'卯时大肠经——起床喝水，一天的身体从这启动','辰':'辰时胃经当令——好好吃早饭，体力在爬坡','巳':'巳时脾经黄金——体力接近峰值，把重活放这','午':'午时心经峰值——小憩15分钟，下午不塌','未':'未时小肠经——吸收时段，午后缓缓来','申':'申时膀胱经二峰——第二波体力，把没做完的收掉','酉':'酉时肾经收敛——锻炼趁现在收尾，别剧烈了','戌':'戌时心包经——放松减压，别谈正事','亥':'亥时三焦备睡——身体在降速，手机放下'};
     var MOOD_NOTE= c.mood<20?'情绪很平——适合独处整理，别硬找感觉': c.mood<45?'情绪偏静——按部就班就好': c.mood<70?'情绪在上升——社交和表达都顺手':'情绪浓度高——有话直说，但别冲动决策';
     var THINK_NOTE= c.think>=90?'文昌时！写方案、学东西、做决定，趁现在': c.think>=70?'接近文昌时段——脑力活可以铺开了': c.think>=50?'思维平稳——常规任务没问题':'深夜脑力低谷——重要决定明天再说';
+    /* v2.227 提质：接回 _todayMeCalc 算了却没用的文昌时辰与月相角（零视觉结构改动） */
+    var wenLabel = c.wen ? ('今日文昌在'+c.wen+'时') : '';
+    var MOON8 = ['新月','娥眉月','上弦月','盈凸月','满月','亏凸月','下弦月','残月'];
+    var mIdx = Math.floor((((c.moonPhase||0)%360)+360)%360 / 45 + 0.5) % 8;
+    var moonName = MOON8[mIdx] || '';
     /* SVG 三弧 */
     function arc(r,v,color){
       var C=360*(v/100);
@@ -5796,8 +5801,8 @@ function _todayMeCard(){
       +'<div style="display:flex;gap:14px;align-items:center;margin-top:6px;">'+svg
       +'<div style="flex:1;min-width:0;font-size:12px;line-height:1.9;color:var(--text-sub);">'
       +'<div>💪 <b>体力 '+c.vigor+'</b> — '+VIGOR_NOTE[c.zhiNow]+'</div>'
-      +'<div>🌊 <b>情绪 '+c.mood+'</b> — '+MOOD_NOTE+'（月亮在'+ZS[c.msign]+'座）</div>'
-      +'<div>🧠 <b>思维 '+c.think+'</b> — '+THINK_NOTE+'</div>'
+      +'<div>🌊 <b>情绪 '+c.mood+'</b> — '+MOOD_NOTE+'（月亮在'+ZS[c.msign]+'座 · '+moonName+'）</div>'
+      +'<div>🧠 <b>思维 '+c.think+'</b> — '+THINK_NOTE+(wenLabel?' · '+wenLabel:'')+'</div>'
       +'<div style="margin-top:4px;padding-top:6px;border-top:1px dashed var(--card-border);color:var(--text);"><b>今天怎么用</b>：'+best[0][0]+'最足——'+best[0][2]+'。</div>'
       +'</div></div></div>';
   }catch(_e){ return ''; }
@@ -10081,7 +10086,7 @@ function buildXiaoliurenCopyText(r){
   if (!r) return "";
   const parts = [`【知命V2 小六壬结果】`];
   parts.push(`月${r.month} 日${r.day} ${r.shiName}`);
-  parts.push(`落宫：${r.gong}（${r.jx}） 五行${r.wx} ${r.fang}方 ${r.shou}`);
+  parts.push(`落宫：${r.gong||r.name||r.daxian||""}（${r.jx}） 五行${r.wx} ${r.fang}方 ${r.shou}`);
   return parts.join("\n");
 }
 
@@ -21434,7 +21439,7 @@ try{window._shareCardBgSVG=_shareCardBgSVG;}catch(_){}
     const jxColor = r.jx==="吉"?"#27AE60":r.jx==="凶"?"#C0392B":"#B8860B";
     bodyHTML = `
       <div style="background:linear-gradient(135deg,${IS_DARK?'#3f382c':'#EFE6D8'} 0%,${CARD_BG} 100%);border-radius:16px;padding:40px 20px;text-align:center;margin:0 0 16px;">
-        <div style="font-size:88px;font-weight:900;color:${BRAND};letter-spacing:6px;line-height:1;">${r.gong||""}</div>
+        <div style="font-size:88px;font-weight:900;color:${BRAND};letter-spacing:6px;line-height:1;">${r.gong||r.name||r.daxian||""}</div>
         <div style="margin-top:16px;"><span style="display:inline-block;padding:6px 18px;border-radius:14px;background:${jxColor};color:#fff;font-weight:700;font-size:15px;">${r.jx||""}</span></div>
         <div style="margin-top:12px;font-size:14px;color:${TEXT_C};line-height:1.8;">月${r.month} · 日${r.day} · ${r.shiName||""}</div>
       </div>
@@ -25230,12 +25235,27 @@ window.setLenormandSpread = function(name){
   if(result) result.style.display = 'none';
 };
 
+/* v2.227 逆位：按正逆位取文案的纯函数（测试可直接喂 isRev 验证正/逆分支） */
+function _lenormandMeaning(c){ return c && c.isRev ? (c.reversed||c.upright) : (c ? c.upright : ''); }
+window._lenormandMeaning = _lenormandMeaning;
+/* v2.227 逆位：测试钩子——返回抽牌结果(含 isRev)，纯数据不写 DOM */
+window._lenormandDrawTest = function(count){ return _drawLenormandCards(count); };
+/* v2.227 逆位：统一生成牌面正面（含逆位标记），三处翻牌复用保证一致 */
+function _lenormandFaceHTML(c, label){
+  var rev = c.isRev ? ' <span style="font-size:9px;font-weight:700;color:#C0392B;">逆位</span>' : '';
+  return (label||'')
+    + '<div class="card-icon">'+c.icon+'</div>'
+    + '<div class="card-name">'+c.num+'. '+c.name+rev+'</div>'
+    + '<div style="font-size:9px;color:var(--text-hint);margin-top:2px;padding:0 2px;text-align:center;">'+c.keywords+'</div>';
+}
 function _drawLenormandCards(count){
   var deck = LENORMAND_CARDS.slice();
   var drawn = [];
   for(var i=0;i<count;i++){
     var idx = Math.floor(Math.random()*deck.length);
-    drawn.push(deck.splice(idx,1)[0]);
+    // v2.227 逆位：浅拷贝附加 isRev(约35%)，绝不写回 LENORMAND_CARDS 全局牌表
+    var base = deck.splice(idx,1)[0];
+    drawn.push(Object.assign({}, base, {isRev: Math.random() < 0.35}));
   }
   return drawn;
 }
@@ -25252,11 +25272,8 @@ function _buildLenormandCardHTML(card, index, total, revealed){
            '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--pri-wu) 0%,var(--pri-wu-dark) 100%);border-radius:12px;">'+
            '<span style="font-size:28px;opacity:.5;">🃏</span></div></div>';
   }
-  return '<div class="lenormand-card revealed" tabindex="0" aria-label="'+card.name+'：'+card.keywords+'" data-index="'+index+'">'+
-         label+
-         '<div class="card-icon">'+card.icon+'</div>'+
-         '<div class="card-name">'+card.num+'. '+card.name+'</div>'+
-         '<div style="font-size:9px;color:var(--text-hint);margin-top:2px;padding:0 2px;text-align:center;">'+card.keywords+'</div></div>';
+  return '<div class="lenormand-card revealed" tabindex="0" aria-label="'+card.name+(card.isRev?'（逆位）':'')+'：'+card.keywords+'" data-index="'+index+'">'+
+         _lenormandFaceHTML(card, label)+'</div>';
 }
 
 window.drawLenormand = function(){
@@ -25292,7 +25309,7 @@ window.drawLenormand = function(){
             else if(_lenormandCurrentSpread==='9house' && cards.length===9) label = '<div style="font-size:10px;color:var(--text-hint);margin-bottom:4px;text-align:center;">'+posLabels[9][idx]+'</div>';
             else if(_lenormandCurrentSpread==='relation' && cards.length===5) label = '<div style="font-size:10px;color:var(--text-hint);margin-bottom:4px;text-align:center;">'+posLabels[5][idx]+'</div>';
             el.className = 'lenormand-card revealed';
-            el.innerHTML = label + '<div class="card-icon">'+c.icon+'</div><div class="card-name">'+c.num+'. '+c.name+'</div><div style="font-size:9px;color:var(--text-hint);margin-top:2px;padding:0 2px;text-align:center;">'+c.keywords+'</div>';
+            el.innerHTML = _lenormandFaceHTML(c, label);
             el.style.transform = 'scale(1) rotateY(0deg)';
           }, 300);
         }
@@ -25307,7 +25324,7 @@ window.drawLenormand = function(){
   }, delay + 300);
   // 存档
   try{
-    addHistory('lenormand', _lenormandCurrentSpread, cards.map(function(c){return c.num+'.'+c.name;}).join(' / '), '');
+    addHistory('lenormand', _lenormandCurrentSpread, cards.map(function(c){return c.num+'.'+c.name+(c.isRev?'（逆）':'');}).join(' / '), '');
   }catch(_){}
 };
 
@@ -25326,10 +25343,8 @@ window.revealLenormandCard = function(index){
   else if(_lenormandCurrentSpread==='9house' && cards.length===9) label = '<div style="font-size:10px;color:var(--text-hint);margin-bottom:4px;text-align:center;">'+posLabels[9][index]+'</div>';
   else if(_lenormandCurrentSpread==='relation' && cards.length===5) label = '<div style="font-size:10px;color:var(--text-hint);margin-bottom:4px;text-align:center;">'+posLabels[5][index]+'</div>';
   el.className = 'lenormand-card revealed';
-  el.innerHTML = label +
-    '<div class="card-icon">'+c.icon+'</div>'+
-    '<div class="card-name">'+c.num+'. '+c.name+'</div>'+
-    '<div style="font-size:9px;color:var(--text-hint);margin-top:2px;padding:0 2px;text-align:center;">'+c.keywords+'</div>';
+  el.innerHTML = _lenormandFaceHTML(c, label);
+  try{ el.setAttribute('aria-label', c.name+(c.isRev?'（逆位）':'')+'：'+c.keywords); }catch(_){};
 };
 
 function _renderLenormandResult(cards){
@@ -25343,9 +25358,10 @@ function _renderLenormandResult(cards){
     if(_lenormandCurrentSpread==='3card') label = posLabels[3][i];
     else if(_lenormandCurrentSpread==='9house') label = posLabels[9][i];
     else if(_lenormandCurrentSpread==='relation') label = posLabels[5][i];
+    var revTag = c.isRev ? ' <span style="font-size:10px;color:#C0392B;">逆位</span>' : '';
     html += '<div class="lenormand-result-item">'+
-            '<div class="card-title">'+label+' · '+c.icon+' '+c.num+'. '+c.name+'</div>'+
-            '<div class="card-meaning">'+c.upright+'</div></div>';
+            '<div class="card-title">'+label+' · '+c.icon+' '+c.num+'. '+c.name+revTag+'</div>'+
+            '<div class="card-meaning">'+_lenormandMeaning(c)+'</div></div>';
   }
   // 组合解读
   if(cards.length >= 2){
@@ -25383,7 +25399,7 @@ window.shareLenormand = function(){
     var cards = _lenormandLastDraw;
     var lines = ['🃏 雷诺曼卡牌 · '+LENORMAND_SPREADS[_lenormandCurrentSpread].name, ''];
     for(var i=0;i<cards.length;i++){
-      lines.push((i+1)+'. '+cards[i].icon+' '+cards[i].name+' — '+cards[i].keywords);
+      lines.push((i+1)+'. '+cards[i].icon+' '+cards[i].name+(cards[i].isRev?'（逆位）':'')+' — '+cards[i].keywords);
     }
     if(navigator.share){
       navigator.share({title:'雷诺曼卡牌结果', text:lines.join('\n')});
@@ -25403,7 +25419,7 @@ window.speakLenormand = function(){
     var cards = _lenormandLastDraw;
     var text = '雷诺曼卡牌，'+LENORMAND_SPREADS[_lenormandCurrentSpread].name+'。';
     for(var i=0;i<cards.length;i++){
-      text += '第'+(i+1)+'张，'+cards[i].name+'。'+cards[i].upright+' ';
+      text += '第'+(i+1)+'张，'+cards[i].name+(cards[i].isRev?'逆位':'正位')+'。'+_lenormandMeaning(cards[i])+' ';
     }
     text += _lenormandComboReading(cards);
     // 语音播报（修复 speakText 未定义：改用内置 SpeechSynthesis）
