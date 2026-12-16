@@ -1,10 +1,5 @@
-<<<<<<< HEAD
-const CACHE = 'zhiming_v2_b8add07c5bf4';
-const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './og-card.png', './assets/app.3c24da25.js', './assets/mod-health.fb9307db.js', './assets/mod-chart.f851a822.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.ee1bd7ea.js', './assets/mod-extra.ef1361a0.js', './assets/style.cbe2c034.css'];
-=======
-const CACHE = 'zhiming_v2_79f3d6669418';
-const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './og-card.png', './assets/app.bb3229c8.js', './assets/mod-health.fb9307db.js', './assets/mod-chart.425ebae4.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.ee1bd7ea.js', './assets/mod-extra.ef1361a0.js', './assets/style.35a6c7bd.css'];
->>>>>>> ca3a249 (v2.221.0 灵数九宫三修（TA截图「灵数的这个」——①关键词末字被宫点叠压②缺数提示只罗列6个数没解读③主命数一行太薄）：①CSS宫点留位（padding-bottom:15px+num 30px+kw 9.5px——叠字消灭）②LINGSHU_MISSING 9条缺数人话（少了什么+怎么练——缺≤3直接展开/多则details折叠）③LINGSHU_DEEP 9条主命数纵深（「你是N号人」金卡2-3句人话——课题+留意）——E2E视觉全绿（2009-5-24→4号人稳定实干+缺5个折叠）预算465记账)
+const CACHE = 'zhiming_v2_fd01c8480402';
+const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './og-card.png', './assets/app.dfd69814.js', './assets/mod-health.fb9307db.js', './assets/mod-chart.f851a822.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.ee1bd7ea.js', './assets/mod-extra.ef1361a0.js', './assets/style.35a6c7bd.css'];
 
 self.addEventListener('install', e => {
   e.waitUntil(
