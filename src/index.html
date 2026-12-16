@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.222.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.223.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.222.0-20261216'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.223.0-20261216'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -12126,6 +12126,40 @@ function _zmSense(q){
   }
   return best;
 }
+/* v2.223 提质：把 baziCalc 已算好却被解读丢弃的专业数据（神煞/合冲/大运/缺十神）接回回答，
+   让每个命盘的回答都带"专属于你"的命理细节。只追加、不改原结构——零功能变更。 */
+function _fateDetail(r, kind){
+  if(!r) return '';
+  var SS={天乙贵人:'遇事有人帮、贵人缘是你该多用的资源',文昌贵人:'学得快、靠专业和脑子吃饭是你的路',
+    桃花:'天生有魅力，人际感情里不缺选项',驿马:'闲不住，走动和变化里反而出机会',
+    华盖:'聪明偏安静，跟玄学、艺术、深度钻研特别投缘',将星:'有主见能扛事，适合站到牵头的位置',
+    禄神:'底子稳、衣食不缺',羊刃:'性子刚有冲劲，注意别硬碰硬'};
+  var HC={'天干相冲':'主见强、容易跟人对着来','天干五合':'随和、容易跟人走到一块',
+    '地支六冲':'节奏多变动、坐不住','地支六合':'跟人容易结缘、有暗中的助力',
+    '地支相害':'防暗中误会、少猜忌','地支自刑':'爱自己跟自己较劲、内耗在心里',
+    '地支三刑':'自我要求高、也容易钻牛角尖','地支相刑':'关系里有些说不清的别扭'};
+  var sh=(r.shensha||[]).map(function(x){return x.name;}).filter(function(n,i,a){return a.indexOf(n)===i;});
+  var hc=(r.hechong||[]).map(function(x){return x.type;}).filter(function(n,i,a){return a.indexOf(n)===i;});
+  var curD=null;
+  try{ var by=(r.input&&r.input.year)||(new Date().getFullYear()-30);
+    var sui=new Date().getFullYear()-by+1;
+    curD=((r.dayun&&r.dayun.list)||[]).find(function(d){return sui>=d.startSui&&sui<=d.endSui;})||null; }catch(_){}
+  var miss=r.missingTenGod||[], D={};
+  D.self = sh.length ? ('\n\n你盘上带「'+sh.slice(0,2).join('、')+'」——'+(SS[sh[0]]||'有股特别的劲儿')+'。')
+          : (hc.length?('\n\n四柱里有「'+hc[0]+'」：'+(HC[hc[0]]||'命局里有股张力')+'，这是你要留意的关系模式。'):'');
+  D.year = curD ? ('\n\n你现在走在「'+curD.gz+'」大运（'+curD.startSui+'-'+curD.endSui+'岁）上——大运是十年的底色，流年只是这十年的天气。')
+          : (hc.length?('\n\n你命局本就带「'+hc[0]+'」，逢流年引动时，变化会比旁人明显。'):'');
+  var careerPri=['文昌贵人','将星','华盖','驿马','天乙贵人','禄神'];
+  var cSh=careerPri.filter(function(n){return sh.indexOf(n)>=0;})[0];
+  var cTone=(r.topTenGod?('，命局又走「'+r.topTenGod+'」的路子'):'');
+  D.career = cSh ? ('\n\n带「'+cSh+'」的人做事'+(SS[cSh]||'自有章法')+cTone+'——把这天赋放进职业选择，比硬补短板划算。')
+          : (miss.length?('\n\n你盘里「'+miss[0]+'」偏少，补的不是性格缺陷，是刻意练一块不太擅长的肌肉。'):'');
+  D.love = sh.indexOf('桃花')>=0 ? ('\n\n你带桃花——不缺选项，难的是定下来后还看得见眼前人的好。')
+          : (hc.length?('\n\n四柱有「'+hc[0]+'」，感情里容易有'+(HC[hc[0]]||'拉扯')+'——看清模式，比求"对的人"更要紧。'):'');
+  D.money = curD ? ('\n\n眼下走「'+curD.gz+'」大运，'+((r.dayun&&r.dayun.isShun)?'顺势':'守势')+'攒钱比冒进更稳——财运讲节奏，也看大运的方向。')
+          : (miss.indexOf('财')>=0?('\n\n你盘里财星不显，钱得多靠手艺和时间慢慢攒，急不来。'):'');
+  return D[kind]||'';
+}
 function _zmFateAnswer(query){
   try{
     const q = String(query||'').trim();
@@ -12176,6 +12210,7 @@ function _zmFateAnswer(query){
         +'命局里「'+topSS+'」最突出：'+shiTone+'。整体'+ws+'，'+chongDesc+'。'
         +(geju?('格局上是「'+geju+'」——顺势而为比硬来顺。'):'')
         +'\n\n'+wxNarr+'——贴近它们，状态更容易回来。';
+      R.text+=_fateDetail(r,'self');
       R.tags=[r.dayGan+'日主', ws, topSS]; return R;
     }
     // 意图B：今年 / 流年 / 明年 / 运势
@@ -12186,6 +12221,7 @@ function _zmFateAnswer(query){
         R.text='你今年（'+ln.year+' '+ln.gz+'）走的是「'+(ls||ln.gz)+'」：'+theme+'。\n\n'
           +'你的命局本身'+ws+'，'+chongDesc+'。'+(ls==='正财'||ls==='偏财'?'今年把钱的事往明处放，别怕谈价。':ls==='正官'||ls==='七杀'?'今年扛事会累但长本事，别躲。':ls==='正印'||ls==='偏印'?'今年多学多问，贵人藏在书本和人脉里。':'跟着自己的旺月走，节奏对了就顺。')
           +'\n\n'+pick(['流年是天气，命局是底子——天气不好，底子厚的照样过得稳。','别把一年看得太重，它只是长坡上的一节。']);
+        R.text+=_fateDetail(r,'year');
         R.tags=[ln.gz, ls||ln.wx||'流年', ws]; return R;
       }
     }
@@ -12203,6 +12239,7 @@ function _zmFateAnswer(query){
       R.text='看你的事业底气：'+type+'。\n\n'+advice
         +(geju?('你的「'+geju+'」格局，顺着大势走比逆着来省力。'):'')
         +'\n\n'+pick(['跳槽前先想清楚：你是逃开什么，还是奔向什么？奔向的才值得动。','把一件事做到别人替不了，比频繁换赛道更稳。']);
+      R.text+=_fateDetail(r,'career');
       R.tags=['事业', jobTag, ws]; return R;
     }
     // 意图D：感情 / 婚姻 / 对象 / 姻缘
@@ -12216,6 +12253,7 @@ function _zmFateAnswer(query){
       R.text='看你的感情盘：'+mode+'。'+role+'\n\n'
         +'提醒一句：命盘说的是你容易吸引谁、容易怎么相处，不是谁一定会来。'
         +pick(['感情最好的命，也要靠两个人用心经营——盘是底色，人是画笔。','别用"命中注定"偷懒，遇见了也要好好接住。']);
+      R.text+=_fateDetail(r,'love');
       R.tags=['感情', '日支'+dzhi, topSS]; return R;
     }
     // 意图E：财 / 钱 / 赚钱
@@ -12227,6 +12265,7 @@ function _zmFateAnswer(query){
       R.text='看你的财路：'+type+'。'+like+'\n\n'
         +(ws==='偏弱'?'你偏弱，财多反而累身——别贪大，稳稳赚、守住比赚快更重要。':ws==='偏旺'?'你偏旺，能扛财——大胆争取，但也别把身家压在一处。':'你中和，量入为出、稳步增值最适合你。')
         +'\n\n'+pick(['钱是工具不是目的——命里财旺的人，最容易赢在"会花在刀刃上"。','财运讲的是节奏，不是孤注一掷。']);
+      R.text+=_fateDetail(r,'money');
       R.tags=['财运', cai>=shi?'实干型':'才华型', ws]; return R;
     }
     // 意图F：健康 / 身体

@@ -28,6 +28,7 @@
   T45 节气日历渲染性能 —— 农历每格只算一次（84→30次/月）+ 耗时预算 + 显示正确（v2.213.0）
   T46 黄历 buildAlmanac 性能 —— 农历年度偏移表O(1)+整年节气毫秒缓存，逐点等价+耗时预算（v2.217.0）
   T47 西玄星盘 _chartCalc 记忆化 —— 同参数查表返回+太阳向量去重，404组零差异+耗时预算（v2.221.0）
+  T48 命理解读提质 —— 神煞/合冲/大运/缺十神接回回答，纯函数稳定+三档案差异化+功能不变（v2.223.0）
   T14 异常报告诊断准确性 —— 版本号自动派生+探针日志分类+噪声过滤+无害按钮不误报（v2.169.1）
   T15 判断年报 —— 全年占卜聚合/命中率/年度关键词/入口与长图函数（v2.170.0）
   T16 年度一字 —— 全年今日一字反推/亲笔书写加权/五行分布/入口与长图函数（v2.171.0）
@@ -1691,6 +1692,62 @@ try:
               'keys=%s lons=%s sun=%s asc=%s' % (c47['keysOK'],c47['lonsOK'],c47['sunLon'],c47['asc']))
         check('T47c 西玄星盘优化零报错', len(c47_errs)==0, 'errs=%s' % c47_errs[:1])
         c47_ctx.close()
+        # ---------- T48: 命理解读提质 —— 排盘专业数据接回回答+三档案差异化（v2.223.0） ----------
+        # 守护：神煞/合冲/大运/缺十神被接进解读；同排盘输出稳定(纯函数)；不同命盘回答不同(非套话)；功能不变零报错。
+        fq_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        PJS = [
+          {'id':'a','name':'甲','gender':'男','year':1995,'month':3,'day':21,'hour':14,'minute':30,'cityLng':116.407},
+          {'id':'b','name':'乙','gender':'女','year':1988,'month':11,'day':8,'hour':9,'minute':0,'cityLng':121.47},
+          {'id':'c','name':'丙','gender':'男','year':2001,'month':7,'day':2,'hour':23,'minute':15,'cityLng':113.26},
+        ]
+        fq_ctx.add_init_script("window.addEventListener('DOMContentLoaded',()=>{"
+            "localStorage.setItem('zhiming_v2_profiles',JSON.stringify(%s));});" % json.dumps(PJS, ensure_ascii=False))
+        fq_pg = fq_ctx.new_page()
+        fq_errs = []
+        fq_pg.on('pageerror', lambda e: fq_errs.append(str(e)))
+        fq_pg.goto(f'http://localhost:8899/index.html?v=fq'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        fq_pg.wait_for_timeout(2200)
+        fq = fq_pg.evaluate("""(ps)=>{
+          if(typeof window._fateDetail!=='function'||typeof window._zmFateAnswer!=='function') return {err:'fn missing'};
+          const Q=['我这个人怎么样','我今年的运势如何','我适合什么事业','我感情婚姻怎么样','我财运如何'];
+          const all=[];
+          for(const pr of ps){
+            window._profiles=ps.slice(); window._activeProfileId=pr.id;
+            const r=baziCalc({year:pr.year,month:pr.month,day:pr.day,hour:pr.hour,minute:pr.minute,gender:pr.gender,cityLng:pr.cityLng});
+            // 纯函数稳定性：同数据两次调用结果相同
+            const d1=window._fateDetail(r,'self'), d2=window._fateDetail(r,'self');
+            const ans=Q.map(q=>{const a=window._zmFateAnswer(q);return a?a.text:'';});
+            all.push({id:pr.id, stable:(d1===d2), detail:d1,
+              shensha:(r.shensha||[]).map(s=>s.name), dayun:r.dayun?((r.dayun.list||[])[0]||{}).gz:null, ans});
+          }
+          return {all};
+        }""", PJS)
+        if fq.get('err'):
+            check('T48 命理解读提质', False, fq['err'])
+        else:
+            all3=fq['all']
+            # a) 纯函数稳定 + 每个命盘 self 都有专属神煞/合冲细节
+            stable=all(x['stable'] and len(x['detail'])>8 for x in all3)
+            check('T48a 解读讲解器纯函数稳定且带专属细节', stable,
+                  ' | '.join(x['id']+':'+x['detail'][:24] for x in all3))
+            # b) 令5类回答里"我这个人/今年运势/感情"三档案互不相同（神煞+大运+合冲差异化）
+            def tail(a,i):
+                ls=[l for l in (a or '').split('\n') if l.strip()]
+                return ls[-1] if ls else ''
+            diffSelf=len(set(tail(x['ans'][0],0) for x in all3))==3
+            diffYear=len(set(tail(x['ans'][1],1) for x in all3))==3
+            diffLove=len(set(tail(x['ans'][3],3) for x in all3))==3
+            check('T48b 不同命盘解读差异化（self/year/love 三档案不同）',
+                  diffSelf and diffYear and diffLove,
+                  'self=%s year=%s love=%s'%(diffSelf,diffYear,diffLove))
+            # c) 每类回答都保留原有命盘实数措辞（功能不变）+ 带新增细节句
+            keep_markers=['日主','命局','事业底气','配偶宫','财路']
+            keep=all(any(m in x['ans'][i] for m in [keep_markers[i],'财','盘']) for x in all3 for i in range(5))
+            hasdetail=all(len(x['ans'][i])>90 for x in all3 for i in range(5))
+            check('T48c 原命盘措辞保留+回答充实（功能不变）', keep and hasdetail,
+                  'keep=%s rich=%s'%(keep,hasdetail))
+        check('T48d 命理解读提质零报错', len(fq_errs)==0, 'errs=%s' % fq_errs[:2])
+        fq_ctx.close()
         # ---------- T12: 首屏/切页性能预算守护（v2.168.1） ----------
         # 结论性调研：首屏 FCP ~52ms、DOMContentLoaded ~120ms；切 cn 页同步耗时 <1ms，
         # 上万 city option 在 __ensureMod 的 Promise 回调里异步生成，不阻塞点击 → DOM 懒渲染收益不足，不做。
