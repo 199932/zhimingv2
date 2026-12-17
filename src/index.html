@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.229.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.230.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.229.0-20261218'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.230.0-20261218'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -5039,10 +5039,26 @@ window._dyStoryHTML=function(r){
     if(!cur) return '';
     var th=(window._DY_THEME[window._DY_CAT[cur.ganShi]||cur.ganShi]||'').split('——');
     var jx=cur.jiXiong||{label:'稳',score:0};
+    /* v2.227.0 运的化学反应：运干×日主→十神→这十年的味道（内联十神表——坑46 防摸不到嵌套函数） */
+    var _chem='';
+    try{
+      var _r=r||{};
+      var _dayG=_r.dayGan||(_r.input&&_r.input.dayGan)||'';
+      if(!_dayG&&_r.gz&&typeof _r.gz==='string') _dayG=_r.gz.charAt(0);
+      var _curGan=(cur.gz||cur.ganShi||'?').charAt(0); /* gz=干支（丁卯）——ganShi是十神名，坑175 */
+      if(_dayG&&_curGan){ /* WUXING_GAN顶层const未挂window、GAN_YY是IIFE局部——条件自足（_SS表内联），坑176 */
+        var _SS={'甲':{'甲':'比肩','乙':'劫财','丙':'食神','丁':'伤官','戊':'偏财','己':'正财','庚':'七杀','辛':'正官','壬':'偏印','癸':'正印'},'乙':{'甲':'正官','乙':'比肩','丙':'伤官','丁':'食神','戊':'正财','己':'偏财','庚':'正官','辛':'七杀','壬':'正印','癸':'偏印'},'丙':{'甲':'偏印','乙':'正印','丙':'比肩','丁':'劫财','戊':'食神','己':'伤官','庚':'偏财','辛':'正财','壬':'七杀','癸':'正官'},'丁':{'甲':'正印','乙':'偏印','丙':'劫财','丁':'比肩','戊':'伤官','己':'食神','庚':'正财','辛':'偏财','壬':'正官','癸':'七杀'},'戊':{'甲':'七杀','乙':'正官','丙':'偏印','丁':'正印','戊':'比肩','己':'劫财','庚':'食神','辛':'伤官','壬':'偏财','癸':'正财'},'己':{'甲':'正官','乙':'七杀','丙':'正印','丁':'偏印','戊':'劫财','己':'比肩','庚':'伤官','辛':'食神','壬':'正财','癸':'偏财'},'庚':{'甲':'偏财','乙':'正财','丙':'七杀','丁':'正官','戊':'偏印','己':'正印','庚':'比肩','辛':'劫财','壬':'食神','癸':'伤官'},'辛':{'甲':'正财','乙':'偏财','丙':'正官','丁':'七杀','戊':'正印','己':'偏印','庚':'劫财','辛':'比肩','壬':'伤官','癸':'食神'},'壬':{'甲':'食神','乙':'伤官','丙':'偏财','丁':'正财','戊':'七杀','己':'正官','庚':'偏印','辛':'正印','壬':'比肩','癸':'劫财'},'癸':{'甲':'伤官','乙':'食神','丙':'正财','丁':'偏财','戊':'正官','己':'七杀','庚':'正印','辛':'偏印','壬':'劫财','癸':'比肩'}};
+        var _ss=_SS[_dayG]&&_SS[_dayG][_curGan]||'';
+        var _SSHZ={'比肩':'【同我并肩】这十年「自己人」的能量主导——想靠自己单干的话，这十年最适合。但比肩也主竞争：同辈人多、对手也多，合作要先小人后君子。','劫财':'【财与人都被分】这十年想独赢很难——合伙、人情消耗大。反着用：主动跟人分利、借力打力，比死守强。','食神':'【福气外放】这十年口福、表达欲、创作欲都旺——是把想法变成作品、把日子过出味道的十年。别贪安逸就行。','伤官':'【才华锋利】这十年脑子转得快、话也冲——创新和表达是黄金期，但容易跟规则较劲。锋芒用对地方是才华，用错地方是麻烦。','正财':'【正当的钱主动来】这十年财路稳：工资、生意、积累型收入都顺——是攒钱的十年，不是投机的十年。踏实干，账会好看。','偏财':'【财路活但要稳】这十年意外财、流动财多——机会多、坑也多。快进快出的钱别恋战，落袋为安。','正官':'【规则与名分】这十年升职、考证、签合同、担责任的事多——体制和规则对你有利。守规矩就是顺风。','七杀':'【压力与突破并存】这十年压力明显大——但七杀运也是最能出成绩的运：逼出来的是真本事。别硬扛，借势打。','正印':'【贵人与学习运】这十年有人帮你、有证书学历向你招手——适合深造、考证、投靠靠谱平台。惯性变大，别躺太久。','偏印':'【深度思考期】这十年直觉灵、想法深——但容易想太多做得少。适合研究型的事，做实事前先想清楚。'};
+        if(_ss&&_SSHZ[_ss]){
+          _chem='<div style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(74,59,38,.25);font-size:12px;line-height:1.8;color:#5F4B33;"><b>⚗️ 运的化学反应</b>：运干'+_curGan+'，对你的日主'+_dayG+'而言是<b>'+_ss+'</b>——'+_SSHZ[_ss]+'</div>';
+        }
+      }
+    }catch(_ce){}
     var opp=jx.score>=0.5?'机会：顺风的十年，值得把大事放在这十年里办。':jx.score<=-0.5?'功课：这十年磨性子，慢就是快，别跟大势硬碰。':'节奏：平稳十年，按自己的计划推进就好。';
     var h='<div style="background:var(--pri-light);border-radius:12px;padding:11px 13px;margin-top:10px;color:#5F4B33;">';
     h+='<div style="font-size:12px;font-weight:800;color:#4A3B26;margin-bottom:5px;">⏳ 你正走的十年：'+cur.gz+'运（'+cur.startSui+'-'+cur.endSui+'岁 · '+cur.startYear+'-'+cur.endYear+'）· '+jx.label+'</div>';
-    h+='<div style="font-size:12px;line-height:1.75;color:#5F4B33;">主题：'+cur.ganShi+'——'+(th[1]||th[0])+'。'+opp;
+    h+='<div style="font-size:12px;line-height:1.75;color:#5F4B33;">主题：'+cur.ganShi+'——'+(th[1]||th[0])+'。'+opp+_chem;
     if(next){
       var _dLeft=Math.ceil((new Date(next.startYear,0,1)-new Date(nowY,(new Date()).getMonth(),(new Date()).getDate()))/86400000);
       var _dTxt=_dLeft>365?Math.round(_dLeft/365*10)/10+' 年':(_dLeft>30?Math.round(_dLeft/30)+' 个月':_dLeft+' 天');
@@ -36249,6 +36265,31 @@ window._zwRender=function(r){
           h+='<div style="font-size:12px;line-height:1.7;margin-top:4px;opacity:.9;">本限无主星——借对宫来看，主题偏'+(window._ZW_GONG_READ[cur.name]||'')+'。</div>';
         }
         h+='<div style="font-size:11px;line-height:1.7;margin-top:5px;opacity:.9;">这十年的舞台是「'+(window._ZW_GONG_READ[cur.name]||cur.name)+'」——大限的事，以十年为单位看趋势，别拿它定明天。</div>';
+        /* v2.227.0 限干四化飞宫：这十年的机会宫/成绩宫/名声宫/功课宫 */
+        try{
+          var _lg=cpal?cpal.gan:'';
+          var _sh=window._ZW_SIHUA&&window._ZW_SIHUA[_lg];
+          if(_sh){
+            function _fly(star){
+              var hit=null;
+              r.palaces.forEach(function(pp){
+                pp.stars.forEach(function(st){ if(st.indexOf(star)===0&&!hit) hit=pp; });
+              });
+              return hit;
+            }
+            var _GREAD=window._ZW_GONG_READ||{};
+            var _lab={'禄':['🍀 机会宫','这十年最容易顺起来、有收获的领域——主动往这使力'],'权':['⚡ 成绩宫','这十年最能出成果、掌实权的领域——想立住的事放这'],'科':['📜 名声宫','这十年考试、文书、口碑顺的领域——考证签字趁着走'],'忌':['🪨 功课宫','这十年最容易卡壳、要还功课的领域——多留后手别硬冲']};
+            ['禄','权','科','忌'].forEach(function(k){
+              var st=_sh[k];
+              if(!st) return;
+              var pp=_fly(st);
+              var gn=pp?pp.name:'（不在本盘十二宫）';
+              var L=_lab[k];
+              h+='<div style="font-size:12px;line-height:1.8;margin-top:4px;opacity:.95;"><b>'+L[0]+'：'+gn+'</b>'+(pp&&_GREAD[gn]?'（'+_GREAD[gn]+'）':'')+'——'+L[1]+'</div>';
+            });
+            h+='<div style="font-size:10.5px;opacity:.8;margin-top:3px;">限干'+_lg+'四化飞出的十年布局——机会别放过，功课别硬闯。</div>';
+          }
+        }catch(_shE){}
         h+='</div>';
         h+='<details style="margin-top:7px;"><summary style="font-size:11.5px;cursor:pointer;color:var(--text-hint);">♟ 十二限全览</summary><div style="font-size:11.5px;line-height:1.9;color:var(--text-sub);margin-top:5px;">';
         r.daxian.forEach(function(dx){
