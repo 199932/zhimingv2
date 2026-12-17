@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.228.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.229.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.228.0-20261217'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.229.0-20261218'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -14179,6 +14179,10 @@ function calcAndRenderLingshu(){
     }
   }catch(_){}
   out.innerHTML = html;
+  /* v2.229.0 修复：对齐项目其他解读函数的「生成后滚动到结果」行为——
+     此前灵数九宫图生成后视口停在按钮处，结果卡落在固定底栏遮挡区，正文第一眼只露出一行。
+     延迟到渲染后平滑滚到结果卡顶部（同 bz/qm/zy/xlr 等既有模式）。 */
+  setTimeout(function(){ try{ out.scrollIntoView({behavior:'smooth',block:'start'}); }catch(_){} }, 80);
 }
 try{ window.calcAndRenderLingshu = calcAndRenderLingshu; }catch(_){}
 
@@ -22942,6 +22946,8 @@ function calcLingshu(){
   document.getElementById("copyBar").style.display = "flex";
   addHistory("lingshu", {year:Y,month:M,day:D}, r, `灵数${lifeNum}${isMaster?'(卓越数)':''} · ${thisYear}流年${personalYear}`);
   try{showToast('✅ 解读完成','success',1200);}catch(_){}
+  /* v2.229.0 修复：对齐其他解读函数的生成后滚动，避免结果落在固定底栏遮挡区 */
+  setTimeout(function(){ try{ var lo=document.getElementById("ls-result"); if(lo) lo.scrollIntoView({behavior:'smooth',block:'start'}); }catch(_){} }, 80);
   return r;
 }
 function buildLingshuCopyText(r){

@@ -32,6 +32,7 @@
   T49 黄历择日依据提质 —— 建除十二神/黄黑道/纳音/彭祖百忌接入解读，口诀一致+确定性+差异化+原字段不变（v2.226.0）
   T50 闲置数据回接提质 —— 小六壬落宫标题(r.name兜底)+雷诺曼逆位文案激活+今天的你文昌时辰/月相入文案，三处零视觉结构改动（v2.227.0）
   T51 分享卡链路修复 —— 统一 {html,height} 对象契约消除 [object Object]，generateShareCardImage 挂 window，端到端可生成（v2.228.0）
+  T52 灵数九宫图滚动修复 —— 生成后自动滚动到结果卡顶部（对齐其他解读函数），解读卡完整落在底栏之上不被遮挡（v2.229.0）
   T14 异常报告诊断准确性 —— 版本号自动派生+探针日志分类+噪声过滤+无害按钮不误报（v2.169.1）
   T15 判断年报 —— 全年占卜聚合/命中率/年度关键词/入口与长图函数（v2.170.0）
   T16 年度一字 —— 全年今日一字反推/亲笔书写加权/五行分布/入口与长图函数（v2.171.0）
@@ -1953,6 +1954,51 @@ try:
                   'genType=%s genOK=%s blob=%s' % (c51.get('genType'),c51.get('genOK'),c51.get('reachedBlob')))
         check('T51d 分享卡链路修复零报错', len(c51_errs)==0, 'errs=%s' % c51_errs[:2])
         c51_ctx.close()
+        # ---------- T52: 灵数九宫图生成后自动滚动修复（v2.229.0） ----------
+        # bug: 项目所有解读函数(bz/qm/zy/xlr等)生成后都 scrollIntoView 到结果，
+        #   唯独灵数 calcAndRenderLingshu/calcLingshu 漏了——结果卡落在固定底栏遮挡区，
+        #   用户第一眼只看到正文一行，下半截被半透明底栏盖住(真机截图反馈)。
+        # 修复: 生成后 80ms 平滑滚到结果卡顶部，与其他解读函数一致。
+        c52_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block',
+                                is_mobile=True, has_touch=True)
+        c52_pg = c52_ctx.new_page()
+        c52_errs=[]
+        c52_pg.on('pageerror', lambda e: c52_errs.append(str(e)))
+        c52_pg.goto('http://localhost:%d/index.html?v=t52_%d' % (PORT, int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        c52_pg.wait_for_timeout(2200)
+        c52_pg.evaluate("window.switchTab&&window.switchTab('wu');window.switchSec&&window.switchSec('wu','wu3');")
+        c52_pg.wait_for_timeout(500)
+        c52_before = c52_pg.evaluate('window.scrollY')
+        c52_pg.evaluate('''()=>{
+          document.getElementById('ls-Y').value='1986';
+          document.getElementById('ls-M').value='9';
+          document.getElementById('ls-D').value='12';
+          window.calcAndRenderLingshu();
+        }''')
+        c52_pg.wait_for_timeout(1400)  # 等 80ms 延迟 + 平滑滚动完成
+        c52 = c52_pg.evaluate("""()=>{
+          const el=document.getElementById('result-wu3');
+          const rect=el.getBoundingClientRect();
+          const tabsTop=document.querySelector('.bottom-tabs').getBoundingClientRect().top;
+          return {
+            scrollY:Math.round(window.scrollY),
+            resultTop:Math.round(rect.top), resultBottom:Math.round(rect.bottom),
+            tabsTop:Math.round(tabsTop), winH:window.innerHeight,
+            deepOK:/站得比一般人高的理想主义者/.test(el.innerText),
+            deepFull:/从帮好身边一个人开始/.test(el.innerText)
+          };
+        }""")
+        if c52.get('deepOK') is None:
+            check('T52 灵数九宫图生成后滚动', False, json.dumps(c52, ensure_ascii=False))
+        else:
+            check('T52a 灵数九宫图生成后自动滚动到结果（scrollY 增大）',
+                  c52['scrollY'] > c52_before + 200 and 0 <= c52['resultTop'] < c52['winH']*0.5,
+                  'before=%s after=%s resultTop=%s' % (c52_before, c52['scrollY'], c52['resultTop']))
+            check('T52b 解读卡完整落在固定底栏之上（不被遮挡）',
+                  c52['resultBottom'] <= c52['tabsTop'] + 5 and c52['deepOK'] and c52['deepFull'],
+                  'resultBottom=%s tabsTop=%s deepFull=%s' % (c52['resultBottom'], c52['tabsTop'], c52['deepFull']))
+        check('T52c 灵数九宫图滚动修复零报错', len(c52_errs)==0, 'errs=%s' % c52_errs[:2])
+        c52_ctx.close()
         # ---------- T12: 首屏/切页性能预算守护（v2.168.1） ----------
         # 结论性调研：首屏 FCP ~52ms、DOMContentLoaded ~120ms；切 cn 页同步耗时 <1ms，
         # 上万 city option 在 __ensureMod 的 Promise 回调里异步生成，不阻塞点击 → DOM 懒渲染收益不足，不做。
