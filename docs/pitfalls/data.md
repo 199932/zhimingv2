@@ -18,3 +18,8 @@
 **坑159·并行会话撞仓库**：push rejected 才发现远端有另一条会话的 commit（版本号还撞车）。处置=rebase（不覆盖别人工作）+我方版本号顺延到 160+commit 消息 amend 对齐；**push 前先 fetch 看远端最新版本号再 bump**，撞号检查进习惯。
 
 **坑160·城市 idx 双表错位**（v2.165.0 一致性互验抓出）：看星卡 cityOf 用自维护 53 城 _SKY_CITIES 旧顺序表，select/chart_v1/排盘全是 CITIES（226 城）idx 语义——v2.129.3 城市库重做后 50/226 错位（杭州 idx7 读到武汉），alt/az 可差 9°，存活 4 个月无人察觉（视觉合理不报错）。根修=删 _SKY_CITIES、cityOf 改走 window._chartCities 单源（坑107 铁律再证）；**同 idx 多表并存=定时炸弹**，新卡要城市一律 _chartCities。互验手法：源码 python 两表逐城对账（顺序+坐标）+运行时三方对账（手工复算公式/卡A显示/卡B视角）。
+
+## 坑175~177（2026-12-18 解命增强双刀日）
+- **坑175 字段语义同名异义**：大运 list 的 `ganShi` 字段是**十神名**（"偏印"）不是干支——取运干必须用 `cur.gz.charAt(0)`。教训：复用既有数据字段前 rg 构建行确认语义，别按字段名望文生义
+- **坑176 顶层 const 未挂 window**：`WUXING_GAN` 是顶层 const（非 window 属性）——`window.WUXING_GAN` = undefined，条件 `window.X&&window.Y` 静默 false →整段功能无渲染零报错。教训：跨函数用顶层常量直接裸标识符引用（同文件同作用域），别加 window. 前缀；条件判断只依赖真正用到的变量
+- **坑177 python 拼接点分号误停**：往 JS 行尾插 `+_chem`，kend=find(';') 停在 style 属性字符串内的分号（`font-size:12px;+_chemline-height` →串断+未定义变量）。教训：往模板串行内插值时锚定「行尾完整字面」（如 `'+opp;\n`）而非 find 分号；patch 后产物 rg 插值串上下文核对。另：python 修块只 print 没写盘=修一半（assert 过≠落盘，替换块必须以 write 收尾）
