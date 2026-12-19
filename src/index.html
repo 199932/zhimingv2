@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.231.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.232.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.231.0-20261219'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.232.0-20261219'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -5177,6 +5177,37 @@ window._dyStoryHTML=function(r){
         }
       }
     }catch(_ce){}
+    /* v2.232.0 运支与原局：六合牵动/六冲动荡/相害暗损——根基层 */
+    try{
+      var _yZhi=(cur.gz||'').charAt(1);
+      if(_yZhi&&r.pillars&&r.pillars.length>=4){
+        var _GONG={'年支':'祖上与出身（根基宫）','月支':'事业与父母（门户宫）','日支':'婚姻与自身（夫妻宫）','时支':'子女与晚景（归宿宫）'};
+        var _rel=[];
+        for(var _pi=0;_pi<4;_pi++){
+          var _pc=r.pillars[_pi]; if(!_pc||!_pc.gz) continue;
+          var _z=_pc.gz.charAt(1);
+          var _pos=['年支','月支','日支','时支'][_pi];
+          if(window.__ZHI_LIUHE&&window.__ZHI_LIUHE[_yZhi]===_z) _rel.push('<b>六合'+_pos+'（'+_z+'）</b>——'+_GONG[_pos]+'被「合」牵动：这十年该宫的事被绑定、拉近，多半是机遇型变化');
+          else if(window.__ZHI_LIUCHONG&&window.__ZHI_LIUCHONG[_yZhi]===_z) _rel.push('<b>六冲'+_pos+'（'+_z+'）</b>——'+_GONG[_pos]+'被「冲」撼动：这十年该宫动荡明显，环境/关系/心态易有翻新，主动适应比硬守稳');
+          else if(window.__ZHI_XIANGHAI&&window.__ZHI_XIANGHAI[_yZhi]===_z) _rel.push('相害'+_pos+'——'+_GONG[_pos]+'有暗损：小人是非、细节坑，大事前多核一遍');
+        }
+        /* 三刑含运支 */
+        if(window.__SAN_XING){
+          ['寅巳申','巳申寅','申寅巳','丑戌未','戌未丑','未丑戌','子卯','卯子'].forEach(function(k){
+            if(k.indexOf(_yZhi)>=0){
+              var _o2=k.replace(_yZhi,'');
+              var _z2=_o2.charAt(0);
+              for(var _q=0;_q<4;_q++){ var _p2=r.pillars[_q]; if(_p2&&_p2.gz&&_p2.gz.charAt(1)===_z2){ _rel.push('相刑'+['年支','月支','日支','时支'][_q]+'——'+(window.__SAN_XING[k]||'')+'：这十年该宫易有拉扯消耗，规矩内行事最稳'); break; } }
+            }
+          });
+        }
+        if(_rel.length){
+          _chem+='<div style="font-size:12px;line-height:1.8;color:#5F4B33;margin-top:5px;"><b>🧭 运支'+_yZhi+'与你的原局</b>：'+_rel.join('；')+'。</div>';
+        } else {
+          _chem+='<div style="font-size:11.5px;line-height:1.7;color:var(--text-hint);margin-top:5px;">运支'+_yZhi+'与原局四支无直接冲合——根基安稳，这十年主要通过天干起作用（看上面的化学反应）。</div>';
+        }
+      }
+    }catch(_zy){}
     var opp=jx.score>=0.5?'机会：顺风的十年，值得把大事放在这十年里办。':jx.score<=-0.5?'功课：这十年磨性子，慢就是快，别跟大势硬碰。':'节奏：平稳十年，按自己的计划推进就好。';
     var h='<div style="background:var(--pri-light);border-radius:12px;padding:11px 13px;margin-top:10px;color:#5F4B33;">';
     h+='<div style="font-size:12px;font-weight:800;color:#4A3B26;margin-bottom:5px;">⏳ 你正走的十年：'+cur.gz+'运（'+cur.startSui+'-'+cur.endSui+'岁 · '+cur.startYear+'-'+cur.endYear+'）· '+jx.label+'</div>';
@@ -36441,6 +36472,27 @@ window._zwRender=function(r){
           h+='<div'+(on?' style="color:var(--pri);font-weight:700;"':'')+'>'+dx.start+'-'+dx.end+'岁 '+dx.name+'宫'+(dp&&dp.stars.length?'('+dp.stars.join('·')+')':'(空)')+(on?' ←当前':'')+'</div>';
         });
         h+='</div></details>';
+        /* v2.232.0 十二宫飞化矩阵：每扇门的十年机会与功课 */
+        try{
+          var _GREAD2=window._ZW_GONG_READ||{};
+          var _SH2=window._ZW_SIHUA||{};
+          var _rows='';
+          r.palaces.forEach(function(pp){
+            var _sh=_SH2[pp.gan];
+            if(!_sh) return;
+            function _fly2(star){
+              var hit=null;
+              r.palaces.forEach(function(q2){ q2.stars.forEach(function(st){ if(st.indexOf(star)===0&&!hit) hit=q2; }); });
+              return hit;
+            }
+            var _lu=_fly2(_sh['禄']), _ji=_fly2(_sh['忌']);
+            var _luN=_lu?_lu.name:'（外）', _jiN=_ji?_ji.name:'（外）';
+            _rows+='<div style="font-size:12px;line-height:1.85;margin-top:4px;"><b style="color:var(--pri-cn);">'+pp.name+'宫</b>（'+pp.gan+'干）——🍀化禄入<b>'+_luN+'</b>'+(_lu&&_GREAD2[_luN]?'（'+_GREAD2[_luN]+'）':'')+'：从这里能借到机会；🪨化忌入<b>'+_jiN+'</b>'+(_ji&&_GREAD2[_jiN]?'（'+_GREAD2[_jiN]+'）':'')+'：这里是你要还的功课。</div>';
+          });
+          if(_rows){
+            h+='<details style="margin-top:7px;"><summary style="font-size:11.5px;cursor:pointer;color:var(--text-hint);">🚪 十二宫飞化矩阵（每扇门的机会与功课）</summary><div style="margin-top:6px;">'+_rows+'</div><div style="font-size:10px;color:var(--text-hint);margin-top:5px;">宫干四化飞出去落在哪里，那里就是这扇门的出口和关卡——「借力」看禄，「用功」看忌。</div></details>';
+          }
+        }catch(_fm2){}
         /* 流年太岁 */
         var zh="子丑寅卯辰巳午未申酉戌亥";
         var thisYearZhi=zh[(nowY-4)%12];
