@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.232.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.233.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.232.0-20261219'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.233.0-20261219'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -5135,6 +5135,25 @@ window._mingjuCheckHTML=function(r){
         h+='<div style="font-size:11.5px;line-height:1.7;color:var(--text-hint);margin-top:3px;">天干透出：'+toug.map(function(x){return x.pos+'干'+x.g+(x.same?'（比劫帮身）':'（'+x.rel+'）');}).join('、')+(gs>=2?'——比劫成阵，自我强、朋友多，但财被分的风险也在。':'')+'</div>';
       }
     }catch(_tg){ return h; }
+    /* ── ②¾ 空亡（v2.232.0）：日柱旬空落哪柱=那方面的功课 ── */
+    try{
+      var _jiazi=[];
+      (function(){ var g=0,z=0; for(var k=0;k<60;k++){ _jiazi.push(G.charAt(g)+Z.charAt(z)); g=(g+1)%10; z=(z+1)%12; } })();
+      var _dayGZ=r.pillars[2]?r.pillars[2].gz:'';
+      var _idx=_jiazi.indexOf(_dayGZ);
+      if(_idx>=0){
+        /* 旬空：本柱所在旬（idx/10*10 起 10 柱）覆盖不到的两个支 */
+        var _xunStart=Math.floor(_idx/10)*10;
+        var _covered={}; for(var k2=_xunStart;k2<_xunStart+10;k2++){ _covered[_jiazi[k2].charAt(1)]=1; }
+        var _kong=[];
+        for(var z3=0;z3<12;z3++){ if(!_covered[Z.charAt(z3)]) _kong.push(Z.charAt(z3)); }
+        var _kongTxt={'年支':'祖上与出身','月支':'事业与父母','日支':'婚姻与自身','时支':'子女与晚景'};
+        var _hit=[];
+        for(var p3=0;p3<4;p3++){ var _p3=r.pillars[p3]; if(_p3&&_kong.indexOf(_p3.gz.charAt(1))>=0) _hit.push(['年支','月支','日支','时支'][p3]); }
+        h+='<div style="font-size:12.5px;font-weight:800;color:var(--text);margin-top:12px;">🕳️ 空亡（旬空）：'+_kong.join('/')+'</div>';
+        h+='<div style="font-size:12px;line-height:1.8;color:var(--text-sub);margin-top:4px;">日柱'+_dayGZ+'所在旬空出来的两个地支是 <b>'+_kong.join('、')+'</b>。'+(_hit.length?'落在你的 <b>'+_hit.join('、')+'</b>——'+_hit.map(function(x){return _kongTxt[x];}).join('、')+'这件事「看透了反而轻松」：期望别拉满，落空时不气馁，兑现了是惊喜。':'没落在你四柱上——空亡与你缘分不深，不用背这个包袱。')+'</div>';
+      }
+    }catch(_kw){}
     /* ── ③ 胎元+命宫 ── */
     var mGan=r.pillars[1]?r.pillars[1].gz.charAt(0):'甲';
     var taiGan=G[(G.indexOf(mGan)+1)%10], taiZhi=Z[(mi+1)%12];
@@ -36153,6 +36172,24 @@ window._ZW_SIHUA={
   "辛":{"禄":"巨门","权":"太阳","科":"文曲","忌":"文昌"},
   "壬":{"禄":"天梁","权":"紫微","科":"左辅","忌":"武曲"},
   "癸":{"禄":"破军","权":"巨门","科":"太阴","忌":"贪狼"}
+};;
+
+/* ═══ v2.232.0 四化星语境（14主星×禄权科忌——星性×化义，TA主轴「让人信服」纵深） ═══ */
+window._ZW_SIHUA_DEEP={
+ '紫微':{'禄':'地位与贵人缘顺——帝星得禄，站台的人变多','权':'掌控欲与实权双升——说了算的地方变多，也更容易累','科':'名利双收——名分、口碑、体面都往上走','忌':'自我要求过高成枷——「必须做到最好」这念头要松一松'},
+ '天机':{'禄':'思路活络机会多——脑子转得快，点子变黄金','权':'谋略主控——策划、判断的事你说了算','科':'才名远播——聪明被看见，宜考学、出方案','忌':'想太多钻牛角尖——脑子是个好东西，别让它空转'},
+ '太阳':{'禄':'名声与曝光顺——你做的事开始被看见','权':'话语权在手——发言有人听，带队有人跟','科':'曝光利考——考试、竞聘、公开发言都顺','忌':'名声耗、男性缘累——别硬撑「我可以」，眼睛也多歇'},
+ '武曲':{'禄':'财路拓宽——正财星得禄，钱的事顺起来','权':'财权在手——预算、账目、资源你掌盘','科':'财名兼具——专业赚钱能力被认可','忌':'财卡与硬伤——钱的事容易顶死，破财止损要快'},
+ '天同':{'禄':'福气安逸来——舒服的日子配顺利的事','权':'安内之权——协调、安抚、后勤你最强','科':'口碑温润——人缘好名声软，慢慢攒','忌':'福薄易懒——安逸变拖延，「舒服区」要警惕'},
+ '廉贞':{'禄':'事业人事顺——监管、纪检、秩序类的事得力','权':'管理权实——纪律与规矩由你执掌','科':'规矩成名——按规则办事被人称赞','忌':'是非纠纷起——感情与规则双重卡点，别站灰色地带'},
+ '天府':{'禄':'库房充实——资源、库存、人脉都进账','权':'资源掌控——家里的、公司的账你说了算','科':'稳健之名——靠谱人设立住了','忌':'库存有漏——守财守人脉都别大意，细水才会长流'},
+ '太阴':{'禄':'暗财与置产顺——不动产、积蓄、被动收入看涨','权':'暗权在握——幕后、家务、财务的实际决定者','科':'名声暗蓄——低调但被圈内人认可','忌':'情绪与暗耗——夜里想多了伤神，女性长辈多关心'},
+ '贪狼':{'禄':'欲望应验、人缘爆旺——想要的东西真会来','权':'控场能力强——社交场、谈判桌你是主角','科':'才艺出名——兴趣练到极致就是名片','忌':'欲望过度——贪多嚼不烂，声色别沉迷'},
+ '巨门':{'禄':'口才立功——靠嘴吃饭的事全顺：谈、教、卖、辩','权':'舆论主导——说话有分量，争议也是你的流量','科':'口才之名——演讲、教学、内容创作被认可','忌':'口舌是非——祸从口出，合同措辞多读三遍'},
+ '天相':{'禄':'辅佐得力——当二把手、做执行、帮人成事最顺','权':'执行之权——把方案落地这件事你说了算','科':'文书顺遂——合同、证件、印章的事少波折','忌':'文书麻烦——签字盖章的事慢半拍，别背锅'},
+ '天梁':{'禄':'荫庇护身——老人缘、贵人缘、保险保障都到位','权':'裁判之权——评理、把关、定性的事你说了算','科':'荫庇之名——「老好人」口碑是你最大资产','忌':'操心操劳——管太多累自己，儿孙自有儿孙福'},
+ '七杀':{'禄':'冲劲得利——敢闯敢断的人先吃到肉','权':'兵权在手——危机、竞争、攻坚由你领衔','科':'战功之名——打赢的硬仗替你说话','忌':'冲动之伤——别在情绪顶点做决定，伤自己也伤人'},
+ '破军':{'禄':'破旧立新得利——变革里你先受益','权':'变革之权——推倒重来的事由你主导','科':'破格之名——不走寻常路反而被记住','忌':'破旧阵痛——转型期最难受的一段，撑过去就是新盘'}
 };
 window._ZW_TIANGAN_LU={"甲":2,"乙":4,"丙":6,"丁":8,"戊":0,"己":2,"庚":4,"辛":6,"壬":8,"癸":0}; /* 五虎遁:甲己丙寅起/乙庚戊/丙辛庚/丁壬壬/戊癸甲——寅=idx2 */
 window.calcZiwei=function(inp){
@@ -36487,7 +36524,11 @@ window._zwRender=function(r){
             }
             var _lu=_fly2(_sh['禄']), _ji=_fly2(_sh['忌']);
             var _luN=_lu?_lu.name:'（外）', _jiN=_ji?_ji.name:'（外）';
-            _rows+='<div style="font-size:12px;line-height:1.85;margin-top:4px;"><b style="color:var(--pri-cn);">'+pp.name+'宫</b>（'+pp.gan+'干）——🍀化禄入<b>'+_luN+'</b>'+(_lu&&_GREAD2[_luN]?'（'+_GREAD2[_luN]+'）':'')+'：从这里能借到机会；🪨化忌入<b>'+_jiN+'</b>'+(_ji&&_GREAD2[_jiN]?'（'+_GREAD2[_jiN]+'）':'')+'：这里是你要还的功课。</div>';
+            var _DEEP=window._ZW_SIHUA_DEEP||{};
+            var _luStar=(_sh['禄']||''), _jiStar=(_sh['忌']||'');
+            var _luTxt=_DEEP[_luStar]&&_DEEP[_luStar]['禄']?_DEEP[_luStar]['禄']:'';
+            var _jiTxt=_DEEP[_jiStar]&&_DEEP[_jiStar]['忌']?_DEEP[_jiStar]['忌']:'';
+            _rows+='<div style="font-size:12px;line-height:1.85;margin-top:4px;"><b style="color:var(--pri-cn);">'+pp.name+'宫</b>（'+pp.gan+'干）——🍀<b>'+_luStar+'化禄</b>入<b>'+_luN+'</b>'+(_lu&&_GREAD2[_luN]?'（'+_GREAD2[_luN]+'）':'')+'：'+(_luTxt||'从这里能借到机会')+'；🪨<b>'+_jiStar+'化忌</b>入<b>'+_jiN+'</b>'+(_ji&&_GREAD2[_jiN]?'（'+_GREAD2[_jiN]+'）':'')+'：'+(_jiTxt||'这里是你要还的功课')+'。</div>';
           });
           if(_rows){
             h+='<details style="margin-top:7px;"><summary style="font-size:11.5px;cursor:pointer;color:var(--text-hint);">🚪 十二宫飞化矩阵（每扇门的机会与功课）</summary><div style="margin-top:6px;">'+_rows+'</div><div style="font-size:10px;color:var(--text-hint);margin-top:5px;">宫干四化飞出去落在哪里，那里就是这扇门的出口和关卡——「借力」看禄，「用功」看忌。</div></details>';
