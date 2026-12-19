@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.230.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.231.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.230.0-20261218'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.231.0-20261219'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -4760,6 +4760,27 @@ window._lyExplain=function(pt, r){
     if(ws==='偏旺'&&rel==='ke'){ jihui+='好在你本身偏旺，扛得住这种锤炼——熬过去就是你的本事。'; }
     else if(ws==='偏弱'&&rel==='ke'){ jihui+='你本身偏弱，这个月尤其要注意省着劲，别硬扛。'; }
     else if(ws==='偏弱'&&(rel==='shengwo'||rel==='tong')){ jihui+='身弱遇生扶，这个月是可以喘口气养精蓄锐的窗口。'; }
+    /* v2.231.0 与日柱互动：天克地冲/天合地合/伏吟——全内联自足（坑46防） */
+    try{
+      var _DZ=r.dayZhi||'';
+      var _pm=pt.gz.charAt(0), _pz=pt.gz.charAt(1);
+      var _SX={'金':'水','水':'木','木':'火','火':'土','土':'金'};
+      var _KE9={'木':'土','土':'水','水':'火','火':'金','金':'木'};
+      var _SH9={'木':'火','火':'土','土':'金','金':'水','水':'木'};
+      var _G2W={'甲':'木','乙':'木','丙':'火','丁':'火','戊':'土','己':'土','庚':'金','辛':'金','壬':'水','癸':'水'};
+      var _CHONG={'子':'午','午':'子','丑':'未','未':'丑','寅':'申','申':'寅','卯':'酉','酉':'卯','辰':'戌','戌':'辰','巳':'亥','亥':'巳'};
+      var _HE6={'子':'丑','丑':'子','寅':'亥','亥':'寅','卯':'戌','戌':'卯','辰':'酉','酉':'辰','巳':'申','申':'巳','午':'未','未':'午'};
+      var _dong='';
+      var _gk=(_G2W[_pm]&&_G2W[dayG])? (_KE9[_G2W[_pm]]===_G2W[dayG]||_KE9[_G2W[dayG]]===_G2W[_pm]) : false;
+      var _gz=_CHONG[_pz]===_DZ;
+      var _gz2=_HE6[_pz]===_DZ;
+      var _fy=(pt.gz.indexOf(dayG)===0&&_pz===_DZ);
+      if(_fy) _dong='<b>伏吟</b>——与日柱同气：这年事重复、老问题重现是主题，破局靠换做法不靠硬扛。';
+      else if(_gk&&_gz) _dong='<b>天克地冲</b>——流年最猛的动荡级：变动急而猛（搬/换/断舍），这年别做重大承诺，先稳后动。';
+      else if(_gz) _dong='<b>地支相冲</b>（'+_pz+'冲'+_DZ+'）——根基动摇之年：住处/节奏/底子可能有变，主动求变比被动挨冲稳。';
+      else if(_gz2) _dong='<b>地支相合</b>（'+_pz+'合'+_DZ+'）——被合住的年份：关系绑定、机会捆绑，看合来的是喜是忌——喜则添花，忌则温水煮蛙。';
+      if(_dong) jihui+=(_dong.startsWith('<b>伏吟')?' ':' ')+_dong;
+    }catch(_tk){}
     /* 领域段：十神→人话 */
     var SSY={
       '比肩':['同辈/朋友/竞争者','合作与竞争一起上门，边界要划清'],
@@ -5028,6 +5049,107 @@ window._ssComboHTML=function(r){
   }catch(_e){ return ''; }
 };
 
+
+/* ═══ 🔬 命局体检（v2.231.0 中式解命×100）：调候用神+十二长生落宫+胎元命宫——全是实算，合冲卡后折叠展示 ═══ */
+window._mingjuCheckHTML=function(r){
+  try{
+    if(!r||!r.pillars) return '';
+    var G="甲乙丙丁戊己庚辛壬癸", Z="子丑寅卯辰巳午未申酉戌亥";
+    var dayG=(r.dayGan||(r.pillars[2]&&r.pillars[2].gz?r.pillars[2].gz.charAt(0):''))||'甲';
+    var monthZhi=r.pillars[1]&&r.pillars[1].gz?r.pillars[1].gz.charAt(1):'子';
+    var yearG=r.pillars[0]?r.pillars[0].gz.charAt(0):'甲';
+    var hourZhi=r.pillars[3]&&r.pillars[3].gz?r.pillars[3].gz.charAt(1):'子';
+    var WX={"甲":"木","乙":"木","丙":"火","丁":"火","戊":"土","己":"土","庚":"金","辛":"金","壬":"水","癸":"水"};
+    var SHENG9={"木":"火","火":"土","土":"金","金":"水","水":"木"}, KE9={"木":"土","土":"水","水":"火","火":"金","金":"木"};
+    var h='';
+    /* ── ① 调候：月支定寒暖燥湿 ── */
+    var mi=Z.indexOf(monthZhi);
+    var season=[[2,3,4],[5,6,7],[8,9,10],[11,0,1]];
+    var si=season.findIndex(function(a){return a.indexOf(mi)>=0;});
+    var TIAO={
+      0:{name:'春·湿',wx:'土',main:'春月湿气重，命局偏湿',line:'土是你命里的烘干机——稳住底盘，火来晒一晒更好。',todo:'多用黄色/米色系，吃根茎类食物（山药土豆），住干燥通风的屋子',adj:WX[dayG]==='水'?'你日主属水，春天水更旺——湿上加湿，土火要补得更足些':''},
+      1:{name:'夏·燥热',wx:'水',main:'夏月火炎土燥，命局偏燥热',line:'水是你命里的凉茶——降温、润局、上火的事都靠它。',todo:'多用黑/蓝色系，多喝水游泳，往北方走动，夏月出生少碰烟酒辛辣',adj:''},
+      2:{name:'秋·金燥',wx:'水',main:'秋月金气肃杀，命局偏燥',line:'水是你命里的润肤露——润局降燥，木来疏土更好。',todo:'多用黑/蓝色系，吃滋润的食物（银耳梨），秋天注意呼吸道',adj:''},
+      3:{name:'冬·寒',wx:'火',main:'冬月水寒土冻，命局偏寒',line:'火是你命里的暖气——命局寒，火是第一补药。',todo:'多用红/橙色系，多晒太阳，住向阳的屋子，适量吃温热食物（姜枣）',adj:WX[dayG]==='水'?'你日主属水，冬水更寒——火要补足，见木通关更佳（水生木、木生火）':''}
+    };
+    var t=TIAO[si>=0?si:3];
+    h+='<div style="font-size:12.5px;font-weight:800;color:var(--text);">🌡️ 调候用神：<b style="color:var(--pri-cn);">'+t.wx+'</b>（'+t.name+'）</div>';
+    h+='<div style="font-size:12px;line-height:1.8;color:var(--text-sub);margin-top:4px;">'+t.main+'——'+t.line+(t.adj?' '+t.adj:'')+'</div>';
+    h+='<div style="font-size:11.5px;line-height:1.7;color:var(--text-hint);margin-top:3px;">怎么补：'+t.todo+'</div>';
+    /* ── ② 十二长生：日主在四支的状态 ── */
+    var BASE={"甲":"亥","丙":"寅","戊":"寅","庚":"巳","壬":"申","乙":"午","丁":"酉","己":"酉","辛":"子","癸":"卯"};
+    var YANG={"甲":1,"丙":1,"戊":1,"庚":1,"壬":1,"乙":0,"丁":0,"己":0,"辛":0,"癸":0};
+    var STAGES=['长生','沐浴','冠带','临官','帝旺','衰','病','死','墓','绝','胎','养'];
+    var STAGE_NOTE={'长生':'活力源——这柱的事自带生机','沐浴':'稚嫩期——这柱的事易反复，需打磨','冠带':'上装期——这柱的事渐入正轨','临官':'进爵期——这柱的事能出手了','帝旺':'最旺点——这柱的能量顶到头','衰':'收势期——这柱的事开始回落','病':'耗损期——这柱的事要多休养','死':'沉淀期——这柱的事宜静不宜动','墓':'收藏期——这柱的事深藏不露（厚积处）','绝':'薄弱处——这柱的事最易断档（补漏处）','胎':'孕育期——这柱的事有新苗头','养':'滋养期——这柱的事慢慢养'};
+    var bi=G.indexOf(dayG);
+    var yang=YANG[dayG];
+    var bIdx=Z.indexOf(BASE[dayG]);
+    var hcs=[];
+    ['年支','月支','日支','时支'].forEach(function(pos,idx){
+      var pc=r.pillars[idx];
+      if(!pc||!pc.gz) return;
+      var zi=pc.gz.charAt(1);
+      var zi2=Z.indexOf(zi);
+      var step=(yang? (zi2-bIdx) : (bIdx-zi2));
+      step=((step%12)+12)%12;
+      hcs.push({pos:pos, zhi:zi, stage:STAGES[step], note:STAGE_NOTE[STAGES[step]], day:idx===2});
+    });
+    h+='<div style="font-size:12.5px;font-weight:800;color:var(--text);margin-top:12px;">🌱 十二长生：日主'+dayG+'在四支的状态</div>';
+    h+='<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:5px;">';
+    hcs.forEach(function(x){
+      h+='<div style="border:1px solid var(--card-border);border-radius:10px;padding:7px 9px;'+(x.day?'background:rgba(107,92,165,0.08);':'')+'">'
+        +'<div style="font-size:11.5px;"><b>'+x.pos+'（'+x.zhi+'）</b> <span style="color:var(--pri-cn);font-weight:700;">'+x.stage+'</span>'+(x.day?' <span style="font-size:10px;color:var(--pri);">日柱=你自身</span>':'')+'</div>'
+        +'<div style="font-size:11px;color:var(--text-hint);margin-top:2px;">'+x.note+'</div></div>';
+    });
+    h+='</div>';
+    /* ── ②½ 通根透干（v2.231.0）：日主的根扎在哪、多深 ── */
+    try{
+      var CANG={"子":["癸"],"丑":["己","癸","辛"],"寅":["甲","丙","戊"],"卯":["乙"],"辰":["戊","乙","癸"],"巳":["丙","戊","庚"],"午":["丁","己"],"未":["己","丁","乙"],"申":["庚","壬","戊"],"酉":["辛"],"戌":["戊","辛","丁"],"亥":["壬","甲"]};
+      var ROOT={"禄根":"本气同我——最深的根","余根":"中气同我——次深的根","库根":"墓库同我——藏着的根"};
+      var GANWU=WX[dayG];
+      var roots=[], toug=[];
+      hcs.forEach(function(x, xi){
+        var pc=r.pillars[xi]; if(!pc) return;
+        var cg=CANG[x.zhi]||[];
+        var lv=cg.indexOf(dayG);
+        var tag='';
+        if(lv===0) tag='禄根'; else if(lv>0) tag=(x.zhi==='辰'||x.zhi==='戌'||x.zhi==='丑'||x.zhi==='未')?'库根':'余根';
+        if(tag) roots.push({pos:x.pos, zhi:x.zhi, tag:tag});
+        var g0=pc.gz.charAt(0);
+        if(WX[g0]===GANWU) toug.push({pos:x.pos, g:g0, same:true});
+        else if(SHENG9[GANWU]===WX[g0]) toug.push({pos:x.pos, g:g0, same:false, rel:'我生（泄秀）'});
+        else if(SHENG9[WX[g0]]===GANWU) toug.push({pos:x.pos, g:g0, same:false, rel:'生我（生扶）'});
+        else if(KE9[GANWU]===WX[g0]) toug.push({pos:x.pos, g:g0, same:false, rel:'我克（我管他）'});
+        else if(KE9[WX[g0]]===GANWU) toug.push({pos:x.pos, g:g0, same:false, rel:'克我（管我）'});
+      });
+      h+='<div style="font-size:12.5px;font-weight:800;color:var(--text);margin-top:12px;">🌳 通根透干：日主'+dayG+'的底气</div>';
+      if(roots.length){
+        h+='<div style="font-size:12px;line-height:1.8;color:var(--text-sub);margin-top:4px;">日主的根扎在 '+roots.map(function(x){return '<b>'+x.pos+'（'+x.zhi+'）'+x.tag+'</b>';}).join('、')+'——通根越多越深，日主底气越足，身强的概率越大。</div>';
+        var rl=roots.map(function(x){return ROOT[x.tag];})[0];
+        h+='<div style="font-size:11.5px;color:var(--text-hint);margin-top:2px;">根的深浅：'+roots.map(function(x){return x.pos+ROOT[x.tag].split('——')[0];}).join('；')+'。</div>';
+      } else {
+        h+='<div style="font-size:12px;line-height:1.8;color:var(--text-sub);margin-top:4px;">四支藏干里没有日主的根——<b>虚浮无根</b>，日主偏弱明显：做事容易「想法多底气少」，凡事借势比硬拼聪明。</div>';
+      }
+      if(toug.length){
+        var gs=toug.filter(function(x){return x.same;}).length;
+        h+='<div style="font-size:11.5px;line-height:1.7;color:var(--text-hint);margin-top:3px;">天干透出：'+toug.map(function(x){return x.pos+'干'+x.g+(x.same?'（比劫帮身）':'（'+x.rel+'）');}).join('、')+(gs>=2?'——比劫成阵，自我强、朋友多，但财被分的风险也在。':'')+'</div>';
+      }
+    }catch(_tg){ return h; }
+    /* ── ③ 胎元+命宫 ── */
+    var mGan=r.pillars[1]?r.pillars[1].gz.charAt(0):'甲';
+    var taiGan=G[(G.indexOf(mGan)+1)%10], taiZhi=Z[(mi+1)%12];
+    var WXN={"木":"仁厚有底子，内心柔软而韧","火":"热情有冲劲，内里藏一颗上进心","土":"沉稳包容，内心有自己的主见","金":"干脆利落，内心有原则有棱角","水":"灵活通透，内心藏着大智慧"};
+    var hourIdx=Z.indexOf(hourZhi);
+    var gongZhi=Z[((mi-hourIdx)%12+12)%12];
+    var gongZang={"子":["癸"],"丑":["己","癸","辛"],"寅":["甲","丙","戊"],"卯":["乙"],"辰":["戊","乙","癸"],"巳":["丙","戊","庚"],"午":["丁","己"],"未":["己","丁","乙"],"申":["庚","壬","戊"],"酉":["辛"],"戌":["戊","辛","丁"],"亥":["壬","甲"]};
+    var gongMain=gongZang[gongZhi]?gongZang[gongZhi][0]:'甲';
+    h+='<div style="font-size:12.5px;font-weight:800;color:var(--text);margin-top:12px;">🧬 胎元 · 命宫</div>';
+    h+='<div style="font-size:12px;line-height:1.8;color:var(--text-sub);margin-top:4px;"><b>胎元 '+taiGan+taiZhi+'</b>——受孕时节的天时（月柱各进一位），看先天禀赋的底色。</div>';
+    h+='<div style="font-size:12px;line-height:1.8;color:var(--text-sub);"><b>命宫 '+gongZhi+'</b>——命宫主气属<b>'+WX[gongMain]+'</b>：'+(WXN[WX[gongMain]]||'')+'。命宫是「内心安放的地方」，和外显的性格对照着看。</div>';
+    return h;
+  }catch(_me){ return ''; }
+};
+window._mingjuCheckHTML=window._mingjuCheckHTML;
 window._dyStoryHTML=function(r){
   try{
     if(!r||!r.dayun||!r.dayun.list) return '';
@@ -8445,7 +8567,24 @@ function calcBazi(){
       });
       h += `</div>`;
     }
-    h += `<div style="font-size:10px;color:var(--text-hint);margin-top:8px;">※ 神煞以日干查天乙/文昌/禄/羊刃，以年支+日支查桃花/驿马/华盖/将星</div>`;
+        const _names = ss.map(x=>x.name);
+    const _COMBOS = [
+      {need:['桃花','驿马'], t:'异地桃花', d:'魅力带在路上走——出门、出差、旅途中遇缘的概率高，感情多起于「不在日常圈子里的人」。'},
+      {need:['桃花','华盖'], t:'孤芳型桃花', d:'吸引力来自气质与才华而非热闹——文艺感是社交货币，桃花多来自欣赏你的人。'},
+      {need:['文昌','天乙贵人'], t:'贵人助学', d:'读书考试有贵人托——学历证书这条路你的性价比高于常人，值得往深里走。'},
+      {need:['驿马','禄神'], t:'跑动生财', d:'财在路上不在原地——换城市、跑业务、移动办公反而旺你，别守着一亩三分地。'},
+      {need:['将星','华盖'], t:'孤帅', d:'有领导力和独立见解的组合——适合做专业上的决策者，但别把「独」变成「孤」。'},
+      {need:['天乙贵人','禄神'], t:'贵人带财', d:'帮你的手里有资源——遇到贵人别只求指点，直接请教「路怎么走」更实惠。'},
+      {need:['桃花','将星'], t:'魅力加气场', d:'人际关系里有天然的号召力——影响力是你的牌，感情里也占主动。'},
+      {need:['驿马','华盖'], t:'游学命', d:'远行与思考的组合——在路上读书、边走边学的模式最养你。'}
+    ];
+    const _hits = _COMBOS.filter(c=>c.need.every(n=>_names.some(m=>m.indexOf(n)>=0)));
+    if(_hits.length){
+      h += `<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(107,92,165,0.07);border:1px solid var(--card-border);"><div style="font-size:12.5px;font-weight:800;color:var(--pri-cn);">🔮 神煞组合断（${_hits.length} 组）</div>`;
+      _hits.forEach(c=>{ h += `<div style="font-size:12px;line-height:1.75;color:var(--text-sub);margin-top:5px;"><b style="color:var(--text);">${c.need.join('+')} → ${c.t}</b>——${c.d}</div>`; });
+      h += `</div>`;
+    }
+h += `<div style="font-size:10px;color:var(--text-hint);margin-top:8px;">※ 神煞以日干查天乙/文昌/禄/羊刃，以年支+日支查桃花/驿马/华盖/将星</div>`;
     h += `</div>`;
     // === 大运 ===
     const dy = r.dayun;
@@ -8537,6 +8676,10 @@ function calcBazi(){
     h += `<div style="font-size:10px;color:var(--text-hint);margin-top:8px;">※ 绿色=合（主和合牵绊），红色=冲（主动荡冲突），橙色=害（主暗损猜忌），紫色=刑（主刑罚争执）。合冲需结合喜忌定吉凶。</div>`;
     h += `</div>`;
     // === 格局判定 ===
+    // === v2.231.0 命局体检（调候/长生/胎元命宫）——折叠抽屉 ===
+    try{ const _mj=window._mingjuCheckHTML&&window._mingjuCheckHTML(r);
+      if(_mj){ h += `<details style="margin-top:12px;"><summary style="font-size:12.5px;font-weight:700;cursor:pointer;color:var(--pri-cn);">🔬 命局体检：调候·十二长生·胎元命宫（点开看）</summary><div class="card" style="margin-top:8px;"><div style="padding:12px 4px;">${_mj}</div></div></details>`; }
+    }catch(_mje){}
     const gj = r.geju;
     if (gj){
       h += `<div class="card"><div class="card-title">格局判定 (月令定格)</div>`;
