@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.233.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.234.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.233.0-20261219'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.234.0-20261219'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -4990,6 +4990,27 @@ window._byStoryHTML=function(r){
         +(next?('<br><span style="color:var(--text-hint);">'+(cur.endYear-nowY+1)+' 年后换入 '+next.gz+'（'+(window._DY_CAT[next.ganShi]||next.ganShi)+'运）——'+((window._DY_THEME[window._DY_CAT[next.ganShi]||next.ganShi]||'').split('——')[1]||'把握新主题')+'，可以提前铺路。</span>'):'')
         +'</div>';
     }
+    /* v2.234.0 大运逐年流年表：这十年一年一格 */
+    try{
+      var _now=new Date().getFullYear();
+      var _rows2='';
+      var _ln=r.liunian||[];
+      for(var _y=Math.max(_now,cur.startYear);_y<=cur.endYear;_y++){
+        var _li=_ln.find(function(l){return String(l.year)===String(_y);});
+        if(!_li){ var _gi=((_y-4)%10+10)%10, _zi=((_y-4)%12+12)%12; _li={year:_y, gz:GAN.charAt(_gi)+ (typeof ZHI!=='undefined'?ZHI.charAt(_zi):'')} }
+        var _ss2=_li.ganShi||'';
+        var _yZ2=_li.gz.charAt(1), _dZ2=r.pillars&&r.pillars[2]?r.pillars[2].gz.charAt(1):'';
+        var _CH={'子':'午','午':'子','丑':'未','未':'丑','寅':'申','申':'寅','卯':'酉','酉':'卯','辰':'戌','戌':'辰','巳':'亥','亥':'巳'};
+        var _H6={'子':'丑','丑':'子','寅':'亥','亥':'寅','卯':'戌','戌':'卯','辰':'酉','酉':'辰','巳':'申','申':'巳','午':'未','未':'午'};
+        var _tag='';
+        if(_CH[_yZ2]===_dZ2) _tag='<span style="color:#C0392B;">冲日支</span>';
+        else if(_H6[_yZ2]===_dZ2) _tag='<span style="color:#5B8C3E;">合日支</span>';
+        _rows2+='<div style="display:flex;gap:6px;align-items:baseline;font-size:11.5px;line-height:1.9;'+(_y===_now?'background:rgba(217,162,28,0.08);border-radius:8px;padding:2px 6px;':'')+'"><b style="min-width:44px;">'+_y+'</b><b style="min-width:42px;">'+_li.gz+'</b><span style="min-width:44px;color:var(--pri-cn);">'+(_li.ganShi||'')+'年</span>'+(_y===_now?'<span style="color:#d9a21c;font-weight:800;">今</span>':'')+(_tag?'<span>'+_tag+'</span>':'')+'</div>';
+      }
+      if(_rows2){
+        p3+='<details style="margin-top:7px;"><summary style="font-size:11.5px;cursor:pointer;color:var(--text-hint);">📅 这'+(cur.endYear-Math.max(_now,cur.startYear)+1)+'年逐年流年（点开逐年看）</summary><div style="margin-top:6px;">'+_rows2+'</div><div style="font-size:10px;color:var(--text-hint);margin-top:5px;">十神年=那年的主旋律（偏财年机会多/七杀年压力实/正印年贵人近）；冲日支的年份根基易动，合日支的年份关系绑定。</div></details>';
+      }
+    }catch(_lyr){}
     /* 4.此刻:流年+流月 */
     var p4='';
     try{
@@ -6457,6 +6478,20 @@ function lyRender(r, question){
     html += '<div class="ly-row' + posCls + '"><span class="ly-shen">' + r.liuShen[i] + '</span><span class="ly-gan">' + r.benNaj[i] + '</span><span class="ly-lq">' + r.benLq[i] + '</span><span class="ly-fu">' + (r.yinyang[i] ? "⚊" : "⚋") + '</span><span class="ly-mark">' + mark.join("") + '</span></div>';
   }
   html += '</div>';
+  /* v2.234.0 动爻爻位义：事情卡在哪一层 */
+  try{
+    const _YAO_POS={'初爻':'事情萌芽期——动在初爻，事在起势阶段，此时介入成本最低','二爻':'内卦中坚——动在二爻，事在内部酝酿，家里/团队内先有变化','三爻':'半程关口——动在三爻，事情走到半山腰，凶多吉少之位要谨慎','四爻':'近君多惧——动在四爻，接近关键节点（领导/关口），小心应对','五爻':'尊位主事——动在五爻，事在最高决策层，主事之人定成败','上爻':'物极必反——动在上爻，事情到头了，收尾/转向是主题'};
+    const _posName=['初爻','二爻','三爻','四爻','五爻','上爻'];
+    const _dongPos=r.changePos.map(function(p){return _posName[p-1];});
+    if(_dongPos.length){
+      html += '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--pri-light,#f5efe4);color:#3b2f1e;">';
+      html += '<div style="font-size:12.5px;font-weight:800;">⚡ 动爻在哪一层（'+_dongPos.join('、')+'动）</div>';
+      _dongPos.forEach(function(pn){ html += '<div style="font-size:12px;line-height:1.8;margin-top:4px;"><b>'+pn+'</b>——'+_YAO_POS[pn]+'</div>'; });
+      if(_dongPos.length===1) html += '<div style="font-size:10px;opacity:.75;margin-top:4px;">独发之爻是事之枢机——重点看这一爻的六亲与吉凶方向。</div>';
+      else html += '<div style="font-size:10px;opacity:.75;margin-top:4px;">多爻齐动主事杂——取动爻中与用神相关者为主断。</div>';
+      html += '</div>';
+    }
+  }catch(_yp){}
   html += '<div class="hint" style="margin-top:6px;">爻值(初→上)：' + r.yaos.join(" ") + '　6=老阴(动) 7=少阳 8=少阴 9=老阳(动)</div></div>';
   /* 变卦区 */
   if (r.bian){
