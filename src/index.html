@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.239.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.240.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.239.0-20261220'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.240.0-20261220'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -6611,6 +6611,19 @@ function lyCalc(){
   _lyLast = { question: q, result: r };
   const box = document.getElementById("ly-result");
   if (box) box.innerHTML = lyRender(r, q);
+  /* v2.240.0 mod-zh 到货自动补渲：首次摇卦爻辞不缺席 */
+  try{
+    if(window.__ensureMod && typeof window.LY_YAO_TXT==='undefined'){
+      window.__ensureMod('zh').then(function(){
+        try{
+          if(_lyLast && typeof window.LY_YAO_TXT!=='undefined'){
+            const b2=document.getElementById("ly-result");
+            if(b2 && b2.innerHTML.indexOf('动爻爻辞')<0) b2.innerHTML = lyRender(_lyLast.result, _lyLast.question);
+          }
+        }catch(_re){}
+      });
+    }
+  }catch(_hc){}
   document.getElementById("ly-result").scrollIntoView({behavior:"smooth", block:"start"});
   try{ showToast("🔮 六爻装卦完成", "info", 900); }catch(_){}
 }
