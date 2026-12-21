@@ -153,6 +153,8 @@ body.theme-dark.theme-today{--pri:#7FA6B8;--pri-light:#263A44;--pri-dark:#B6D2DF
 .topbar .actions::-webkit-scrollbar{display:none;}
 .icon-btn{width:32px;height:32px;font-size:16px;line-height:1;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--text-sub);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s,transform .15s;flex-shrink:0;}
 .icon-btn .ib-lbl{display:none;font-style:normal;}
+.sys-warn-title{color:#8B0000;}
+body.theme-dark .sys-warn-title{color:#E8786A;}
 body.theme-dark .icon-btn, body.theme-wu .icon-btn, body.theme-cn .icon-btn{color:var(--text);}
 .icon-btn:hover{background:rgba(128,128,128,.12);}
 @media (max-width:400px){

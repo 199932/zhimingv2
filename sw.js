@@ -1,5 +1,5 @@
-const CACHE = 'zhiming_v2_b6345312ec99';
-const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './og-card.png', './assets/app.44ab080b.js', './assets/mod-health.fb9307db.js', './assets/mod-chart.d61f2260.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.a88a4080.js', './assets/mod-extra.389e13cc.js', './assets/style.35a6c7bd.css'];
+const CACHE = 'zhiming_v2_12fe6fbe8cc0';
+const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './og-card.png', './assets/app.4ef5f0c9.js', './assets/mod-health.fb9307db.js', './assets/mod-chart.d61f2260.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.1a1a3492.js', './assets/mod-extra.389e13cc.js', './assets/style.2b03f1d7.css'];
 
 self.addEventListener('install', e => {
   e.waitUntil(
