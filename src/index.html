@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.241.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.242.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.241.0-20261221'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.242.0-20261221'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -32233,6 +32233,34 @@ function renderBody(){
         +'<div style="margin-top:10px;padding:11px 13px;border-radius:12px;background:rgba(200,169,106,.1);">'+zhongHTML+'</div>'
         +'<div style="margin-top:8px;padding:11px 13px;border-radius:12px;background:rgba(110,146,196,.1);">'+xiHTML+'</div>'
         +hecanHTML
+        +/* v2.242.0 十神年×行运星对读（合参第四段） */
+        (function(){
+          try{
+            var _ln=(r.liunian||[]).find(function(l){ return String(l.year)===String(new Date().getFullYear()); });
+            if(!_ln||!_ln.ganShi) return '';
+            var _T=window._chartTransit?window._chartTransit(ch):null;
+            if(!_T||!_T.todayHouses) return '';
+            var _jh=_T.todayHouses['木星'], _sh=_T.todayHouses['土星'];
+            if(!_jh||!_sh) return '';
+            var _ss=_ln.ganShi;
+            var _SSC={'正官':['规则年','规矩和责任变成主旋律，升职评级看得出——别乱来，走正门'],'七杀':['压力年','压力实打实地来，反而出成果——扛事别扛病，攻硬骨头'],'正财':['进账年','付出能换回回报，稳稳的现金流——踏实做事就有'],'偏财':['机会年','横财机会冒头，副业投资看得出——小赌怡情，见好就收'],'正印':['贵人年','长辈和上级罩着你，学东西也快——抱大腿别客气'],'偏印':['沉淀年','想得多做得少，适合进修琢磨——别让自己卡在纠结里'],'食神':['舒展年','心态松弛灵感多，吃好玩好产出也顺——顺着心气走'],'伤官':['表达年','锋芒外露才华炸裂，但也易得罪人——发挥别越线'],'比肩':['同侪年','朋友同事合伙缘分深——并肩做事，别单打独斗'],'劫财':['流动年','钱和人情进出频繁——守财别借大钱']};
+            var _JU={1:'做自己就是运气',2:'钱袋子和安全感',3:'学习沟通和走动',4:'安家与内在',5:'恋爱创作和玩',6:'日常健康和工作流程',7:'合作与一对一关系',8:'深度资源和转化',9:'远行进修和视野',10:'事业舞台和声望',11:'圈子朋友和未来',12:'休息灵性和收尾'};
+            var _SA={1:'重塑自己',2:'把钱和安全感补牢',3:'把话说清把学补上',4:'处理家和心结',5:'把爱好变成正经事',6:'把健康和工作流程理顺',7:'把关系变成承诺',8:'把共享资源算清',9:'把视野拉远再出发',10:'扛起事业责任',11:'把圈子筛一筛',12:'跟自己和解收尾'};
+            var _pos=_SSC[_ss]?_SSC[_ss][0]:'';
+            var _ju=_JU[_jh]||'', _sa=_SA[_sh]||'';
+            var _mix='';
+            var _good=(_pos==='机会年'||_pos==='进账年'||_pos==='贵人年'||_pos==='舒展年'||_pos==='表达年');
+            if(_good&&_ju) _mix='<b style="color:#E0C98C;">双引擎共振</b>：中式说今年是「'+_pos+'」，西式的木星也在'+_jh+'宫（'+_ju+'）——两套语言都指向顺风，该出手时别犹豫。';
+            else if(!_good&&_sh) _mix='<b style="color:#9FC3E8;">共同指向扎根</b>：中式说今年是「'+_pos+'」，西式的土星压在'+_sh+'宫（'+_sa+'）——压力和功课说的是同一件事：厚积。慢就是快。';
+            else _mix='<b>参照着走</b>：中式的「'+_pos+'」管心态，木星在'+_jh+'宫（'+_ju+'）管方向，土星在'+_sh+'宫（'+_sa+'）管功课——三条线都对齐再动。';
+            return '<div style="margin-top:10px;padding:11px 13px;border-radius:12px;background:rgba(217,162,28,0.10);border:1px solid rgba(217,162,28,0.30);">'
+              +'<div style="font-size:13px;font-weight:800;color:#EAD9A8;">📅 今年对读：'+_ss+'年 × 木土行运</div>'
+              +'<div style="font-size:12.5px;color:#D8D2C0;margin-top:5px;line-height:1.8;">中式：'+_ss+'是'+(_SSC[_ss]?_SSC[_ss][1]:'')+'</div>'
+              +'<div style="font-size:12.5px;color:#D8D2C0;margin-top:4px;line-height:1.8;">西式：木星落'+_jh+'宫（'+_ju+'），土星落'+_sh+'宫（'+_sa+'）</div>'
+              +'<div style="font-size:12.5px;color:#E8E2D2;margin-top:6px;line-height:1.8;">'+_mix+'</div>'
+              +'</div>';
+          }catch(_ys){ return ''; }
+        })()
         +(function(){
           try{
             if(!zhongData) return '';
