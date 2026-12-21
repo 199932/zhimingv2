@@ -1805,7 +1805,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.242.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.243.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2897,7 +2897,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.242.0-20261221'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.243.0-20261221'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -4990,6 +4990,23 @@ window._byStoryHTML=function(r){
         +(next?('<br><span style="color:var(--text-hint);">'+(cur.endYear-nowY+1)+' 年后换入 '+next.gz+'（'+(window._DY_CAT[next.ganShi]||next.ganShi)+'运）——'+((window._DY_THEME[window._DY_CAT[next.ganShi]||next.ganShi]||'').split('——')[1]||'把握新主题')+'，可以提前铺路。</span>'):'')
         +'</div>';
     }
+    /* v2.243.0 岁运并临横幅：未来十年内流年干支与大运（任意步）完全相同 */
+    try{
+      var _nowY0=new Date().getFullYear();
+      var _sl=null,_slD=null;
+      (r.liunian||[]).forEach(function(l){
+        if(_sl) return;
+        if(l.year<_nowY0||l.year>_nowY0+10) return;
+        r.dayun.list.forEach(function(d){ if(!d||!d.gz) return; if(d.gz===l.gz&&l.year>=d.startYear&&l.year<=d.endYear&&!_sl){ _sl=l; _slD=d; } });
+      });
+      if(_sl&&_slD){
+        var _same0=(_slD===cur);
+        p3+='<div style="margin-top:9px;padding:9px 11px;border-radius:10px;background:rgba(139,0,0,0.10);border:1px solid rgba(139,0,0,0.35);">';
+        p3+='<div style="font-size:12px;font-weight:800;color:#8B0000;">⚠️ 岁运并临预警：'+_sl.year+' 年（'+_sl.gz+'）</div>';
+        p3+='<div style="font-size:11.5px;line-height:1.75;color:var(--text);margin-top:4px;">'+(_same0?'那年的流年干支和你正在走的大运一字不差':'那年你将进入「'+_slD.gz+'」大运，恰逢'+_sl.gz+'流年——大运流年同干支')+'，传统叫「岁运并临」，十年课题被加倍点名。解读上不必恐慌：遇重叠年，顺势把这一运的主题做深做透，别逆着劲硬来。</div>';
+        p3+='</div>';
+      }
+    }catch(_slw2){}
     /* v2.234.0 大运逐年流年表：这十年一年一格 */
     try{
       var _now=new Date().getFullYear();
@@ -5003,7 +5020,8 @@ window._byStoryHTML=function(r){
         var _CH={'子':'午','午':'子','丑':'未','未':'丑','寅':'申','申':'寅','卯':'酉','酉':'卯','辰':'戌','戌':'辰','巳':'亥','亥':'巳'};
         var _H6={'子':'丑','丑':'子','寅':'亥','亥':'寅','卯':'戌','戌':'卯','辰':'酉','酉':'辰','巳':'申','申':'巳','午':'未','未':'午'};
         var _tag='';
-        if(_CH[_yZ2]===_dZ2) _tag='<span style="color:#C0392B;">冲日支</span>';
+        if(_li.gz===cur.gz) _tag='<span style="color:#8B0000;font-weight:800;">岁运并临</span>';
+        else if(_CH[_yZ2]===_dZ2) _tag='<span style="color:#C0392B;">冲日支</span>';
         else if(_H6[_yZ2]===_dZ2) _tag='<span style="color:#5B8C3E;">合日支</span>';
         /* v2.241.0 流年×大运互动：天克地冲/天合地合 */
         var _uGan=cur.gz.charAt(0), _uZhi=cur.gz.charAt(1), _yGan=_li.gz.charAt(0);
@@ -5270,6 +5288,22 @@ window._dyStoryHTML=function(r){
       var _dyTh=(function(){ var _m2={"正官":["把事情做正","靠规则与信誉上位"],"七杀":["扛硬仗","在压力里立住自己"],"正财":["稳步求财","把收入结构做扎实"],"偏财":["抓机会","灵活变现但别赌"],"正印":["深耕与背书","考证学习攒专业"],"偏印":["偏门深耕","走专业冷门路线"],"食神":["输出与享受","把手艺做成产品"],"伤官":["表达与突破","用作品说话"],"比肩":["并肩作战","找对人一起干"],"劫财":["守财防分利","合作先谈清楚"]}; return _m2[next.ganShi]||[next.ganShi,"顺势而为"]; })();
       h+='<br><span style="color:var(--text-hint);">⏳ 换运倒数：还有 <b style="color:var(--pri);">'+_dTxt+'</b>进入 '+next.gz+'运（'+_dyCat+'——主题是'+_dyTh[0]+'，'+_dyTh[1]+'）。换挡前 6 个月把该收的尾收掉、别开新的大摊子，新运开局轻装上阵。</span>';
     }
+    /* v2.243.0 岁运并临横幅：未来十年内流年干支与大运（任意步）完全相同 */
+    try{
+      var _sl=null,_slD=null;
+      (r.liunian||[]).forEach(function(l){
+        if(_sl) return;
+        if(l.year<nowY||l.year>nowY+10) return;
+        r.dayun.list.forEach(function(d){ if(!d||!d.gz) return; if(d.gz===l.gz&&l.year>=d.startYear&&l.year<=d.endYear&&!_sl){ _sl=l; _slD=d; } });
+      });
+      if(_sl&&_slD){
+        var _same=(_slD===cur);
+        h+='<div style="margin-top:9px;padding:9px 11px;border-radius:10px;background:rgba(139,0,0,0.10);border:1px solid rgba(139,0,0,0.35);">';
+        h+='<div style="font-size:12px;font-weight:800;color:#8B0000;">⚠️ 岁运并临预警：'+_sl.year+' 年（'+_sl.gz+'）</div>';
+        h+='<div style="font-size:11.5px;line-height:1.75;color:#5F4B33;margin-top:4px;">'+(_same?'那年的流年干支和你正在走的大运一字不差':'那年你将进入「'+_slD.gz+'」大运，恰逢'+_sl.gz+'流年——大运流年同干支')+'，传统叫「岁运并临」，十年课题被加倍点名。解读上不必恐慌：遇重叠年，顺势把这一运的主题做深做透，别逆着劲硬来。</div>';
+        h+='</div>';
+      }
+    }catch(_slw){}
     h+='</div></div>';
     return h;
   }catch(_e){ return ''; }
