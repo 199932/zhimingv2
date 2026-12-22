@@ -1807,7 +1807,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.244.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.245.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2899,7 +2899,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.244.0-20261221'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.245.0-20261222'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -5036,10 +5036,32 @@ window._byStoryHTML=function(r){
           if(_CH[_yZ2]===_uZhi) _tagU='<span style="color:#C0392B;font-weight:800;">天克地冲</span>';
         }
         if(_tagU) _tag=(_tag?_tag+' ':'')+_tagU;
+        /* v2.245.0 流年×大运十神化学反应（8 条经典组合落到逐年） */
+        try{
+          var _cat=window._DY_CAT||{};
+          var _ySS=_li.ganShi||'', _uSS=cur.ganShi||'';
+          if(_ySS&&_uSS){
+            var _yC=_cat[_ySS], _uC=_cat[_uSS];
+            var _combo='';
+            if(_yC!==_uC||_ySS!==_uSS){
+              var _has=function(a,b){ return (_ySS===a&&_uSS===b)||(_ySS===b&&_uSS===a); };
+              var _catHas=function(ca,cb){ return (_yC===ca&&_uC===cb)||(_yC===cb&&_uC===ca); };
+              if(_has('伤官','正官')||_has('伤官','七杀')) _combo=['伤官见官','口舌是非年——合同官司签字别急，说话留三分'];
+              else if(_has('食神','七杀')) _combo=['食神制杀','压力能扛住——硬骨头年，扛过去就是成果'];
+              else if(_has('偏印','食神')) _combo=['枭印夺食','灵感被卡——想得多做得少，换条路子别硬憋'];
+              else if(_catHas('比劫','财')) _combo=['比劫夺财','财被分走——守钱为主，合伙借贷都缓一缓'];
+              else if(_has('正官','正印')||_has('正官','偏印')) _combo=['官印相生','名分靠山双至——升迁评级窗口年'];
+              else if(_catHas('财','官杀')) _combo=['财滋杀','钱能摆平事——但花钱消灾也招压力，量入为出'];
+              else if(_has('伤官','正印')||_has('伤官','偏印')) _combo=['伤官配印','锋芒有度——创作进修两开花'];
+              else if((_ySS==='正官'&&_uSS==='七杀')||(_ySS==='七杀'&&_uSS==='正官')) _combo=['官杀混杂','多头管理——站队别骑墙，认准一头'];
+            }
+            if(_combo) _tag=(_tag?_tag+' ':'')+'<span style="color:#6B4E9B;font-weight:700;">'+_combo[0]+'</span>';
+          }
+        }catch(_sc){}
         _rows2+='<div style="display:flex;gap:6px;align-items:baseline;font-size:11.5px;line-height:1.9;'+(_y===_now?'background:rgba(217,162,28,0.08);border-radius:8px;padding:2px 6px;':'')+'"><b style="min-width:44px;">'+_y+'</b><b style="min-width:42px;">'+_li.gz+'</b><span style="min-width:44px;color:var(--pri-cn);">'+(_li.ganShi||'')+'年</span>'+(_y===_now?'<span style="color:#d9a21c;font-weight:800;">今</span>':'')+(_tag?'<span>'+_tag+'</span>':'')+'</div>';
       }
       if(_rows2){
-        p3+='<details style="margin-top:7px;"><summary style="font-size:11.5px;cursor:pointer;color:var(--text-hint);">📅 这'+(cur.endYear-Math.max(_now,cur.startYear)+1)+'年逐年流年（点开逐年看）</summary><div style="margin-top:6px;">'+_rows2+'</div><div style="font-size:10px;color:var(--text-hint);margin-top:5px;">十神年=那年的主旋律（偏财年机会多/七杀年压力实/正印年贵人近）；冲日支的年份根基易动，合日支的年份关系绑定；<b style="color:#C0392B;">天克地冲</b>=那年与大运正面对撞（动荡变革年，大事别硬来），<b style="color:#B8860B;">天合地合</b>=那年与大运绑在一起（旧局松动重组，宜主动谋变）。</div></details>';
+        p3+='<details style="margin-top:7px;"><summary style="font-size:11.5px;cursor:pointer;color:var(--text-hint);">📅 这'+(cur.endYear-Math.max(_now,cur.startYear)+1)+'年逐年流年（点开逐年看）</summary><div style="margin-top:6px;">'+_rows2+'</div><div style="font-size:10px;color:var(--text-hint);margin-top:5px;">十神年=那年的主旋律（偏财年机会多/七杀年压力实/正印年贵人近）；冲日支的年份根基易动，合日支的年份关系绑定；<b style="color:#C0392B;">天克地冲</b>=那年与大运正面对撞（动荡变革年，大事别硬来），<b style="color:#B8860B;">天合地合</b>=那年与大运绑在一起（旧局松动重组，宜主动谋变）；<b style="color:#6B4E9B;">紫色组合名</b>=那年与大运的十神化学反应（如比劫夺财=财被分走守钱为主），鼠标直觉读就行。</div></details>';
       }
     }catch(_lyr){}
     /* 4.此刻:流年+流月 */
