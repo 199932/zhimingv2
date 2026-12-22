@@ -1807,7 +1807,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.245.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.246.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2899,7 +2899,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.245.0-20261222'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.246.0-20261222'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -4829,6 +4829,50 @@ window._lyExplain=function(pt, r){
     h+='<div style="font-size:11px;color:var(--pri-dark);font-weight:700;margin-bottom:3px;">✅ 这个月怎么办</div>';
     h+='<div style="font-size:12.5px;line-height:1.7;">'+act+'</div></div>';
     h+='<div style="font-size:10.5px;color:var(--text-hint);text-align:center;line-height:1.6;">命理看的是能量倾向，不是判决。<br>阻月是提醒省着劲，不是让你躺平认命。</div>';
+    /* v2.246.0 B案：问命机会窗标到流月曲线 */
+    try{
+      var _wm=[]; try{ _wm=JSON.parse(localStorage.getItem('zhiming_wenming_v1')||'[]'); }catch(_w0){}
+      var _dayG=r.dayGan||r.dayG||'';
+      var _keys={}; _wm.forEach(function(x){ if(x.key) _keys[x.key]=true; });
+      var _kq=Object.keys(_keys);
+      var _ssOf=function(dayG,og){
+        try{
+          var WX={'甲':'木','乙':'木','丙':'火','丁':'火','戊':'土','己':'土','庚':'金','辛':'金','壬':'水','癸':'水'};
+          var YY={'甲':1,'乙':0,'丙':1,'丁':0,'戊':1,'己':0,'庚':1,'辛':0,'壬':1,'癸':0};
+          var SHENG={'木':'火','火':'土','土':'金','金':'水','水':'木'};
+          var KE={'木':'土','土':'水','水':'火','火':'金','金':'木'};
+          if(dayG===og) return '比肩';
+          var me=WX[dayG], ot=WX[og];
+          if(SHENG[me]===ot) return YY[dayG]===YY[og]?'食神':'伤官';
+          if(KE[me]===ot) return YY[dayG]===YY[og]?'偏财':'正财';
+          if(SHENG[ot]===me) return YY[dayG]===YY[og]?'偏印':'正印';
+          if(KE[ot]===me) return YY[dayG]===YY[og]?'七杀':'正官';
+          return '';
+        }catch(_es){ return ''; }
+      };
+      if(_kq.length&&_dayG){
+        var _USE={career:['官杀'],money:['财'],love:['财','官杀'],move:['印'],study:['印'],health:['比劫'],travel:['食伤']};
+        var _SS2CAT={'比肩':'比劫','劫财':'比劫','食神':'食伤','伤官':'食伤','偏财':'财','正财':'财','七杀':'官杀','正官':'官杀','偏印':'印','正印':'印'};
+        var _FOE={'官杀':'食伤','财':'比劫','印':'财','比劫':'官杀','食伤':'印'};
+        var _QNAME={career:'💼',money:'💰',love:'❤️',move:'🏠',study:'📚',health:'🩺',travel:'✈️'};
+        var _MN2=['','正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','冬月','腊月'];
+        var _goodM={},_riskM={};
+        (r.liuyue||[]).slice(0,12).forEach(function(m){
+          var mg=m.gz&&m.gz.charAt(0); if(!mg||!_dayG) return;
+          var _ss=_ssOf(_dayG,mg); if(!_ss) return;
+          var _cat=_SS2CAT[_ss];
+          _kq.forEach(function(k){
+            var _cats=_USE[k]; if(!_cats) return;
+            if(_cats.indexOf(_cat)>=0){ (_goodM[m.month]=_goodM[m.month]||[]).push(k); }
+            else if(_FOE[_cats[0]]===_cat&&m.score<62){ (_riskM[m.month]=_riskM[m.month]||[]).push(k); }
+          });
+        });
+        var _badge='';
+        Object.keys(_goodM).forEach(function(mm){ _badge+='<span style="display:inline-block;margin:3px 5px 3px 0;padding:3px 9px;border-radius:12px;background:rgba(91,140,62,0.15);color:#5B8C3E;font-size:11px;">'+(_QNAME[_goodM[mm][0]]||'')+' '+(_MN2[+mm]||mm)+' 机会窗</span>'; });
+        Object.keys(_riskM).forEach(function(mm){ _badge+='<span style="display:inline-block;margin:3px 5px 3px 0;padding:3px 9px;border-radius:12px;background:rgba(192,94,76,0.15);color:#C25E4C;font-size:11px;">'+(_QNAME[_riskM[mm][0]]||'')+' '+(_MN2[+mm]||mm)+' 缓行窗</span>'; });
+        if(_badge) h+='<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);"><div style="font-size:11px;color:var(--text-hint);margin-bottom:4px;">📌 你问过的事 × 这一年（按流月用神重算）</div>'+_badge+'</div>';
+      }
+    }catch(_wm2){}
     h+='</div>';
     return h;
   }catch(_e){ return '<div style="padding:20px;">解读生成失败，稍后再试。</div>'; }
@@ -4869,7 +4913,51 @@ window._liuyueWaveHTML=function(){
     var peakMN=monthNames[peak.m]||(peak.m+'月'), lowMN=monthNames[low.m]||(low.m+'月');
     h+='<div style="font-size:12px;line-height:1.8;margin-top:7px;">未来 12 个月，你的流月高峰在 <b>'+peakMN+'（'+peak.gz+'）</b>——要办的大事、开的口子，往那几个月里放；低谷在 <b>'+lowMN+'（'+low.gz+'）</b>——那阵子蓄力别硬冲，稳住基本盘。</div>';
     h+='<div style="font-size:10.5px;color:var(--text-hint);margin-top:4px;">柱色：暖红=旺 · 橄榄=顺 · 棕=滞（判定规则同流月表）。曲线是全年大势，具体某月点上面流月表看四段细账。</div>';
-    h+='</div>';
+        /* v2.246.0 B案：问命机会窗标到流月曲线 */
+    try{
+      var _wm=[]; try{ _wm=JSON.parse(localStorage.getItem('zhiming_wenming_v1')||'[]'); }catch(_w0){}
+      var _keys={}; _wm.forEach(function(x){ if(x.key) _keys[x.key]=true; });
+      var _kq=Object.keys(_keys);
+      var _dayG=r.dayGan||r.dayG||'';
+      if(_kq.length&&_dayG){
+        var _ssOf=function(dayG,og){
+          try{
+            var WX={'甲':'木','乙':'木','丙':'火','丁':'火','戊':'土','己':'土','庚':'金','辛':'金','壬':'水','癸':'水'};
+            var YY={'甲':1,'乙':0,'丙':1,'丁':0,'戊':1,'己':0,'庚':1,'辛':0,'壬':1,'癸':0};
+            var SHENG={'木':'火','火':'土','土':'金','金':'水','水':'木'};
+            var KE={'木':'土','土':'水','水':'火','火':'金','金':'木'};
+            if(dayG===og) return '比肩';
+            var me=WX[dayG], ot=WX[og];
+            if(SHENG[me]===ot) return YY[dayG]===YY[og]?'食神':'伤官';
+            if(KE[me]===ot) return YY[dayG]===YY[og]?'偏财':'正财';
+            if(SHENG[ot]===me) return YY[dayG]===YY[og]?'偏印':'正印';
+            if(KE[ot]===me) return YY[dayG]===YY[og]?'七杀':'正官';
+            return '';
+          }catch(_es){ return ''; }
+        };
+        var _USE={career:['官杀'],money:['财'],love:['财','官杀'],move:['印'],study:['印'],health:['比劫'],travel:['食伤']};
+        var _SS2CAT={'比肩':'比劫','劫财':'比劫','食神':'食伤','伤官':'食伤','偏财':'财','正财':'财','七杀':'官杀','正官':'官杀','偏印':'印','正印':'印'};
+        var _FOE={'官杀':'食伤','财':'比劫','印':'财','比劫':'官杀','食伤':'印'};
+        var _QNAME={career:'💼',money:'💰',love:'❤️',move:'🏠',study:'📚',health:'🩺',travel:'✈️'};
+        var _MN2=['','正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','冬月','腊月'];
+        var _goodM={},_riskM={};
+        (r.liuyue||[]).slice(0,12).forEach(function(m){
+          var mg=m.gz&&m.gz.charAt(0); if(!mg) return;
+          var _ss=_ssOf(_dayG,mg); if(!_ss) return;
+          var _cat=_SS2CAT[_ss];
+          _kq.forEach(function(k){
+            var _cats=_USE[k]; if(!_cats) return;
+            if(_cats.indexOf(_cat)>=0){ (_goodM[m.month]=_goodM[m.month]||[]).push(k); }
+            else if(_FOE[_cats[0]]===_cat&&m.score<62){ (_riskM[m.month]=_riskM[m.month]||[]).push(k); }
+          });
+        });
+        var _badge='';
+        Object.keys(_goodM).forEach(function(mm){ _badge+='<span style="display:inline-block;margin:3px 5px 3px 0;padding:3px 9px;border-radius:12px;background:rgba(91,140,62,0.15);color:#5B8C3E;font-size:11px;">'+(_QNAME[_goodM[mm][0]]||'')+' '+(_MN2[+mm]||mm)+' 机会窗</span>'; });
+        Object.keys(_riskM).forEach(function(mm){ _badge+='<span style="display:inline-block;margin:3px 5px 3px 0;padding:3px 9px;border-radius:12px;background:rgba(192,94,76,0.15);color:#C25E4C;font-size:11px;">'+(_QNAME[_riskM[mm][0]]||'')+' '+(_MN2[+mm]||mm)+' 缓行窗</span>'; });
+        if(_badge) h+='<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);"><div style="font-size:11px;color:var(--text-hint);margin-bottom:4px;">📌 你问过的事 × 这一年（按流月用神重算）</div>'+_badge+'</div>';
+      }
+    }catch(_wm2){}
+h+='</div>';
     return h;
   }catch(_e){ return ''; }
 };
