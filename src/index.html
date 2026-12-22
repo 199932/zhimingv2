@@ -1824,7 +1824,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.249.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.250.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -17803,210 +17803,44 @@ function renderTarotBackSVG(width, height){
 function _majorInnerSVG(num){
   const s = 96, h = 148;
   switch(num){
-    case 0: // 愚者：山岗+小人背影+小狗+彩色太阳
-      return `<g>
-        <polygon points="0,140 30,80 48,100 70,60 96,140" fill="#F5DEB3" stroke="#A0826D" stroke-width="0.5"/>
-        <polygon points="10,140 40,95 60,120 80,75 96,140" fill="#EEE0C8" opacity="0.7"/>
-        <!-- 8角太阳 -->
-        <g transform="translate(78,20)">
-          <polygon points="0,-12 3,-4 12,-3 5,2 7,11 0,6 -7,11 -5,2 -12,-3 -3,-4" fill="#FFD700"/>
-          <circle cx="0" cy="0" r="4" fill="#FF8C00"/>
-        </g>
-        <!-- 小人(背影) -->
-        <circle cx="34" cy="94" r="4" fill="#333"/>
-        <path d="M28,98 L40,98 L42,130 L26,130 Z" fill="#4682B4"/>
-        <rect x="40" y="102" width="8" height="10" fill="#A0522D"/> <!-- 包袱 -->
-        <line x1="42" y1="102" x2="38" y2="96" stroke="#000" stroke-width="0.8"/>
-        <line x1="30" y1="130" x2="28" y2="140" stroke="#000" stroke-width="1"/>
-        <line x1="38" y1="130" x2="40" y2="140" stroke="#000" stroke-width="1"/>
-        <!-- 小狗 -->
-        <g transform="translate(48,128)">
-          <ellipse cx="0" cy="0" rx="6" ry="4" fill="#D2B48C"/>
-          <circle cx="6" cy="-2" r="3" fill="#D2B48C"/>
-          <polygon points="4,-6 5,-3 7,-4" fill="#8B4513"/>
-          <line x1="-6" y1="0" x2="-10" y2="-2" stroke="#8B4513" stroke-width="1"/>
-        </g>
-      </g>`;
-    case 1: // 魔术师：桌子+四元素+∞
-      return `<g>
-        <text x="48" y="18" font-size="16" fill="#B8860B" text-anchor="middle" font-weight="700">∞</text>
-        <!-- 桌子 -->
-        <rect x="14" y="80" width="68" height="50" fill="#A0522D" stroke="#5C3A1E" stroke-width="1"/>
-        <rect x="14" y="78" width="68" height="4" fill="#8B4513"/>
-        <line x1="18" y1="130" x2="16" y2="148" stroke="#5C3A1E" stroke-width="2"/>
-        <line x1="78" y1="130" x2="80" y2="148" stroke="#5C3A1E" stroke-width="2"/>
-        <!-- 权杖 -->
-        <g transform="translate(26,48)"><rect x="-1" y="0" width="3" height="30" fill="#DAA520"/><circle cx="0" cy="-2" r="4" fill="#FFD700"/></g>
-        <!-- 圣杯 -->
-        <g transform="translate(48,48)">
-          <path d="M-8,0 Q0,-14 8,0 Q6,10 0,14 Q-6,10 -8,0 Z" fill="#4A90E2"/>
-          <rect x="-1" y="14" width="2" height="6" fill="#4A90E2"/>
-          <rect x="-6" y="20" width="12" height="2" fill="#4A90E2"/>
-        </g>
-        <!-- 宝剑 -->
-        <g transform="translate(70,50)">
-          <polygon points="-2,-20 0,-24 2,-20 2,4 -2,4" fill="#C0C0C0" stroke="#808080" stroke-width="0.5"/>
-          <rect x="-6" y="4" width="12" height="2" fill="#A0522D"/>
-          <rect x="-1" y="6" width="2" height="8" fill="#A0522D"/>
-        </g>
-        <!-- 星币 -->
-        <g transform="translate(48,108)">
-          <polygon points="0,-10 3,-3 10,-3 4.5,2 6.5,9 0,5 -6.5,9 -4.5,2 -10,-3 -3,-3" fill="#FFD700" stroke="#B8860B" stroke-width="0.8"/>
-        </g>
-      </g>`;
-    case 2: // 女祭司：端坐+双柱+月+TORA卷轴
-      return `<g>
-        <!-- 双柱 -->
-        <rect x="8" y="30" width="12" height="110" fill="#1C1C1C"/>
-        <rect x="76" y="30" width="12" height="110" fill="#F5F5F5" stroke="#333" stroke-width="0.5"/>
-        <text x="14" y="90" font-size="14" fill="#FFD700" text-anchor="middle" font-weight="700">B</text>
-        <text x="82" y="90" font-size="14" fill="#1C1C1C" text-anchor="middle" font-weight="700">J</text>
-        <!-- 人物 -->
-        <g transform="translate(48,50)">
-          <polygon points="-20,0 20,0 26,90 -26,90" fill="#4B0082"/>
-          <circle cx="0" cy="-4" r="10" fill="#FFE4B5"/>
-          <path d="M-10,-8 L10,-8 L12,-16 L-12,-16 Z" fill="#4B0082"/> <!-- 头巾 -->
-          <rect x="-22" y="20" width="44" height="40" fill="#8A2BE2"/> <!-- 斗篷 -->
-          <!-- TORA卷轴 -->
-          <g transform="translate(0,38)">
-            <rect x="-10" y="-4" width="20" height="12" fill="#F5DEB3" stroke="#8B4513" stroke-width="0.5"/>
-            <text x="0" y="5" font-size="7" fill="#8B4513" text-anchor="middle" font-weight="700">TORA</text>
-          </g>
-        </g>
-        <!-- 月亮 -->
-        <g transform="translate(48,138)">
-          <circle cx="0" cy="0" r="7" fill="#F5F5F5" stroke="#C0C0C0" stroke-width="0.5"/>
-          <circle cx="2.5" cy="0" r="5.5" fill="#4B0082"/>
-        </g>
-      </g>`;
-    case 3: // 皇后：坐椅+金星符号+花园麦穗
-      return `<g>
-        <rect x="8" y="60" width="80" height="88" fill="#FFE4E1" stroke="#DB7093" stroke-width="1"/>
-        <!-- 人物 -->
-        <g transform="translate(48,46)">
-          <circle cx="0" cy="0" r="10" fill="#FFE4B5"/>
-          <circle cx="0" cy="-6" r="9" fill="#DAA520"/> <!-- 皇冠 -->
-          <circle cx="-5" cy="-4" r="1.5" fill="#FF4500"/>
-          <circle cx="0" cy="-8" r="1.5" fill="#FF4500"/>
-          <circle cx="5" cy="-4" r="1.5" fill="#FF4500"/>
-          <path d="M-20,14 L20,14 28,80 -28,80 Z" fill="#FF69B4"/>
-          <polygon points="0,34 -4,46 4,46" fill="#FFD700"/>
-        </g>
-        <!-- 金星♀ -->
-        <g transform="translate(18,130)"><circle cx="0" cy="0" r="5" fill="none" stroke="#FF1493" stroke-width="1.5"/>
-          <line x1="0" y1="5" x2="0" y2="15" stroke="#FF1493" stroke-width="1.5"/>
-          <line x1="-5" y1="10" x2="5" y2="10" stroke="#FF1493" stroke-width="1.5"/></g>
-        <!-- 麦穗 -->
-        <g transform="translate(78,120)" stroke="#DAA520" stroke-width="1.5" fill="#FFD700">
-          <line x1="0" y1="0" x2="0" y2="25"/>
-          <ellipse cx="-4" cy="-5" rx="3" ry="2"/>
-          <ellipse cx="4" cy="0" rx="3" ry="2"/>
-          <ellipse cx="-4" cy="6" rx="3" ry="2"/>
-          <ellipse cx="4" cy="12" rx="3" ry="2"/>
-        </g>
-      </g>`;
-    case 4: // 皇帝：王座+白羊头+权杖+♂
-      return `<g>
-        <rect x="8" y="50" width="80" height="98" fill="#FF8C00" stroke="#8B0000" stroke-width="1"/>
-        <!-- 王座靠背 -->
-        <rect x="18" y="20" width="60" height="10" fill="#8B4513"/>
-        <g transform="translate(28,20)"><circle cx="0" cy="0" r="5" fill="#C0C0C0"/>
-          <path d="M-3,-5 Q0,-11 3,-5 L3,0 L-3,0 Z" fill="#C0C0C0"/> <!-- 羊角 -->
-          <circle cx="-1.5" cy="-1" r="0.8" fill="#000"/>
-          <circle cx="1.5" cy="-1" r="0.8" fill="#000"/></g>
-        <g transform="translate(68,20)"><circle cx="0" cy="0" r="5" fill="#C0C0C0"/>
-          <path d="M-3,-5 Q0,-11 3,-5 L3,0 L-3,0 Z" fill="#C0C0C0"/>
-          <circle cx="-1.5" cy="-1" r="0.8" fill="#000"/>
-          <circle cx="1.5" cy="-1" r="0.8" fill="#000"/></g>
-        <!-- 人物 -->
-        <g transform="translate(48,54)">
-          <circle cx="0" cy="0" r="9" fill="#FFE4B5"/>
-          <polygon points="-7,-9 7,-9 5,-16 0,-20 -5,-16" fill="#FFD700"/> <!-- 皇冠 -->
-          <rect x="-20" y="10" width="40" height="70" fill="#8B0000"/>
-          <polygon points="-8,18 0,22 8,18 4,44 -4,44" fill="#FFD700"/>
-        </g>
-        <!-- 权杖(右手) -->
-        <g transform="translate(20,80)"><rect x="0" y="0" width="3" height="30" fill="#FFD700"/>
-          <circle cx="1.5" cy="-4" r="5" fill="#FF0000"/></g>
-        <!-- ♂ -->
-        <g transform="translate(78,130)"><circle cx="0" cy="0" r="5" fill="none" stroke="#8B0000" stroke-width="1.5"/>
-          <line x1="3" y1="-3" x2="10" y2="-10" stroke="#8B0000" stroke-width="1.5"/>
-          <line x1="6" y1="-10" x2="12" y2="-10" stroke="#8B0000" stroke-width="1.5"/>
-          <line x1="12" y1="-10" x2="12" y2="-4" stroke="#8B0000" stroke-width="1.5"/></g>
-      </g>`;
-    case 5: // 教皇：双交叉钥匙+信徒+三重冠
-      return `<g>
-        <polygon points="48,14 16,140 80,140" fill="#800080" opacity="0.5"/>
-        <!-- 人物 -->
-        <g transform="translate(48,38)">
-          <circle cx="0" cy="0" r="9" fill="#FFE4B5"/>
-          <polygon points="-8,-10 -4,-18 0,-14 4,-18 8,-10 6,-6 -6,-6" fill="#FFD700"/> <!-- 三重冠 -->
-          <polygon points="-16,10 16,10 24,80 -24,80 Z" fill="#4B0082"/>
-          <rect x="-12" y="18" width="24" height="6" fill="#FFD700"/>
-          <rect x="-12" y="30" width="24" height="6" fill="#FFD700"/>
-          <rect x="-12" y="42" width="24" height="6" fill="#FFD700"/>
-        </g>
-        <!-- 信徒 -->
-        <g transform="translate(22,110)"><circle cx="0" cy="0" r="4" fill="#FFE4B5"/>
-          <rect x="-6" y="4" width="12" height="20" fill="#2F4F4F"/></g>
-        <g transform="translate(74,110)"><circle cx="0" cy="0" r="4" fill="#FFE4B5"/>
-          <rect x="-6" y="4" width="12" height="20" fill="#2F4F4F"/></g>
-        <!-- 交叉钥匙 -->
-        <g transform="translate(48,130)" stroke="#B8860B" stroke-width="1.2" fill="none">
-          <circle cx="-10" cy="0" r="5"/><line x1="-6" y1="3" x2="10" y2="14"/>
-          <line x1="4" y1="10" x2="8" y2="12" stroke-width="1.5"/>
-          <circle cx="10" cy="0" r="5"/><line x1="6" y1="3" x2="-10" y2="14"/>
-          <line x1="-4" y1="10" x2="-8" y2="12" stroke-width="1.5"/>
-        </g>
-      </g>`;
-    case 6: // 恋人：一对男女+天使+苹果/树
-      return `<g>
-        <g transform="translate(48,20)"><polygon points="0,-14 12,0 6,0 8,14 -8,14 -6,0 -12,0" fill="#FFF8DC" stroke="#87CEEB" stroke-width="0.5"/>
-          <circle cx="-6" cy="-18" r="3" fill="#FFF8DC"/><circle cx="6" cy="-18" r="3" fill="#FFF8DC"/></g>
-        <!-- 树+苹果 -->
-        <g transform="translate(12,120)">
-          <rect x="-2" y="0" width="4" height="20" fill="#8B4513"/>
-          <circle cx="0" cy="-8" r="14" fill="#228B22"/>
-          <circle cx="-4" cy="-10" r="2" fill="#FF0000"/>
-          <circle cx="5" cy="-4" r="2" fill="#FF0000"/>
-          <circle cx="0" cy="-2" r="2" fill="#FF0000"/>
-        </g>
-        <!-- 女 -->
-        <g transform="translate(30,108)"><circle cx="0" cy="0" r="5" fill="#FFE4B5"/>
-          <path d="M-7,8 L7,8 10,38 -10,38 Z" fill="#FFC0CB"/><circle cx="6" cy="12" r="1.5" fill="#FF0000"/></g>
-        <!-- 男 -->
-        <g transform="translate(66,108)"><circle cx="0" cy="0" r="5" fill="#FFE4B5"/>
-          <path d="M-7,8 L7,8 10,38 -10,38 Z" fill="#87CEEB"/><circle cx="-6" cy="12" r="1.5" fill="#FF0000"/></g>
-      </g>`;
-    case 7: // 战车：狮身人面拉车+战士
-      return `<g>
-        <!-- 战车 -->
-        <rect x="14" y="88" width="68" height="44" fill="#4682B4" stroke="#000080" stroke-width="1"/>
-        <rect x="10" y="76" width="76" height="14" fill="#FFD700"/>
-        <polygon points="14,76 82,76 78,68 18,68" fill="#8B4513"/>
-        <circle cx="24" cy="140" r="8" fill="#333" stroke="#000" stroke-width="1"/>
-        <circle cx="72" cy="140" r="8" fill="#333" stroke="#000" stroke-width="1"/>
-        <line x1="24" y1="140" x2="24" y2="134" stroke="#808080" stroke-width="1"/>
-        <line x1="24" y1="140" x2="30" y2="140" stroke="#808080" stroke-width="1"/>
-        <line x1="72" y1="140" x2="72" y2="134" stroke="#808080" stroke-width="1"/>
-        <line x1="72" y1="140" x2="78" y2="140" stroke="#808080" stroke-width="1"/>
-        <!-- 战士 -->
-        <g transform="translate(48,50)">
-          <circle cx="0" cy="0" r="7" fill="#FFE4B5"/>
-          <polygon points="-6,-8 6,-8 0,-16" fill="#4682B4"/>
-          <rect x="-10" y="8" width="20" height="38" fill="#4682B4"/>
-          <polygon points="0,14 -3,30 3,30" fill="#FFD700"/>
-        </g>
-        <!-- 狮身人面 -->
-        <g transform="translate(10,132)"><circle cx="0" cy="-10" r="6" fill="#C2B280"/>
-          <path d="M-8,-4 L8,-4 14,4 -14,4 Z" fill="#C2B280"/>
-          <circle cx="-2" cy="-11" r="0.7" fill="#000"/>
-          <circle cx="2" cy="-11" r="0.7" fill="#000"/></g>
-        <g transform="translate(86,132)"><circle cx="0" cy="-10" r="6" fill="#2C2C2C"/>
-          <path d="M-8,-4 L8,-4 14,4 -14,4 Z" fill="#2C2C2C"/>
-          <circle cx="-2" cy="-11" r="0.7" fill="#FFF"/>
-          <circle cx="2" cy="-11" r="0.7" fill="#FFF"/></g>
-      </g>`;
+    case 0: { // 愚者：悬崖边的启程（精细版）
+return `<g><defs><linearGradient id="m0sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9C4"/><stop offset="0.45" stop-color="#FFD79A"/><stop offset="1" stop-color="#F2C179"/></linearGradient><linearGradient id="m0m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9A2D8"/><stop offset="1" stop-color="#8E77B8"/></linearGradient><linearGradient id="m0m2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9C86C4"/><stop offset="1" stop-color="#6F5A9E"/></linearGradient><radialGradient id="m0sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFF6D8"/><stop offset="0.6" stop-color="#FFD452"/><stop offset="1" stop-color="#FFD452" stop-opacity="0"/></radialGradient></defs><rect x="0" y="0" width="96" height="148" fill="url(#m0sky)"/><circle cx="66" cy="30" r="17" fill="url(#m0sun)"/><circle cx="66" cy="30" r="9" fill="#FFE55C"/><g stroke="#F5B93C" stroke-width="1.6" stroke-linecap="round" opacity="0.85"><path d="M66 8 L66 3"/><path d="M66 52 L66 47"/><path d="M44 30 L39 30"/><path d="M93 30 L88 30"/><path d="M50 14 L47 11"/><path d="M82 14 L85 11"/><path d="M50 46 L47 49"/><path d="M82 46 L85 49"/></g><path d="M0 118 Q14 88 26 96 Q40 76 52 92 Q66 70 82 88 Q92 82 96 90 L96 148 L0 148 Z" fill="url(#m0m1)"/><path d="M0 132 Q20 112 38 122 Q56 104 74 118 Q88 110 96 118 L96 148 L0 148 Z" fill="url(#m0m2)"/><path d="M26 96 L26 102" stroke="#E8DCf5" stroke-width="1.2" opacity=".7"/><path d="M52 92 L52 98" stroke="#E8DCf5" stroke-width="1.2" opacity=".7"/><path d="M0 136 Q26 124 48 132 Q72 122 96 132 L96 148 L0 148 Z" fill="#7BBE6B"/><path d="M0 141 Q30 133 56 140 Q80 133 96 139 L96 148 L0 148 Z" fill="#5EA34F"/><path d="M58 136 Q66 122 76 128 Q86 116 96 124 L96 148 L58 148 Z" fill="#8B7355"/><path d="M62 137 Q68 128 75 132 Q82 124 90 128 L90 148 L62 148 Z" fill="#6F5B45"/><ellipse cx="40" cy="122" rx="10" ry="7" fill="#FFF6E8"/><circle cx="40" cy="112" r="7.5" fill="#F7CFA0"/><path d="M33 110 Q36 104 40 105 Q45 103 47 109 L46 112 Q43 108 37 109 Q34 108 33 112 Z" fill="#E2A24B"/><path d="M36 106 L35 103 L37 104 Z" fill="#E2A24B"/><path d="M33 118 Q40 124 47 118 L50 140 Q41 144 30 140 Z" fill="#4A86C8"/><path d="M40 122 L39 138" stroke="#3A6E9E" stroke-width="1"/><path d="M30 140 L27 146 L30 146 L33 141 Z" fill="#5C3A1E"/><path d="M50 140 L53 146 L50 146 L47 141 Z" fill="#5C3A1E"/><path d="M26 122 Q20 126 22 132 Q25 136 30 134 Q34 131 32 125 Q30 121 26 122 Z" fill="#FFF"/><circle cx="24.5" cy="126" r="1.4" fill="#333"/><path d="M23 130 Q21 132 22.5 133" stroke="#333" stroke-width="1" fill="none"/><path d="M22 124 Q26 118 30 121" stroke="#E2A24B" stroke-width="1.4" fill="none"/><circle cx="46" cy="116" r="1.8" fill="#E74C3C"/><circle cx="49" cy="112" r="1.5" fill="#F1C40F"/><circle cx="43" cy="110" r="1.5" fill="#5DADE2"/><path d="M46 117 L52 126 L54 122" stroke="#8B5A2B" stroke-width="1.4" fill="none"/><circle cx="54" cy="124" r="4" fill="#E8B04B"/><path d="M52 122 Q54 118 57 121 Q58 124 55 125 Q52 125 52 122 Z" fill="#F7DFA6"/><circle cx="20" cy="100" r="1.1" fill="#FFF" opacity=".8"/><circle cx="30" cy="86" r="0.9" fill="#FFF" opacity=".7"/><circle cx="58" cy="78" r="1" fill="#FFF" opacity=".8"/></g>`;
+}
+case 1: { // 魔术师：天地之间的执杖者（精细版）
+return `<g><defs><linearGradient id="m1sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5E6D0"/><stop offset="1" stop-color="#E8D3B0"/></linearGradient><radialGradient id="m1halo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFF9E8"/><stop offset="0.55" stop-color="#FFEFC2"/><stop offset="1" stop-color="#FFEFC2" stop-opacity="0"/></radialGradient><linearGradient id="m1robe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E84545"/><stop offset="1" stop-color="#B83232"/></linearGradient></defs><rect x="0" y="0" width="96" height="148" fill="url(#m1sky)"/><circle cx="48" cy="24" r="14" fill="url(#m1halo)"/><text x="48" y="30" font-size="14" fill="#B8860B" text-anchor="middle" font-weight="700">∞</text><path d="M0 100 Q24 92 48 98 Q72 92 96 100 L96 148 L0 148 Z" fill="#D9C79E"/><rect x="12" y="84" width="72" height="42" rx="2" fill="#A0683C"/><rect x="12" y="84" width="72" height="5" fill="#C4885A"/><rect x="15" y="126" width="5" height="20" fill="#7A4A28"/><rect x="76" y="126" width="5" height="20" fill="#7A4A28"/><circle cx="24" cy="94" r="7" fill="#E8B04B"/><path d="M20 92 Q24 87 28 92 Q29 95 26 96 Q22 96 20 92 Z" fill="#F7DFA6"/><path d="M21 94 L27 94 M24 91 L24 97" stroke="#8B5A2B" stroke-width="0.8"/><path d="M62 87 L62 96 M59 90 L65 90" stroke="#C4885A" stroke-width="2.4"/><circle cx="62" cy="100" r="6.5" fill="#4A86C8"/><ellipse cx="62" cy="100" rx="5" ry="6" fill="#6FA8DC"/><path d="M59 97 Q62 94 65 97" stroke="#2E6B8A" stroke-width="0.8" fill="none"/><rect x="56" y="112" width="13" height="4" rx="1" fill="#DAA520"/><path d="M56 116 L60 125 M69 116 L65 125" stroke="#DAA520" stroke-width="1.6"/><circle cx="24" cy="72" r="2.5" fill="#E74C3C"/><circle cx="72" cy="72" r="2.5" fill="#5DADE2"/><circle cx="16" cy="78" r="2" fill="#5EA34F"/><circle cx="80" cy="78" r="2" fill="#F1C40F"/><path d="M48 42 L48 68" stroke="#8B5A2B" stroke-width="3" stroke-linecap="round"/><circle cx="48" cy="40" r="3" fill="#F1C40F"/><circle cx="48" cy="60" r="11" fill="#F7CFA0"/><path d="M37 58 Q44 48 51 55 Q58 50 59 58 Q60 64 55 66 Q48 68 42 65 Q37 63 37 58 Z" fill="#3A2E24"/><path d="M42 66 Q48 70 54 66" stroke="#B8860B" stroke-width="1.2" fill="none"/><path d="M36 72 Q48 66 60 72 L66 108 Q48 114 30 108 Z" fill="url(#m1robe)"/><path d="M40 74 L44 106 M56 74 L52 106" stroke="#D88484" stroke-width="1"/><path d="M44 72 Q48 76 52 72" stroke="#F1C40F" stroke-width="1.4" fill="none"/><circle cx="48" cy="80" r="2" fill="#F1C40F"/><path d="M36 108 L34 126 L42 126 L42 108 Z" fill="#E8D3B0"/><path d="M60 108 L54 126 L62 126 L62 108 Z" fill="#E8D3B0"/><path d="M36 108 Q34 118 33 126 L42 126 Q42 116 40 108 Z" fill="#FFF" opacity=".25"/><path d="M30 108 Q26 116 27 124" stroke="#E2A24B" stroke-width="1.6" fill="none"/><circle cx="27" cy="126" r="2.2" fill="#F7CFA0"/><path d="M18 66 Q20 60 25 62 Q28 65 24 68 Q20 69 18 66 Z" fill="#FFF"/><path d="M21 68 L22 72" stroke="#5EA34F" stroke-width="1"/><path d="M70 64 Q74 58 78 63 Q80 67 75 69 Q71 69 70 64 Z" fill="#FFF"/><path d="M74 69 L74 74" stroke="#5EA34F" stroke-width="1"/></g>`;
+}
+case 1: // 魔术师：桌子+四元素+∞
+return `<g><text x="48" y="18" font-size="16" fill="#B8860B" text-anchor="middle" font-weight="700">∞</text><rect x="14" y="80" width="68" height="50" fill="#A0522D" stroke="#5C3A1E" stroke-width="1"/><rect x="14" y="78" width="68" height="4" fill="#8B4513"/><line x1="18" y1="130" x2="16" y2="148" stroke="#5C3A1E" stroke-width="2"/><line x1="78" y1="130" x2="80" y2="148" stroke="#5C3A1E" stroke-width="2"/><g transform="translate(26,48)"><rect x="-1" y="0" width="3" height="30" fill="#DAA520"/><circle cx="0" cy="-2" r="4" fill="#FFD700"/></g><g transform="translate(48,48)"><path d="M-8,0 Q0,-14 8,0 Q6,10 0,14 Q-6,10 -8,0 Z" fill="#4A90E2"/><rect x="-1" y="14" width="2" height="6" fill="#4A90E2"/><rect x="-6" y="20" width="12" height="2" fill="#4A90E2"/></g><g transform="translate(70,50)"><polygon points="-2,-20 0,-24 2,-20 2,4 -2,4" fill="#C0C0C0" stroke="#808080" stroke-width="0.5"/><rect x="-6" y="4" width="12" height="2" fill="#A0522D"/><rect x="-1" y="6" width="2" height="8" fill="#A0522D"/></g><g transform="translate(48,108)"><polygon points="0,-10 3,-3 10,-3 4.5,2 6.5,9 0,5 -6.5,9 -4.5,2 -10,-3 -3,-3" fill="#FFD700" stroke="#B8860B" stroke-width="0.8"/></g></g>`;
+case 2: { // 女祭司：双柱之间的静默智慧（精细版）
+return `<g><defs><linearGradient id="m2sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E2A4A"/><stop offset="1" stop-color="#4A4470"/></linearGradient><linearGradient id="m2veil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8E77B8" stop-opacity=".55"/><stop offset="1" stop-color="#6F5A9E" stop-opacity=".75"/></linearGradient></defs><rect x="0" y="0" width="96" height="148" fill="url(#m2sky)"/><circle cx="20" cy="14" r="1.3" fill="#FFF" opacity=".9"/><circle cx="30" cy="8" r="1" fill="#FFF" opacity=".7"/><circle cx="70" cy="10" r="1.2" fill="#FFF" opacity=".8"/><circle cx="82" cy="18" r="0.9" fill="#FFF" opacity=".6"/><circle cx="48" cy="16" r="9" fill="none" stroke="#D8D2E5" stroke-width="1.2"/><path d="M48 7 A9 9 0 0 0 48 25" fill="#D8D2E5"/><path d="M0 34 L0 148 M96 34 L96 148" stroke="none"/><rect x="4" y="34" width="14" height="112" fill="#3A3555"/><rect x="4" y="34" width="14" height="6" fill="#565075"/><rect x="78" y="34" width="14" height="112" fill="#E8E2F5"/><rect x="78" y="34" width="14" height="6" fill="#FFF"/><text x="11" y="80" font-size="9" fill="#B8A8D8" text-anchor="middle" font-weight="700">B</text><text x="85" y="80" font-size="9" fill="#565075" text-anchor="middle" font-weight="700">J</text><rect x="18" y="40" width="60" height="86" fill="url(#m2veil)"/><g fill="#B8A8D8" opacity=".5"><circle cx="30" cy="52" r="1.6"/><circle cx="42" cy="58" r="1.6"/><circle cx="54" cy="52" r="1.6"/><circle cx="36" cy="66" r="1.6"/><circle cx="48" cy="72" r="1.6"/><circle cx="60" cy="66" r="1.6"/><circle cx="30" cy="80" r="1.6"/><circle cx="42" cy="86" r="1.6"/><circle cx="54" cy="80" r="1.6"/></g><circle cx="48" cy="58" r="10" fill="#F7CFA0"/><path d="M38 56 Q42 46 48 48 Q54 46 58 56 Q58 60 54 62 Q48 64 42 62 Q38 60 38 56 Z" fill="#2E2A4A"/><path d="M44 54 L52 54 M48 50 L48 62" stroke="#E8D3B0" stroke-width="0.8" opacity=".8"/><path d="M34 70 Q48 64 62 70 L64 118 Q48 124 32 118 Z" fill="#2E3A6E"/><path d="M36 72 L36 116 M44 70 L44 118 M52 70 L52 118 M60 72 L60 116" stroke="#4A5490" stroke-width="1"/><path d="M40 70 L40 118 M56 70 L56 118" stroke="#8E77B8" stroke-width="1"/><path d="M38 72 Q48 76 58 72" stroke="#D8D2E5" stroke-width="1" fill="none" opacity=".7"/><path d="M48 62 L48 70" stroke="#D8D2E5" stroke-width="1.2"/><path d="M45 65 L51 65 M45 68 L51 68" stroke="#E8D3B0" stroke-width="0.9"/><path d="M32 88 L64 88 L62 96 L34 96 Z" fill="#E8D3B0"/><text x="48" y="94" font-size="6" fill="#565075" text-anchor="middle" font-weight="700">TORA</text><path d="M20 96 L20 104 M78 96 L78 104" stroke="#B8A8D8" stroke-width="2" opacity=".5"/><circle cx="20" cy="93" r="2.6" fill="none" stroke="#D8D2E5" stroke-width="1.2"/><circle cx="78" cy="93" r="2.6" fill="none" stroke="#B8A8D8" stroke-width="1.2"/><path d="M0 122 Q48 116 96 122 L96 148 L0 148 Z" fill="#1F1B38"/><path d="M0 128 Q48 122 96 128 L96 148 L0 148 Z" fill="#151230"/><path d="M14 132 Q20 128 26 132 Q22 136 14 132 Z" fill="#8E77B8" opacity=".4"/><path d="M70 134 Q76 130 82 134 Q78 138 70 134 Z" fill="#8E77B8" opacity=".4"/></g>`;
+}
+case 2: // 女祭司：端坐+双柱+月+TORA卷轴
+return `<g><rect x="8" y="30" width="12" height="110" fill="#1C1C1C"/><rect x="76" y="30" width="12" height="110" fill="#F5F5F5" stroke="#333" stroke-width="0.5"/><text x="14" y="90" font-size="14" fill="#FFD700" text-anchor="middle" font-weight="700">B</text><text x="82" y="90" font-size="14" fill="#1C1C1C" text-anchor="middle" font-weight="700">J</text><g transform="translate(48,50)"><polygon points="-20,0 20,0 26,90 -26,90" fill="#4B0082"/><circle cx="0" cy="-4" r="10" fill="#FFE4B5"/><path d="M-10,-8 L10,-8 L12,-16 L-12,-16 Z" fill="#4B0082"/> <!-- 头巾 --><rect x="-22" y="20" width="44" height="40" fill="#8A2BE2"/> <!-- 斗篷 --><g transform="translate(0,38)"><rect x="-10" y="-4" width="20" height="12" fill="#F5DEB3" stroke="#8B4513" stroke-width="0.5"/><text x="0" y="5" font-size="7" fill="#8B4513" text-anchor="middle" font-weight="700">TORA</text></g></g><g transform="translate(48,138)"><circle cx="0" cy="0" r="7" fill="#F5F5F5" stroke="#C0C0C0" stroke-width="0.5"/><circle cx="2.5" cy="0" r="5.5" fill="#4B0082"/></g></g>`;
+case 3: { // 皇后：丰饶花园的孕育者（精细版）
+return `<g><defs><linearGradient id="m3sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C8E4D8"/><stop offset="0.6" stop-color="#A8D4C0"/><stop offset="1" stop-color="#88C4A8"/></linearGradient><linearGradient id="m3gown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5E6C8"/><stop offset="1" stop-color="#E0C898"/></linearGradient></defs><rect x="0" y="0" width="96" height="148" fill="url(#m3sky)"/><circle cx="20" cy="16" r="1.2" fill="#FFF" opacity=".9"/><circle cx="74" cy="12" r="1" fill="#FFF" opacity=".7"/><path d="M0 40 Q30 30 48 38 Q70 28 96 38 L96 148 L0 148 Z" fill="#7BBE6B" opacity=".5"/><path d="M8 58 Q10 44 16 48 Q18 56 12 60 Q9 59 8 58 Z" fill="#5EA34F"/><path d="M80 52 Q84 40 90 44 Q92 52 84 56 Q81 54 80 52 Z" fill="#5EA34F"/><path d="M64 44 Q68 34 74 38 Q76 44 68 48 Q65 47 64 44 Z" fill="#6FCE6B"/><rect x="10" y="62" width="30" height="46" rx="3" fill="#B8860B"/><rect x="12" y="60" width="26" height="6" rx="2" fill="#DAA520"/><circle cx="14" cy="70" r="2.4" fill="none" stroke="#E8D3B0" stroke-width="1"/><circle cx="24" cy="70" r="2.4" fill="none" stroke="#E8D3B0" stroke-width="1"/><circle cx="34" cy="70" r="2.4" fill="none" stroke="#E8D3B0" stroke-width="1"/><circle cx="48" cy="66" r="11" fill="#F7CFA0"/><path d="M38 62 Q42 52 48 54 Q56 52 58 62 Q58 66 52 68 Q46 69 41 67 Q38 65 38 62 Z" fill="#C4883C"/><path d="M40 60 Q44 56 48 58 M50 56 Q54 58 56 61" stroke="#A0683C" stroke-width="0.8" fill="none"/><path d="M40 70 Q44 72 48 70 Q52 72 56 70" stroke="#E8A24B" stroke-width="1.4" fill="none"/><path d="M38 78 Q48 72 58 78 L64 116 Q48 124 32 116 Z" fill="url(#m3gown)"/><path d="M42 80 L42 114 M54 80 L54 114 M48 74 L48 118" stroke="#D8B878" stroke-width="1"/><circle cx="48" cy="86" r="3" fill="#E74C3C"/><path d="M45 86 Q48 82 51 86" stroke="#B84A3A" stroke-width="0.8" fill="none"/><path d="M36 78 Q28 84 24 94" stroke="#C4883C" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="23" cy="96" r="3" fill="#F7CFA0"/><path d="M58 80 Q66 86 70 96" stroke="#C4883C" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="71" cy="98" r="3" fill="#F7CFA0"/><ellipse cx="71" cy="104" rx="6" ry="4.5" fill="#E8B04B"/><path d="M71 100 L71 108 M66 104 L76 104" stroke="#B8860B" stroke-width="0.8"/><circle cx="71" cy="104" r="1.8" fill="#E74C3C"/><path d="M14 104 Q16 96 18 104 Q18 110 15 110 Q13 107 14 104 Z" fill="#E8D3B0"/><path d="M18 102 Q22 92 26 100 Q26 106 21 107 Q18 105 18 102 Z" fill="#E8D3B0"/><path d="M0 118 Q24 112 48 118 Q72 112 96 118 L96 148 L0 148 Z" fill="#88C4A8"/><path d="M0 126 Q24 120 48 126 Q72 120 96 126 L96 148 L0 148 Z" fill="#5EA38A"/><path d="M10 120 Q11 126 9 130 Q8 124 10 120 Z" fill="#4A8A70"/><path d="M76 122 Q77 128 75 132 Q74 126 76 122 Z" fill="#4A8A70"/><path d="M30 0 L30 148 M66 0 L66 148" stroke="none"/><path d="M24 140 Q25 132 27 140 Q27 145 25 145 Q23 143 24 140 Z" fill="#5EA38A"/><path d="M58 142 Q59 134 61 142 Q61 147 59 147 Q57 145 58 142 Z" fill="#5EA38A"/></g>`;
+}
+case 3: // 皇后：坐椅+金星符号+花园麦穗
+return `<g><rect x="8" y="60" width="80" height="88" fill="#FFE4E1" stroke="#DB7093" stroke-width="1"/><g transform="translate(48,46)"><circle cx="0" cy="0" r="10" fill="#FFE4B5"/><circle cx="0" cy="-6" r="9" fill="#DAA520"/> <!-- 皇冠 --><circle cx="-5" cy="-4" r="1.5" fill="#FF4500"/><circle cx="0" cy="-8" r="1.5" fill="#FF4500"/><circle cx="5" cy="-4" r="1.5" fill="#FF4500"/><path d="M-20,14 L20,14 28,80 -28,80 Z" fill="#FF69B4"/><polygon points="0,34 -4,46 4,46" fill="#FFD700"/></g><g transform="translate(18,130)"><circle cx="0" cy="0" r="5" fill="none" stroke="#FF1493" stroke-width="1.5"/><line x1="0" y1="5" x2="0" y2="15" stroke="#FF1493" stroke-width="1.5"/><line x1="-5" y1="10" x2="5" y2="10" stroke="#FF1493" stroke-width="1.5"/></g><g transform="translate(78,120)" stroke="#DAA520" stroke-width="1.5" fill="#FFD700"><line x1="0" y1="0" x2="0" y2="25"/><ellipse cx="-4" cy="-5" rx="3" ry="2"/><ellipse cx="4" cy="0" rx="3" ry="2"/><ellipse cx="-4" cy="6" rx="3" ry="2"/><ellipse cx="4" cy="12" rx="3" ry="2"/></g></g>`;
+case 4: { // 皇帝：磐石王座的掌控者（精细版）
+return `<g><defs><linearGradient id="m4sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8B04B"/><stop offset="1" stop-color="#C88B3C"/></linearGradient><linearGradient id="m4rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A7A5F"/><stop offset="1" stop-color="#5F5440"/></linearGradient></defs><rect x="0" y="0" width="96" height="148" fill="url(#m4sky)"/><circle cx="20" cy="14" r="1.1" fill="#FFF" opacity=".8"/><circle cx="80" cy="10" r="0.9" fill="#FFF" opacity=".6"/><path d="M0 92 Q14 62 28 76 Q42 56 56 72 Q74 52 88 68 Q92 64 96 70 L96 148 L0 148 Z" fill="#9C86C4" opacity=".4"/><path d="M0 106 Q20 88 40 98 Q62 82 82 94 Q90 88 96 94 L96 148 L0 148 Z" fill="#7A6A50" opacity=".55"/><rect x="24" y="58" width="48" height="70" rx="4" fill="url(#m4rock)"/><rect x="24" y="58" width="48" height="8" rx="3" fill="#A89878"/><circle cx="32" cy="66" r="3" fill="#A89878"/><circle cx="48" cy="66" r="3" fill="#A89878"/><circle cx="64" cy="66" r="3" fill="#A89878"/><path d="M30 68 Q33 62 36 68 Q33 71 30 68 Z" fill="#8A7A5F" opacity=".6"/><path d="M60 68 Q63 62 66 68 Q63 71 60 68 Z" fill="#8A7A5F" opacity=".6"/><circle cx="48" cy="34" r="11" fill="#F7CFA0"/><path d="M37 32 Q42 22 48 24 Q56 22 59 32 Q59 36 54 38 Q48 40 42 38 Q37 36 37 32 Z" fill="#E8E2F5"/><path d="M40 30 L56 30 L56 26 L40 26 Z" fill="#DAA520"/><circle cx="40" cy="24" r="2.2" fill="none" stroke="#DAA520" stroke-width="1"/><circle cx="48" cy="22" r="2.2" fill="none" stroke="#DAA520" stroke-width="1"/><circle cx="56" cy="24" r="2.2" fill="none" stroke="#DAA520" stroke-width="1"/><path d="M41 34 L47 34 M49 34 L55 34" stroke="#8B6F47" stroke-width="1.2"/><path d="M37 46 Q48 40 59 46 L62 88 Q48 94 34 88 Z" fill="#C0392B"/><path d="M40 50 L42 86 M56 50 L54 86" stroke="#96281B" stroke-width="1"/><path d="M44 48 L44 86 M52 48 L52 86" stroke="#DAA520" stroke-width="0.8"/><path d="M44 52 L52 52 L52 58 L44 58 Z" fill="#DAA520"/><path d="M44 64 L52 64 L52 70 L44 70 Z" fill="#DAA520"/><path d="M30 50 Q22 58 20 70" stroke="#C0392B" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="20" cy="72" r="3.4" fill="#F7CFA0"/><path d="M66 50 Q74 58 76 70" stroke="#C0392B" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="76" cy="72" r="3.4" fill="#F7CFA0"/><path d="M76 72 L76 96" stroke="#8B5A2B" stroke-width="2.6"/><circle cx="76" cy="98" r="3.6" fill="#DAA520"/><path d="M76 94 L79 96 L76 98 L73 96 Z" fill="#E8D3B0"/><path d="M20 72 L20 100" stroke="#8B5A2B" stroke-width="2.2"/><circle cx="20" cy="103" r="3" fill="#E8B04B"/><path d="M0 120 Q24 114 48 120 Q72 114 96 120 L96 148 L0 148 Z" fill="#A89878"/><path d="M0 130 Q24 124 48 130 Q72 124 96 130 L96 148 L0 148 Z" fill="#8A7A5F"/></g>`;
+}
+case 4: // 皇帝：王座+白羊头+权杖+♂
+return `<g><rect x="8" y="50" width="80" height="98" fill="#FF8C00" stroke="#8B0000" stroke-width="1"/><rect x="18" y="20" width="60" height="10" fill="#8B4513"/><g transform="translate(28,20)"><circle cx="0" cy="0" r="5" fill="#C0C0C0"/><path d="M-3,-5 Q0,-11 3,-5 L3,0 L-3,0 Z" fill="#C0C0C0"/> <!-- 羊角 --><circle cx="-1.5" cy="-1" r="0.8" fill="#000"/><circle cx="1.5" cy="-1" r="0.8" fill="#000"/></g><g transform="translate(68,20)"><circle cx="0" cy="0" r="5" fill="#C0C0C0"/><path d="M-3,-5 Q0,-11 3,-5 L3,0 L-3,0 Z" fill="#C0C0C0"/><circle cx="-1.5" cy="-1" r="0.8" fill="#000"/><circle cx="1.5" cy="-1" r="0.8" fill="#000"/></g><g transform="translate(48,54)"><circle cx="0" cy="0" r="9" fill="#FFE4B5"/><polygon points="-7,-9 7,-9 5,-16 0,-20 -5,-16" fill="#FFD700"/> <!-- 皇冠 --><rect x="-20" y="10" width="40" height="70" fill="#8B0000"/><polygon points="-8,18 0,22 8,18 4,44 -4,44" fill="#FFD700"/></g><g transform="translate(20,80)"><rect x="0" y="0" width="3" height="30" fill="#FFD700"/><circle cx="1.5" cy="-4" r="5" fill="#FF0000"/></g><g transform="translate(78,130)"><circle cx="0" cy="0" r="5" fill="none" stroke="#8B0000" stroke-width="1.5"/><line x1="3" y1="-3" x2="10" y2="-10" stroke="#8B0000" stroke-width="1.5"/><line x1="6" y1="-10" x2="12" y2="-10" stroke="#8B0000" stroke-width="1.5"/><line x1="12" y1="-10" x2="12" y2="-4" stroke="#8B0000" stroke-width="1.5"/></g></g>`;
+case 5: { // 教皇：三重冠下的传承者（精细版）
+return `<g><defs><linearGradient id="m5sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C8B8D8"/><stop offset="1" stop-color="#A898C0"/></linearGradient><linearGradient id="m5robe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5F0E8"/><stop offset="1" stop-color="#D8CFC0"/></linearGradient></defs><rect x="0" y="0" width="96" height="148" fill="url(#m5sky)"/><circle cx="18" cy="12" r="1.1" fill="#FFF" opacity=".8"/><circle cx="78" cy="16" r="0.9" fill="#FFF" opacity=".7"/><rect x="2" y="40" width="16" height="100" fill="#8A7A5F"/><rect x="2" y="40" width="16" height="7" fill="#A89878"/><rect x="78" y="40" width="16" height="100" fill="#8A7A5F"/><rect x="78" y="40" width="16" height="7" fill="#A89878"/><rect x="20" y="52" width="56" height="34" fill="#C0392B" opacity=".25"/><path d="M22 52 L74 52 L74 60 L22 60 Z" fill="#C0392B" opacity=".35"/><g stroke="#DAA520" stroke-width="0.8" fill="none" opacity=".7"><circle cx="30" cy="60" r="2.6"/><circle cx="42" cy="60" r="2.6"/><circle cx="54" cy="60" r="2.6"/><circle cx="66" cy="60" r="2.6"/></g><circle cx="48" cy="52" r="10.5" fill="#F7CFA0"/><path d="M39 50 L39 42 L57 42 L57 50" fill="#DAA520"/><path d="M36 44 L36 38 L60 38 L60 44" fill="#E8B04B"/><path d="M33 36 L33 30 L63 30 L63 36" fill="#F1C40F"/><circle cx="33" cy="28" r="1.6" fill="#F1C40F"/><circle cx="48" cy="26" r="1.6" fill="#F1C40F"/><circle cx="63" cy="28" r="1.6" fill="#F1C40F"/><path d="M41 52 L55 52" stroke="#C4883C" stroke-width="1.6"/><path d="M42 55 L54 55" stroke="#C4883C" stroke-width="1.6"/><path d="M36 64 Q48 58 60 64 L64 108 Q48 116 32 108 Z" fill="url(#m5robe)"/><path d="M40 66 L40 110 M48 62 L48 114 M56 66 L56 110" stroke="#C8B8A0" stroke-width="1"/><circle cx="48" cy="78" r="3.4" fill="#C0392B"/><path d="M48 74 L48 82 M44 78 L52 78" stroke="#DAA520" stroke-width="0.9"/><path d="M36 66 Q28 72 26 84" stroke="#F5F0E8" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="26" cy="86" r="3.2" fill="#F7CFA0"/><path d="M60 66 Q68 72 70 84" stroke="#F5F0E8" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="70" cy="86" r="3.2" fill="#F7CFA0"/><path d="M26 86 L26 92 Q30 96 33 92" stroke="#F5F0E8" stroke-width="2.6" fill="none"/><circle cx="26" cy="90" r="2.6" fill="#F7CFA0"/><path d="M26 93 L26 98 M23 95 L29 95" stroke="#DAA520" stroke-width="1.4"/><path d="M24 90 Q22 88 24 86 Q26 88 24 90 Z" fill="#C0392B"/><path d="M70 86 L70 92 Q66 96 63 92" stroke="#F5F0E8" stroke-width="2.6" fill="none"/><circle cx="70" cy="90" r="2.6" fill="#F7CFA0"/><path d="M70 93 L70 98 M67 95 L73 95" stroke="#DAA520" stroke-width="1.4"/><path d="M72 90 Q74 88 72 86 Q70 88 72 90 Z" fill="#C0392B"/><path d="M0 124 Q24 118 48 124 Q72 118 96 124 L96 148 L0 148 Z" fill="#9C86A8"/><path d="M0 132 Q24 126 48 132 Q72 126 96 132 L96 148 L0 148 Z" fill="#7A6A8A"/><g fill="#DAA520" opacity=".55"><circle cx="14" cy="132" r="1.4"/><circle cx="26" cy="136" r="1.4"/><circle cx="40" cy="132" r="1.4"/><circle cx="56" cy="136" r="1.4"/><circle cx="70" cy="132" r="1.4"/><circle cx="84" cy="136" r="1.4"/></g></g>`;
+}
+case 5: // 教皇：双交叉钥匙+信徒+三重冠
+return `<g><polygon points="48,14 16,140 80,140" fill="#800080" opacity="0.5"/><g transform="translate(48,38)"><circle cx="0" cy="0" r="9" fill="#FFE4B5"/><polygon points="-8,-10 -4,-18 0,-14 4,-18 8,-10 6,-6 -6,-6" fill="#FFD700"/> <!-- 三重冠 --><polygon points="-16,10 16,10 24,80 -24,80 Z" fill="#4B0082"/><rect x="-12" y="18" width="24" height="6" fill="#FFD700"/><rect x="-12" y="30" width="24" height="6" fill="#FFD700"/><rect x="-12" y="42" width="24" height="6" fill="#FFD700"/></g><g transform="translate(22,110)"><circle cx="0" cy="0" r="4" fill="#FFE4B5"/><rect x="-6" y="4" width="12" height="20" fill="#2F4F4F"/></g><g transform="translate(74,110)"><circle cx="0" cy="0" r="4" fill="#FFE4B5"/><rect x="-6" y="4" width="12" height="20" fill="#2F4F4F"/></g><g transform="translate(48,130)" stroke="#B8860B" stroke-width="1.2" fill="none"><circle cx="-10" cy="0" r="5"/><line x1="-6" y1="3" x2="10" y2="14"/><line x1="4" y1="10" x2="8" y2="12" stroke-width="1.5"/><circle cx="10" cy="0" r="5"/><line x1="6" y1="3" x2="-10" y2="14"/><line x1="-4" y1="10" x2="-8" y2="12" stroke-width="1.5"/></g></g>`;
+case 6: { // 恋人：生命树下的相遇（精细版）
+return `<g><defs><linearGradient id="m6sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8D8F0"/><stop offset="0.6" stop-color="#D8E8F5"/><stop offset="1" stop-color="#F5E8D0"/></linearGradient><radialGradient id="m6sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFF9E8"/><stop offset="1" stop-color="#FFE8A8" stop-opacity="0"/></radialGradient></defs><rect x="0" y="0" width="96" height="148" fill="url(#m6sky)"/><circle cx="48" cy="18" r="13" fill="url(#m6sun)"/><path d="M48 8 A10 10 0 0 1 48 28" fill="#FFF6D8"/><path d="M48 8 L48 28 M38 18 L58 18" stroke="#E8B04B" stroke-width="0.9"/><path d="M64 74 Q72 46 86 52 Q92 66 84 78 Q74 82 64 74 Z" fill="#5EA34F"/><path d="M70 76 Q74 58 82 60 Q86 70 78 76 Q73 78 70 76 Z" fill="#4A8A3C"/><path d="M64 80 Q66 78 68 80 L68 104 Q66 106 64 104 Z" fill="#8B5A2B"/><circle cx="70" cy="66" r="1.8" fill="#E74C3C"/><circle cx="76" cy="60" r="1.6" fill="#E74C3C"/><circle cx="80" cy="68" r="1.6" fill="#E74C3C"/><path d="M8 76 Q4 52 14 46 Q26 44 28 58 Q30 70 24 78 Q14 82 8 76 Z" fill="#5EA34F"/><path d="M16 78 Q16 60 18 56" stroke="#8B5A2B" stroke-width="1.4" fill="none"/><circle cx="20" cy="62" r="1.6" fill="#E74C3C"/><circle cx="14" cy="68" r="1.5" fill="#E74C3C"/><path d="M0 108 Q24 100 48 106 Q72 100 96 106 L96 118 L0 118 Z" fill="#B8A878"/><path d="M0 116 Q24 110 48 116 Q72 110 96 116 L96 148 L0 148 Z" fill="#8B7355"/><path d="M20 76 Q22 72 26 74 Q28 78 24 80 Q21 79 20 76 Z" fill="#5EA34F"/><path d="M78 80 Q80 76 84 78 Q86 82 82 84 Q79 83 78 80 Z" fill="#5EA34F"/><path d="M30 64 Q36 58 40 64 L42 116 Q36 118 30 116 Z" fill="#E8B04B"/><circle cx="37" cy="58" r="8.5" fill="#F7CFA0"/><path d="M29 56 Q33 48 38 50 Q43 48 45 56 Q45 60 40 62 Q34 63 31 60 Q29 58 29 56 Z" fill="#3A2E24"/><path d="M32 108 L30 146 L38 146 L37 108 Z" fill="#E8B04B"/><path d="M34 108 Q33 126 32 146" stroke="#C4883C" stroke-width="1"/><path d="M32 66 L34 76 L40 76 L42 66" fill="#F5F0E8"/><path d="M58 64 Q52 58 48 64 L46 116 Q52 118 58 116 Z" fill="#E8B04B"/><circle cx="52" cy="58" r="8.5" fill="#F7CFA0"/><path d="M44 56 Q48 46 54 48 Q60 50 60 56 Q60 61 54 62 Q48 63 45 60 Q44 58 44 56 Z" fill="#C4883C"/><path d="M50 108 L52 146 L44 146 L45 108 Z" fill="#E8B04B"/><path d="M50 66 L48 76 L42 76 L40 66" fill="#F5F0E8"/><path d="M40 76 Q44 86 40 96" stroke="#E8B04B" stroke-width="1.4" fill="none"/><path d="M42 76 Q46 86 42 96" stroke="#E8B04B" stroke-width="1.4" fill="none"/><path d="M14 44 Q18 34 24 40 Q26 46 20 48 Q16 46 14 44 Z" fill="#5EA34F"/><path d="M20 48 L22 56" stroke="#8B5A2B" stroke-width="1.2"/><circle cx="24" cy="36" r="2.6" fill="none" stroke="#8E77B8" stroke-width="1.2"/><path d="M22 36 L26 36 M24 34 L24 38" stroke="#8E77B8" stroke-width="0.8"/><path d="M60 44 Q66 36 74 40 Q78 46 70 50 Q64 48 60 44 Z" fill="#6FCE6B"/><path d="M66 50 L64 58" stroke="#8B5A2B" stroke-width="1.2"/><path d="M8 24 Q12 18 18 22 Q20 28 14 30 Q10 28 8 24 Z" fill="#F5F0E8"/><path d="M14 30 L14 36" stroke="#5EA34F" stroke-width="1"/><path d="M86 26 Q90 22 94 26 Q94 30 90 30 Q86 30 86 26 Z" fill="#F5F0E8"/><path d="M90 30 L90 36" stroke="#5EA34F" stroke-width="1"/></g>`;
+}
+case 6: // 恋人：一对男女+天使+苹果/树
+return `<g><g transform="translate(48,20)"><polygon points="0,-14 12,0 6,0 8,14 -8,14 -6,0 -12,0" fill="#FFF8DC" stroke="#87CEEB" stroke-width="0.5"/><circle cx="-6" cy="-18" r="3" fill="#FFF8DC"/><circle cx="6" cy="-18" r="3" fill="#FFF8DC"/></g><g transform="translate(12,120)"><rect x="-2" y="0" width="4" height="20" fill="#8B4513"/><circle cx="0" cy="-8" r="14" fill="#228B22"/><circle cx="-4" cy="-10" r="2" fill="#FF0000"/><circle cx="5" cy="-4" r="2" fill="#FF0000"/><circle cx="0" cy="-2" r="2" fill="#FF0000"/></g><g transform="translate(30,108)"><circle cx="0" cy="0" r="5" fill="#FFE4B5"/><path d="M-7,8 L7,8 10,38 -10,38 Z" fill="#FFC0CB"/><circle cx="6" cy="12" r="1.5" fill="#FF0000"/></g><g transform="translate(66,108)"><circle cx="0" cy="0" r="5" fill="#FFE4B5"/><path d="M-7,8 L7,8 10,38 -10,38 Z" fill="#87CEEB"/><circle cx="-6" cy="12" r="1.5" fill="#FF0000"/></g></g>`;
+case 7: { // 战车：意志驾驭的凯旋（精细版）
+return `<g><defs><linearGradient id="m7sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5E8D0"/><stop offset="1" stop-color="#E8D3B0"/></linearGradient><linearGradient id="m7canopy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A86C8"/><stop offset="1" stop-color="#2E6B8A"/></linearGradient></defs><rect x="0" y="0" width="96" height="148" fill="url(#m7sky)"/><circle cx="18" cy="14" r="1.2" fill="#FFF" opacity=".9"/><circle cx="76" cy="10" r="1" fill="#FFF" opacity=".7"/><path d="M0 70 Q14 52 30 62 Q48 44 66 58 Q82 48 96 58 L96 148 L0 148 Z" fill="#B8A878" opacity=".45"/><path d="M0 84 Q20 70 40 80 Q60 66 80 78 Q88 72 96 78 L96 148 L0 148 Z" fill="#9C8A60" opacity=".5"/><path d="M6 60 L14 44 L22 60 Z" fill="#8B7355"/><path d="M80 56 L88 40 L96 56 Z" fill="#8B7355"/><path d="M36 36 L60 36 L60 58 L36 58 Z" fill="url(#m7canopy)"/><path d="M34 36 L62 36 L48 26 Z" fill="#DAA520"/><path d="M40 40 L40 54 M48 40 L48 54 M56 40 L56 54" stroke="#5DADE2" stroke-width="0.8" opacity=".7"/><circle cx="48" cy="8" r="3" fill="#F1C40F"/><path d="M48 4 L48 12 M44 8 L52 8" stroke="#F1C40F" stroke-width="0.8"/><path d="M46 12 L48 18 L50 12" fill="#F1C40F"/><circle cx="48" cy="44" r="9" fill="#F7CFA0"/><path d="M39 42 Q43 34 48 36 Q54 34 57 42 Q57 46 52 48 Q48 49 43 47 Q39 45 39 42 Z" fill="#3A2E24"/><path d="M39 40 Q48 32 57 40" stroke="#565075" stroke-width="2" fill="none"/><circle cx="43" cy="36" r="2" fill="#DAA520"/><circle cx="53" cy="36" r="2" fill="#DAA520"/><path d="M37 54 Q48 48 59 54 L61 84 L35 84 Z" fill="#8B7355"/><path d="M40 56 L40 82 M48 52 L48 84 M56 56 L56 82" stroke="#6F5B45" stroke-width="1"/><path d="M43 58 L53 58 L53 62 L43 62 Z" fill="#DAA520"/><circle cx="43" cy="60" r="1.6" fill="#FFF"/><circle cx="53" cy="60" r="1.6" fill="#000"/><path d="M40 66 L56 66 L56 72 L40 72 Z" fill="#565075"/><path d="M42 68 L48 68 M52 68 L54 68" stroke="#DAA520" stroke-width="1"/><path d="M20 66 Q28 60 36 62 L36 72 Q28 72 20 74 Z" fill="#C8B878"/><path d="M76 66 Q68 60 60 62 L60 72 Q68 72 76 74 Z" fill="#C8B878"/><circle cx="16" cy="72" r="7" fill="#E8E2F5"/><path d="M16 66 A6 6 0 0 1 16 78" fill="#D8D2E5"/><circle cx="16" cy="72" r="2.6" fill="#8B7355"/><path d="M16 65 L16 79 M9 72 L23 72" stroke="#6F5B45" stroke-width="0.9"/><circle cx="80" cy="72" r="7" fill="#E8E2F5"/><path d="M80 66 A6 6 0 0 0 80 78" fill="#D8D2E5"/><circle cx="80" cy="72" r="2.6" fill="#8B7355"/><path d="M80 65 L80 79 M73 72 L87 72" stroke="#6F5B45" stroke-width="0.9"/><path d="M20 74 L20 90 M76 74 L76 90" stroke="#6F5B45" stroke-width="2"/><rect x="34" y="84" width="28" height="16" rx="2" fill="#A89878"/><path d="M34 86 L62 86" stroke="#C8B878" stroke-width="1.4"/><path d="M14 92 L14 132 M80 92 L80 132" stroke="#5F5440" stroke-width="3.4"/><path d="M14 96 Q10 106 12 116" stroke="#5F5440" stroke-width="2.4" fill="none"/><path d="M80 96 Q84 106 82 116" stroke="#5F5440" stroke-width="2.4" fill="none"/><path d="M0 136 Q24 130 48 136 Q72 130 96 136 L96 148 L0 148 Z" fill="#B8A878"/><path d="M0 142 Q24 136 48 142 Q72 136 96 142 L96 148 L0 148 Z" fill="#9C8A60"/></g>`;
+}
+case 7: // 战车：狮身人面拉车+战士
+return `<g><rect x="14" y="88" width="68" height="44" fill="#4682B4" stroke="#000080" stroke-width="1"/><rect x="10" y="76" width="76" height="14" fill="#FFD700"/><polygon points="14,76 82,76 78,68 18,68" fill="#8B4513"/><circle cx="24" cy="140" r="8" fill="#333" stroke="#000" stroke-width="1"/><circle cx="72" cy="140" r="8" fill="#333" stroke="#000" stroke-width="1"/><line x1="24" y1="140" x2="24" y2="134" stroke="#808080" stroke-width="1"/><line x1="24" y1="140" x2="30" y2="140" stroke="#808080" stroke-width="1"/><line x1="72" y1="140" x2="72" y2="134" stroke="#808080" stroke-width="1"/><line x1="72" y1="140" x2="78" y2="140" stroke="#808080" stroke-width="1"/><g transform="translate(48,50)"><circle cx="0" cy="0" r="7" fill="#FFE4B5"/><polygon points="-6,-8 6,-8 0,-16" fill="#4682B4"/><rect x="-10" y="8" width="20" height="38" fill="#4682B4"/><polygon points="0,14 -3,30 3,30" fill="#FFD700"/></g><g transform="translate(10,132)"><circle cx="0" cy="-10" r="6" fill="#C2B280"/><path d="M-8,-4 L8,-4 14,4 -14,4 Z" fill="#C2B280"/><circle cx="-2" cy="-11" r="0.7" fill="#000"/><circle cx="2" cy="-11" r="0.7" fill="#000"/></g><g transform="translate(86,132)"><circle cx="0" cy="-10" r="6" fill="#2C2C2C"/><path d="M-8,-4 L8,-4 14,4 -14,4 Z" fill="#2C2C2C"/><circle cx="-2" cy="-11" r="0.7" fill="#FFF"/><circle cx="2" cy="-11" r="0.7" fill="#FFF"/></g></g>`;
     case 8: // 力量：无限符号+女性抚狮头
       return `<g>
         <text x="48" y="16" font-size="14" fill="#B8860B" text-anchor="middle" font-weight="700">∞</text>
