@@ -1807,7 +1807,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.247.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.248.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2899,7 +2899,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.247.0-20261222'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.248.0-20261222'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -37562,6 +37562,34 @@ window._zh_zwCrossGo=function(){
         c3+=hit?' 忌宫恰好是你要补的五行——这十年「要还的功课」和「该走的路」是同一条，绕不开，走了就是成长。':' 忌宫与喜用不同路——功课归功课，喜用归喜用，按喜用补气即可，别被忌宫吓住。';
       }
     }
+    /* ---------- 交叉4(v2.248.0): 四化逐项 × 十神领域（强映射不硬凑） ---------- */
+    var c4='';
+    try{
+      var _cnt=bz.shiShenCount||{};
+      var _CATN={'比劫':_cnt['比劫']||0,'财':_cnt['财']||0,'官杀':_cnt['官杀']||0,'印':_cnt['印']||0,'食伤':_cnt['食伤']||0};
+      /* 宫名→十神领域：只取强对应，弱映射标注，无对应不硬凑 */
+      var _PALMAP={'财帛':{cat:'财',strong:true},'财帛宫':{cat:'财',strong:true},'官禄':{cat:'官杀',strong:true},'官禄宫':{cat:'官杀',strong:true},'事业':{cat:'官杀',strong:true},'命宫':{cat:'比劫',strong:true},'田宅':{cat:'印',strong:false},'田宅宫':{cat:'印',strong:false},'福德':{cat:'印',strong:false},'福德宫':{cat:'印',strong:false}};
+      var _TYPEH={'禄':'顺得——这路是来运转的','权':'加压掌权——这路有担子也有话语权','科':'名声文书——这路靠名誉和规矩吃香','忌':'亏欠功课——这路容易纠缠，要还的'};
+      var _sihua=zw.sihua||[];
+      var _rows4='';
+      _sihua.forEach(function(sh){
+        var _pal=null;
+        (zw.palaces||[]).forEach(function(pp){ if((pp.stars||[]).some(function(st){return String(st).indexOf(sh.star)===0;})) _pal=pp; });
+        if(!_pal) return;
+        var _map=_PALMAP[_pal.name];
+        if(!_map) return; /* 无强对应宫不硬凑 */
+        var _n=_CATN[_map.cat]||0;
+        var _nTxt=_n>=3?'旺':(_n>=1?'有':'薄');
+        var _hao=(sh.type==='禄'||sh.type==='权'||sh.type==='科');
+        var _verdict;
+        if(_hao&&_nTxt==='旺') _verdict='<b style="color:#5B8C3E;">双旺</b>——两套语言都指这路，正缘所在，多用心';
+        else if(_hao&&_nTxt==='薄') _verdict='<b style="color:#B8860B;">单旺</b>——紫微给了机会，八字底子薄——要靠挣不靠等';
+        else if(!_hao&&_nTxt==='薄') _verdict='<b style="color:#5B8C3E;">矛盾反而是保护</b>——忌指到薄弱处，说明亏欠有限，别自己吓自己';
+        else _verdict='<b style="color:#C25E4C;">注意</b>——'+(_hao?'':'忌星')+'压在'+(_nTxt==='旺'?'重仓处':'实位')+'，'+(sh.type==='忌'?'这路容易纠缠费心':'过犹不及，学会收');
+        _rows4+='<div style="margin-top:6px;font-size:12px;line-height:1.75;"><b>'+sh.star+sh.type+'</b>（'+_TYPEH[sh.type]+'）落<b>'+_pal.name+'</b>→对'+(_map.strong?'':'(参考)')+'八字「'+_map.cat+'」（'+_nTxt+' '+_n+'）——'+_verdict+'</div>';
+      });
+      if(_rows4) c4='<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);"><div style="font-size:12.5px;font-weight:800;">🔮 四化×十神逐项对读</div><div style="font-size:10px;color:#8a7a5f;margin-top:3px;">映射只取财帛/官禄/命宫三条强对应（田宅/福德作参考），其余宫位不硬凑。</div>'+_rows4+'</div>';
+    }catch(_c4){}
     /* ---------- 综合判词 ---------- */
     var total='';
     if(rel==='tong'||rel==='sheng'){ total='两套盘<span style="color:var(--ok);font-weight:800;">互相点头</span>——先天与后天讲的是同一个你，照着最顺的方向走即可。'; }
@@ -37573,6 +37601,7 @@ window._zh_zwCrossGo=function(){
       +'<div style="font-size:11px;color:#8a7a5f;margin-top:2px;">'+srcNote+'</div>'
       +'<div style="margin-top:8px;font-size:12.5px;line-height:1.8;">🪞 <b>性格互证</b>——'+c1+'</div>'
       +'<div style="margin-top:6px;font-size:12.5px;line-height:1.8;">⏳ <b>十年双钟</b>——'+c2+'</div>'
+      +(c4||'')
       +(c3?'<div style="margin-top:6px;font-size:12.5px;line-height:1.8;">⚖️ <b>忌宫 × 喜用</b>——'+c3+'</div>':'')
       +'<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--card-border);font-size:12.5px;line-height:1.8;">'+total+'</div>'
       +'<div class="foot-disclaimer" style="margin-top:8px;color:#8a7a5f;">※ 紫微与八字是两套独立语言：互证=两面都说，张力=两套视角互补，均属传统互参读法。</div>'
