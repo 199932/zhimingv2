@@ -1807,7 +1807,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.246.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.247.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2899,7 +2899,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.246.0-20261222'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.247.0-20261222'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -27286,6 +27286,38 @@ window._ftRefresh=function(){
         h+=_aud;
       }
     }catch(_la){}
+    /* v2.247.0 C案：合参月结（本月预测×体感自动结算） */
+    try{
+      var _hc=[]; try{ _hc=JSON.parse(localStorage.getItem('zhiming_hecan_v1')||'[]'); }catch(_hc0){}
+      var _d2=[]; try{ _d2=JSON.parse(localStorage.getItem('zhiming_v2_diary')||'[]'); }catch(_dd){}
+      var _mood={}; (_d2||[]).forEach(function(e){ if(e&&e.date&&e.mood) _mood[e.date]=e.mood; });
+      var _seen={}, _mJoined=[], _mSame=0, _mTot=0;
+      (_hc||[]).forEach(function(x){
+        var day=new Date(x.t);
+        if(day.getFullYear()!==y||day.getMonth()!==m) return;
+        var key=day.getFullYear()+'-'+String(day.getMonth()+1).padStart(2,'0')+'-'+String(day.getDate()).padStart(2,'0');
+        if(_seen[key]) return; _seen[key]=1;
+        _mTot++; if(x.same===true) _mSame++;
+        if(_mood[key]) _mJoined.push({ss:x.ss, mood:_mood[key], day:key});
+      });
+      if(_mTot>0){
+        var _rate=_mTot?Math.round(_mSame*100/_mTot):0;
+        var _hca='<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--pri-light);">';
+        _hca+='<div style="font-size:12px;font-weight:800;color:#4A3B26;">⚖️ 合参月结：'+mName+'里预测与体感对账</div>';
+        _hca+='<div style="font-size:12px;line-height:1.8;color:#5F4B33;margin-top:4px;">本月同指预测 '+_mTot+' 天，同指率 '+_rate+'%';
+        if(_mJoined.length>=3){
+          var _joy=function(md){ return md==='joy'||md==='great'||md==='good'; };
+          var _yang=_mJoined.filter(function(x){return x.ss==='放';}), _yin=_mJoined.filter(function(x){return x.ss==='收';});
+          var _yj=_yang.filter(function(x){return _joy(x.mood);}).length, _yn=_yang.length;
+          var _ic=_yin.filter(function(x){return !_joy(x.mood);}).length, _in=_yin.length;
+          if(_yn&&_yj>=Math.ceil(_yn*0.7)) _hca+='。「放」的预测对上了——情绪配合度 '+_yj+'/'+_yn+'，那几天该主动就主动。';
+          else if(_in&&_ic>=Math.ceil(_in*0.7)) _hca+='。「收」的预测对上了——情绪收敛度 '+_ic+'/'+_in+'，那几天身体先稳住。';
+          else _hca+='。预测与体感这月对得不算齐——命理看倾向，日子还是自己过出来的。';
+        } else _hca+='。情绪记录还差 '+(_mJoined.length?'':'（无交集）')+'——补到 3 天以上才好下结论。';
+        _hca+='</div></div>';
+        h+=_hca;
+      }
+    }catch(_hcm){}
     h+='</div></div>';
     return h;
   }
