@@ -474,6 +474,23 @@ body.theme-wu .tarot-spread-tab.active{background:var(--pri-light);border-color:
   .section.active{animation:none;}
   .tarot-card{transition:none;}
 }
+/* v2.249.0 卡牌检视+glow 惊喜 */
+.tarot-card-wrap{cursor:pointer;transition:transform .25s ease, filter .25s ease;}
+.tarot-card-wrap:hover{transform:translateY(-6px) scale(1.04);filter:brightness(1.08);z-index:2;}
+.tarot-card-wrap:active{transform:scale(.97);}
+.tarot-card-wrap .tarot-pos-label{pointer-events:none;}
+.tarot-card-wrap.glow{animation:tcGlow 1.6s ease-out 2;}
+@keyframes tcGlow{0%{box-shadow:0 0 0 0 var(--glow-c,rgba(107,92,165,.55));}55%{box-shadow:0 0 26px 8px var(--glow-c,rgba(107,92,165,.42));}100%{box-shadow:0 0 0 0 var(--glow-c,rgba(107,92,165,0));}}
+.tarot-view-mask{position:fixed;inset:0;background:rgba(15,12,20,.72);z-index:9999998;display:none;align-items:center;justify-content:center;padding:18px;}
+.tarot-view-mask.show{display:flex;animation:noAdmin .22s ease;}
+.tarot-view-body{background:linear-gradient(160deg,#201B2E,#17131F);border:1px solid rgba(148,136,197,.4);border-radius:18px;padding:20px 18px;max-width:340px;width:100%;max-height:86vh;overflow-y:auto;text-align:center;position:relative;box-shadow:0 18px 60px rgba(0,0,0,.5);}
+.tarot-view-card{width:220px;margin:0 auto;filter:drop-shadow(0 10px 26px rgba(107,92,165,.45));}
+.tarot-view-card svg{width:100%;height:auto;display:block;border-radius:10px;}
+.tarot-view-name{font-size:17px;font-weight:800;color:#E8E2F5;margin-top:12px;}
+.tarot-view-key{font-size:11.5px;color:#B8A8D8;margin-top:5px;line-height:1.7;}
+.tarot-view-mean{font-size:12.5px;color:#D8D2E5;line-height:1.8;margin-top:10px;text-align:left;background:rgba(148,136,197,.10);border-radius:10px;padding:10px 12px;}
+.tarot-view-close{position:absolute;top:10px;right:12px;font-size:20px;color:#B8A8D8;background:none;border:none;cursor:pointer;padding:4px 8px;}
+.tarot-hint-tip{font-size:10px;color:var(--text-hint);text-align:center;margin-top:6px;opacity:.85;}
 .tarot-cards-area{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;perspective:1200px;padding:16px 0 10px;}
 .tarot-card-wrap{width:88px;height:145px;position:relative;flex-shrink:0;}
 @media (max-width:340px){.tarot-card-wrap{width:72px;height:120px;}}
@@ -1807,7 +1824,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.248.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.249.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2339,6 +2356,12 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
       <button class="btn-primary" id="tarotDrawBtn" onclick="window.drawTarot()">🎴 抽 牌</button>
     </div>
     <div class="result" id="tarot-result" aria-live="polite"></div>
+    <div class="tarot-view-mask" id="tarotViewMask" onclick="if(event.target===this)window.tarotViewClose()">
+      <div class="tarot-view-body">
+        <button class="tarot-view-close" onclick="window.tarotViewClose()">✕</button>
+        <div id="tarotViewContent"></div>
+      </div>
+    </div>
     <button class="tts-btn" id="ttsTarot" style="display:none;" onclick="window.speakResult('tarot-result')" tabindex="0">🔊 朗读结果</button>
     <button class="btn-secondary" style="margin-top:8px;width:100%;" onclick="window.generateShareCardImage('tarot')">📤 生成分享卡</button>
     <div class="foot-disclaimer">※ 塔罗占卜仅供娱乐参考与自我觉察之用</div>
@@ -2899,7 +2922,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.248.0-20261222'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.249.0-20261222'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -18652,7 +18675,7 @@ function renderTarotBacks(){
   const spread = TAROT_SPREADS[_tarotSpread];
   const positions = spread.positions;
   area.innerHTML = positions.map((_,i)=>`
-    <div class="tarot-card-wrap" data-idx="${i}">
+    <div class="tarot-card-wrap" data-idx="${i}" onclick="window.tarotInspect(${i})">
       <div class="tarot-card" id="tc_${i}">
         <div class="tarot-face back">${renderTarotBackSVG()}</div>
         <div class="tarot-face front">${renderTarotFaceSVG(0)}</div>
@@ -18662,6 +18685,36 @@ function renderTarotBacks(){
   const btn = document.getElementById("tarotDrawBtn");
   if (btn) btn.textContent = "🎴 抽 牌";
 }
+/* v2.249.0 卡牌检视弹层：点卡看大图+全牌义 */
+window.tarotInspect=function(i){
+  try{
+    const cards = window._tarotLastCards;
+    if(!cards||!cards[i]){
+      try{showToast('先抽牌，再点卡检视','info',1600);}catch(_e){}
+      return;
+    }
+    const c = cards[i];
+    const t = TAROT_DATA[c.id]; if(!t) return;
+    const spread = TAROT_SPREADS[_tarotSpread];
+    const pos = (spread&&spread.positions&&spread.positions[i])||('第'+(i+1)+'张');
+    const kw = c.reversed ? (t.keywords_r||'') : (t.keywords_u||'');
+    const _dd = c.reversed ? (t.desc_r||{}) : (t.desc_u||{});
+    const _dcn={love:'感情',career:'事业',choice:'抉择'};
+    const desc = (typeof _dd==='string') ? _dd : ['love','career','choice'].map(function(k){ return _dd[k]?('<b>'+_dcn[k]+'</b>：'+_dd[k]):''; }).filter(Boolean).join('<br>');
+    const numLabel = t.type==='major' ? (t.num===0?'0':String(t.num)) : (t.num===1?'ACE':t.num<=10?String(t.num):'宫廷');
+    const suitCN = {wands:'权杖',cups:'圣杯',swords:'宝剑',pentacles:'星币'}[t.suit]||'';
+    const themeCN = t.type==='major'?'大阿卡纳':suitCN+' · '+numLabel;
+    const glow = {major:'#9488C5',wands:'#E74C3C',cups:'#5DADE2',swords:'#85929E',pentacles:'#DAA520'}[t.type==='major'?'major':t.suit]||'#9488C5';
+    document.getElementById('tarotViewContent').innerHTML =
+      '<div class="tarot-view-card" style="--g:'+glow+'">'+renderTarotFaceSVG(c.id, 220, 366, c.reversed)+'</div>'
+      +'<div class="tarot-view-name" style="text-shadow:0 0 18px '+glow+'88;">'+themeCN+' · '+t.name+(c.reversed?'（逆位）':'（正位）')+'</div>'
+      +'<div class="tarot-view-key">✦ 关键词：'+kw+'</div>'
+      +'<div class="tarot-view-mean"><b style="color:#B8A8D8;">牌位：'+pos+'</b><br>'+desc+'</div>';
+    window.__openModalById('tarotViewMask');
+  }catch(_e){ try{showToast('检视失败','info',1200);}catch(_e2){} }
+};
+window.tarotViewClose=function(){ try{window.__closeModalById('tarotViewMask');}catch(_e){} };
+
 function shufflePick(count){
   const pool = TAROT_DATA.map(x=>x.id);
   for (let i = pool.length-1; i > 0; i--){
@@ -18797,6 +18850,7 @@ function drawTarot(count){
   }
   const spread = TAROT_SPREADS[_tarotSpread];
   const cards = shufflePick(spread.count);
+  window._tarotLastCards = cards;
   const question = (document.getElementById("tarotQuestion").value||"").trim();
   cards.forEach((c, i)=>{
     const el = document.getElementById("tc_"+i);
@@ -18806,6 +18860,13 @@ function drawTarot(count){
     setTimeout(()=>{
       el.classList.add("flipped");
       if (c.reversed) el.classList.add("reversed-face");
+      /* v2.249.0 翻牌 glow 惊喜：按牌主题色专属光晕 */
+      try{
+        const _T0=TAROT_DATA[c.id];
+        const _GLOW={major:'rgba(107,92,165,.55)',wands:'rgba(192,57,43,.5)',cups:'rgba(46,107,138,.5)',swords:'rgba(86,101,115,.5)',pentacles:'rgba(184,134,11,.5)'};
+        const _wrap=el.parentElement;
+        if(_wrap){ _wrap.style.setProperty('--glow-c', _GLOW[_T0.type==='major'?'major':_T0.suit]||'rgba(107,92,165,.5)'); _wrap.classList.add('glow'); setTimeout(function(){_wrap.classList.remove('glow');}, 3400); }
+      }catch(_gl){}
       const lab = document.querySelector(`.tarot-card-wrap[data-idx="${i}"] .tarot-pos-label`);
       if (lab) lab.classList.add("show");
     }, 200 + i*200);
