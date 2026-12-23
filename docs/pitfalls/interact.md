@@ -18,3 +18,5 @@
 - **坑76** 档案 mock 必须 playwright addInitScript 在 boot 前塞（getActiveProfile 读内存态，localStorage 直塞无效；传语句块非箭头函数值）。
 - **坑77** python replace 长行拼接会把锚后原行尾部重复拼上——整行匹配或 replace 后整行读回。
 - **坑78** CLI 写入必须回读验证（错误语法被 `||echo` 吞掉）。
+
+**坑204·`animationend` 会冒泡，子元素结束会提前触发父元素的定格逻辑**（v2.251.0 检视动画）：翻面容器上监听 animationend 做定格，而容器内的光泽条自己也有动画——它的结束事件冒泡上来。这次恰好翻面先结束没出事，属于侥幸。监听必须过滤 `e.target === 宿主 && e.animationName === 目标动画`，并留一个超时兜底。另：入场用 `animation-fill-mode:both` 时内联 transform 被动画接管，定格后要先移除动画类再写内联值。
