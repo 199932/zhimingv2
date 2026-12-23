@@ -159,7 +159,8 @@ console.log('assets/' + appHashed + ':', ((appOut.length + loaderJs.length) / 10
 // ---------- 4c. 体积预算（gzip 口径）——超限即失败,功能债的代价必须当场可见 ----------
 const gz = b => require('zlib').gzipSync(Buffer.from(b, 'utf8')).length;
 const appGz = gz(appOut + loaderJs);
-const BUDGET_APP_GZ = 492 * 1024; /* v2.250.2 488→492：塔罗大牌精细重绘三期6张（16-21）收官——22张全换代 */
+const BUDGET_APP_GZ = 494 * 1024; /* v2.250.3 492→494：宫廷牌重绘批1（侍+骑 权杖/圣杯4张）——批2王后4张再+2 */
+/* v2.250.2 488→492：三期6张（16-21）收官——22张大牌全换代 */
 /* v2.250.1 484→488：二期8张（8-15） */
 /* v2.249.0 480→484：一期8张（0-7） */
 /* v2.249.0 480→484：一期8张（0-7） */
