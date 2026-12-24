@@ -160,6 +160,7 @@ console.log('assets/' + appHashed + ':', ((appOut.length + loaderJs.length) / 10
 const gz = b => require('zlib').gzipSync(Buffer.from(b, 'utf8')).length;
 const appGz = gz(appOut + loaderJs);
 const BUDGET_APP_GZ = 502 * 1024; /* v2.251.0 496→502：五款独立牌背画面+三角洲式检视动画 */
+/* v2.252.0 抽卡式检视：先清 21 段不会执行的旧牌面代码(−5.1KB)再加功能(+2.5KB)，预算未调，实测 495.8KB */
 /* v2.250.4 494→496：宫廷牌16张全换代——78张塔罗全精细 */
 /* v2.250.3 492→494：宫廷批1 */
 /* v2.250.2 488→492：三期6张（16-21）收官——22张大牌全换代 */
