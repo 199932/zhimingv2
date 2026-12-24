@@ -39,10 +39,12 @@ jobs:
         run: |
           set -e
           . "$RUNNER_TEMP/livefetch.sh"
-          LOCAL=$(rg -o 'zhiming_v2_[0-9a-f]+' sw.js | head -1)
+          # 用系统自带的 grep 提取——巡检环境里没有 ripgrep，此前 40 次失败正是因为它不存在而提取为空
+          LOCAL=$(grep -oE 'zhiming_v2_[0-9a-f]+' sw.js | head -1)
           echo "仓库版本锚: $LOCAL"
+          [ -n "$LOCAL" ] || { echo "::error::仓库 sw.js 里读不到版本锚——检查 sw.js 的缓存名写法"; exit 1; }
           if BODY=$(livefetch 'https://199932.github.io/zhimingv2/sw.js?v=livecheck'); then
-            REMOTE=$(printf '%s' "$BODY" | rg -o 'zhiming_v2_[0-9a-f]+' | head -1)
+            REMOTE=$(printf '%s' "$BODY" | grep -oE 'zhiming_v2_[0-9a-f]+' | head -1)
             if [ -z "$REMOTE" ]; then
               echo "::error::线上 sw.js 有内容但没有版本锚（${#BODY} 字节）——可能返回了错误页"
               exit 1
