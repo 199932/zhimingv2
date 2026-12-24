@@ -93,12 +93,13 @@ jobs:
           . "$RUNNER_TEMP/livefetch.sh"
           REPO=$(ls assets/app.*.js | sed -E 's#assets/app\.([0-9a-f]{8})\.js#\1#')
           IDX=$(livefetch 'https://199932.github.io/zhimingv2/index.html?v=lc2' | grep -oE 'app\.[0-9a-f]{8}\.js' | head -1 | sed -E 's/app\.([0-9a-f]{8})\.js/\1/') || true
-          SW=$(livefetch 'https://199932.github.io/zhimingv2/sw.js?v=lc3' | grep -oE 'zhiming_v2_[0-9a-f]{12}' | head -1 | sed -E 's/zhiming_v2_//') || true
-          echo "仓库app=$REPO | 线上index引用=$IDX | 线上sw锚=$SW"
+          # 比的是「线上 sw.js 预缓存清单里登记的 app 文件」；sw 的缓存名是另一个独立哈希，本就不与 app 哈希相等
+          SW=$(livefetch 'https://199932.github.io/zhimingv2/sw.js?v=lc3' | grep -oE 'app\.[0-9a-f]{8}\.js' | head -1 | sed -E 's/app\.([0-9a-f]{8})\.js/\1/') || true
+          echo "仓库app=$REPO | 线上index引用=$IDX | 线上sw登记=$SW"
           [ -n "$IDX" ] || { echo "::error::线上index拉取失败——CDN抖动"; exit 1; }
-          [ -n "$SW" ] || { echo "::error::线上sw拉取失败——CDN抖动"; exit 1; }
+          [ -n "$SW" ] || { echo "::error::线上sw拉取失败或其中没有登记app文件——CDN抖动"; exit 1; }
           [ "$REPO" = "$IDX" ] || { echo "::error::坑88交错:线上index引用的app($IDX)≠仓库app($REPO)"; exit 1; }
-          [ "$REPO" = "$SW" ] || { echo "::error::坑86/88:线上sw锚($SW)≠仓库app($REPO)"; exit 1; }
+          [ "$REPO" = "$SW" ] || { echo "::error::坑86/88:线上sw登记的app($SW)≠仓库app($REPO)——离线缓存会存到另一个版本的程序"; exit 1; }
           echo "三处一致 ✓ ($REPO)"
       - name: 触发器自检（坑147:CI静默与全绿长得一样——warning不error防时序假红）
         run: |
