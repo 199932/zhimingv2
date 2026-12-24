@@ -60,6 +60,8 @@ jobs:
             echo "CDN_UNREACHABLE=1" >> "$GITHUB_ENV"
           fi
       - name: 部署记录 vs 仓库（连不上线上站点时的兜底）
+        env:
+          GITHUB_TOKEN: ${{ github.token }}   # 内部凭证不会自动成为命令里的变量，必须显式传入
         run: |
           set -e
           if [ "${CDN_UNREACHABLE:-0}" != "1" ]; then echo "线上站点可直连，本步不需要"; exit 0; fi
@@ -102,6 +104,8 @@ jobs:
           [ "$REPO" = "$SW" ] || { echo "::error::坑86/88:线上sw登记的app($SW)≠仓库app($REPO)——离线缓存会存到另一个版本的程序"; exit 1; }
           echo "三处一致 ✓ ($REPO)"
       - name: 触发器自检（坑147:CI静默与全绿长得一样——warning不error防时序假红）
+        env:
+          GITHUB_TOKEN: ${{ github.token }}   # 内部凭证不会自动成为命令里的变量，必须显式传入
         run: |
           # 这一步只做提醒：读不到运行记录时给出警告并说明原因，不判失败
           URL='https://api.github.com/repos/199932/zhimingv2/actions/runs?per_page=1'
