@@ -104,9 +104,20 @@ jobs:
       - name: 触发器自检（坑147:CI静默与全绿长得一样——warning不error防时序假红）
         run: |
           # 这一步只做提醒：读不到运行记录时给出警告并说明原因，不判失败
-          RESP=$(curl -s --max-time 30 -w '\n__HTTP__%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" \
-            'https://api.github.com/repos/199932/zhimingv2/actions/runs?per_page=1')
+          URL='https://api.github.com/repos/199932/zhimingv2/actions/runs?per_page=1'
+          RESP=$(curl -s --max-time 30 -w '\n__HTTP__%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "$URL")
           CODE=${RESP##*__HTTP__}
+          # 诊断：内部凭证被拒时，再试另一种认证写法与匿名访问，只输出状态码（不输出凭证）
+          if [ "$CODE" != "200" ]; then
+            C2=$(curl -s --max-time 30 -o /dev/null -w '%{http_code}' -H "Authorization: token $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "$URL")
+            C3=$(curl -s --max-time 30 -o /dev/null -w '%{http_code}' -H "Accept: application/vnd.github+json" "$URL")
+            echo "认证诊断: Bearer=$CODE token=$C2 匿名=$C3 凭证长度=${#GITHUB_TOKEN}"
+            if [ "$C2" = "200" ]; then
+              RESP=$(curl -s --max-time 30 -w '\n__HTTP__%{http_code}' -H "Authorization: token $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "$URL"); CODE=200
+            elif [ "$C3" = "200" ]; then
+              RESP=$(curl -s --max-time 30 -w '\n__HTTP__%{http_code}' -H "Accept: application/vnd.github+json" "$URL"); CODE=200
+            fi
+          fi
           BODY=${RESP%$'\n'__HTTP__*}
           LAST=$(printf '%s' "$BODY" | python3 -c "import json,sys; d=json.load(sys.stdin); r=d.get('workflow_runs') or []; print(r[0]['created_at'] if r else '')" || true)
           if [ -z "$LAST" ]; then
