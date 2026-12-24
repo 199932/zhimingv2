@@ -103,9 +103,16 @@ jobs:
           echo "三处一致 ✓ ($REPO)"
       - name: 触发器自检（坑147:CI静默与全绿长得一样——warning不error防时序假红）
         run: |
-          LAST=$(curl -s --max-time 30 -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" \
-            'https://api.github.com/repos/199932/zhimingv2/actions/runs?per_page=1' \
-            | python3 -c "import json,sys;d=json.load(sys.stdin);print(d['workflow_runs'][0]['created_at'])")
+          # 这一步只做提醒：读不到运行记录时给出警告并说明原因，不判失败
+          RESP=$(curl -s --max-time 30 -w '\n__HTTP__%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" \
+            'https://api.github.com/repos/199932/zhimingv2/actions/runs?per_page=1')
+          CODE=${RESP##*__HTTP__}
+          BODY=${RESP%$'\n'__HTTP__*}
+          LAST=$(printf '%s' "$BODY" | python3 -c "import json,sys; d=json.load(sys.stdin); r=d.get('workflow_runs') or []; print(r[0]['created_at'] if r else '')" || true)
+          if [ -z "$LAST" ]; then
+            echo "::warning::触发器自检本轮未完成——读不到最近一次 Actions 运行记录（HTTP $CODE: $(printf '%s' "$BODY" | head -c 140 | tr '\n' ' ')）"
+            exit 0
+          fi
           HOURS=$(( ( $(date +%s) - $(date -d "$LAST" +%s) ) / 3600 ))
           echo "最近一次 Actions 运行距现在 ${HOURS}h 前 ($LAST)"
           if [ "$HOURS" -gt 30 ]; then
