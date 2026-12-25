@@ -1916,7 +1916,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.257.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.258.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -3014,7 +3014,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.257.0-20261225'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.258.0-20261225'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -36049,417 +36049,238 @@ case 8: { // 力量（v2.256.0 重画）
 }
 
 /* --- 56 小阿卡纳 SVG 图案 --- */
-function _wandSVG(x,y,size){ // 权杖：树枝+叶子
-  const h = size||16;
-  return `<g transform="translate(${x},${y})">
-    <rect x="-1.5" y="${-h*0.5}" width="3" height="${h}" fill="#D2691E" stroke="#8B4513" stroke-width="0.4" rx="1"/>
-    <path d="M0,${-h*0.35} Q6,${-h*0.5} 4,${-h*0.15}" stroke="#228B22" stroke-width="1" fill="none"/>
-    <path d="M0,${-h*0.1} Q-6,${-h*0.25} -4,${h*0.1}" stroke="#228B22" stroke-width="1" fill="none"/>
-    <path d="M0,${h*0.15} Q5,${h*0.05} 6,${h*0.25}" stroke="#228B22" stroke-width="1" fill="none"/>
-  </g>`;
+/* ---- 共用绘制零件（v2.258.0）：人脸/衣袍/手臂/山峦/云/星月/花木等，供下方画法组合 ---- */
+const f = n => (Math.round(n * 10) / 10).toString();
+const G = (inner, attrs) => attrs ? `<g ${attrs}>${inner}</g>` : `<g>${inner}</g>`;
+const C = (cx, cy, r, attrs) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" ${attrs}/>`;
+const E = (cx, cy, rx, ry, attrs) => `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}" ${attrs}/>`;
+const P = (d, attrs) => `<path d="${d}" ${attrs}/>`;
+const st = (color, w, extra) => `stroke="${color}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"${extra ? ' ' + extra : ''}`;
+const lg = (id, stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops.map(s => `<stop offset="${s[0]}" stop-color="${s[1]}"${s[2] != null ? ` stop-opacity="${s[2]}"` : ''}/>`).join('')}</linearGradient>`;
+const rg = (id, stops) => `<radialGradient id="${id}">${stops.map(s => `<stop offset="${s[0]}" stop-color="${s[1]}"${s[2] != null ? ` stop-opacity="${s[2]}"` : ''}/>`).join('')}</radialGradient>`;
+function star(x, y, r, fill, op) {
+  let p = '';
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; p += (i ? 'L' : 'M') + f(x + rr * Math.cos(a)) + ' ' + f(y + rr * Math.sin(a)); }
+  return `<path d="${p}Z" fill="${fill}"${op != null ? ` opacity="${op}"` : ''}/>`;
 }
-function _cupSVG(x,y,size){ // 圣杯
-  const s = size||16;
-  return `<g transform="translate(${x},${y})">
-    <path d="M${-s*0.35},${-s*0.35} Q0,${-s*0.8} ${s*0.35},${-s*0.35} Q${s*0.3},${-s*0.05} 0,${-s*0.05} Q${-s*0.3},${-s*0.05} ${-s*0.35},${-s*0.35} Z" fill="#4A90E2" stroke="#1E3A8A" stroke-width="0.5"/>
-    <rect x="-1" y="${-s*0.05}" width="2" height="${s*0.22}" fill="#1E3A8A"/>
-    <rect x="${-s*0.32}" y="${s*0.17}" width="${s*0.64}" height="2" fill="#1E3A8A"/>
-    <path d="M0,${-s*0.55} Q${-s*0.1},${-s*0.45} ${-s*0.05},${-s*0.25}" stroke="#FFF" stroke-width="0.5" fill="none" opacity="0.7"/>
-  </g>`;
+function stars(list, fill, op) { return G(list.map(s => star(s[0], s[1], s[2], fill, op)).join(''), `fill="${fill}"`); }
+function star8(cx, cy, r1, r2, fill) {
+  return P(`M${cx} ${cy - r1} L${cx + r2 * 0.3} ${cy - r2 * 0.3} L${cx + r1 * 0.62} ${cy - r2 * 0.78} L${cx + r2 * 0.3} ${cy + r2 * 0.3} L${cx + r1} ${cy} L${cx + r2 * 0.3} ${cy + r2 * 0.3} L${cx + r1 * 0.62} ${cy + r2 * 0.78} L${cx + r2 * 0.3} ${cy + r2 * 0.3} L${cx} ${cy + r1} L${cx - r2 * 0.3} ${cy + r2 * 0.3} L${cx - r1 * 0.62} ${cy + r2 * 0.78} L${cx - r2 * 0.3} ${cy + r2 * 0.3} L${cx - r1} ${cy} L${cx - r2 * 0.3} ${cy - r2 * 0.3} L${cx - r1 * 0.62} ${cy - r2 * 0.78} L${cx - r2 * 0.3} ${cy - r2 * 0.3} Z`, `fill="${fill}"`)
+    .replace(new RegExp(' ' + f(cx) + ' ' + f(cy - r2 * 0.78), 'g'), ' ' + f(cx) + ' ' + f(cy - r2 * 1.1)).replace(new RegExp(' ' + f(cx) + ' ' + f(cy + r2 * 0.78), 'g'), ' ' + f(cx) + ' ' + f(cy + r2 * 1.1));
 }
-function _swordSVG(x,y,size){ // 宝剑
-  const s = size||16;
-  return `<g transform="translate(${x},${y})">
-    <polygon points="-1.5,${-s*0.5} 0,${-s*0.62} 1.5,${-s*0.5} 1.5,${s*0.2} -1.5,${s*0.2}" fill="#C0C0C0" stroke="#555" stroke-width="0.4"/>
-    <rect x="${-s*0.3}" y="${s*0.2}" width="${s*0.6}" height="2" fill="#8B4513"/>
-    <rect x="-1.5" y="${s*0.22}" width="3" height="${s*0.2}" fill="#5C3A1E"/>
-    <circle cx="0" cy="${s*0.44}" r="2" fill="#FFD700" stroke="#8B4513" stroke-width="0.3"/>
-  </g>`;
+function sun(cx, cy, r, glowId, core, n, r1, r2) {
+  let rays = '';
+  if (n) for (let i = 0; i < n; i++) { const a = i * Math.PI * 2 / n; rays += `M${f(cx + r1 * Math.cos(a))} ${f(cy + r1 * Math.sin(a))} L${f(cx + r2 * Math.cos(a))} ${f(cy + r2 * Math.sin(a))} `; }
+  return (glowId ? C(cx, cy, r * 2.6, `fill="url(#${glowId})"`) : '') + (rays ? P(rays, st('#FFD866', 1.3, 'opacity=".85"')) : '') + C(cx, cy, r, `fill="${core || '#FFF4CF'}"`);
 }
-function _pentacleSVG(x,y,size){ // 星币：五芒星币
-  const s = size||16;
-  return `<g transform="translate(${x},${y})">
-    <circle cx="0" cy="0" r="${s*0.42}" fill="#FFD700" stroke="#8B6914" stroke-width="0.6"/>
-    <circle cx="0" cy="0" r="${s*0.3}" fill="none" stroke="#8B6914" stroke-width="0.3"/>
-    <polygon points="0,${-s*0.3} ${s*0.28},${-s*0.08} ${s*0.18},${s*0.28} ${-s*0.18},${s*0.28} ${-s*0.28},${-s*0.08}" fill="#FFF" stroke="#8B6914" stroke-width="0.4"/>
-  </g>`;
+function glow(cx, cy, r, id) { return C(cx, cy, r, `fill="url(#${id})"`); }
+function moon(cx, cy, r, fill, op) { return C(cx, cy, r, `fill="${fill}" opacity="${op == null ? 1 : op}"`) + C(cx - r * 0.3, cy - r * 0.2, r * 0.16, `fill="#D9D0B8" opacity=".5"`) + C(cx + r * 0.35, cy + r * 0.3, r * 0.11, `fill="#D9D0B8" opacity=".45"`); }
+function crescent(x, y, r, fill) { const R = r * 1.3; return P(`M${f(x)} ${f(y - r)} A${f(r)} ${f(r)} 0 0 0 ${f(x)} ${f(y + r)} A${f(R)} ${f(R)} 0 0 1 ${f(x)} ${f(y - r)} Z`, `fill="${fill}"`); }
+function cloud(x, y, s, fill, op) {
+  return G(C(0, 0, 4 * s, `fill="${fill}"`) + C(5 * s, -1.6 * s, 5.2 * s, `fill="${fill}"`) + C(11 * s, 0.4 * s, 3.8 * s, `fill="${fill}"`) + P(`M-3.6 ${f(s)} L14.6 ${f(1.4 * s)} L14.6 ${f(4 * s)} L-3.6 ${f(4 * s)} Z`, `fill="${fill}"`), `transform="translate(${f(x)},${f(y)})" opacity="${op == null ? 1 : op}"`);
 }
-function _aceSuitSVG(suit, w, h){
-  const cx=w/2, cy=h/2;
-  const bg = `<g>
-    <circle cx="${cx}" cy="${cy}" r="${Math.min(w,h)*0.38}" fill="#FFFFF0" stroke="#D2B48C" stroke-width="1"/>
-    <circle cx="${cx}" cy="${cy}" r="${Math.min(w,h)*0.32}" fill="none" stroke="#FFD700" stroke-width="0.6"/>
-  </g>`;
-  let sym="";
-  if (suit==="wands"){
-    sym = `<g transform="translate(${cx},${cy-6})">
-      <rect x="-3" y="-20" width="6" height="50" fill="#D2691E" stroke="#8B4513" stroke-width="0.6" rx="2"/>
-      <path d="M0,-20 Q12,-28 6,-8" stroke="#228B22" stroke-width="1.5" fill="none"/>
-      <path d="M0,-10 Q-14,-16 -8,6" stroke="#228B22" stroke-width="1.5" fill="none"/>
-      <path d="M0,6 Q14,0 10,20" stroke="#228B22" stroke-width="1.5" fill="none"/>
-      <circle cx="0" cy="-22" r="5" fill="#FFD700" stroke="#FF8C00" stroke-width="0.6"/>
-    </g>`;
-  } else if (suit==="cups"){
-    sym = `<g transform="translate(${cx},${cy})">
-      <path d="M-22,-14 Q0,-40 22,-14 Q18,6 0,6 Q-18,6 -22,-14 Z" fill="#4A90E2" stroke="#1E3A8A" stroke-width="1"/>
-      <rect x="-3" y="6" width="6" height="10" fill="#1E3A8A"/>
-      <rect x="-20" y="16" width="40" height="4" fill="#1E3A8A"/>
-      <path d="M-10,-20 Q0,-34 10,-20 Q6,-10 0,-10 Q-6,-10 -10,-20 Z" fill="#FFF" opacity="0.5"/>
-      <path d="M0,-22 Q-6,-12 3,8" stroke="#87CEEB" stroke-width="1.2" fill="none" opacity="0.6"/>
-    </g>`;
-  } else if (suit==="swords"){
-    sym = `<g transform="translate(${cx},${cy-8})">
-      <polygon points="-3,-34 0,-44 3,-34 3,18 -3,18" fill="#D3D3D3" stroke="#4A4A4A" stroke-width="0.8"/>
-      <rect x="-14" y="18" width="28" height="4" fill="#8B4513"/>
-      <rect x="-2" y="22" width="4" height="14" fill="#5C3A1E"/>
-      <!-- 皇冠 -->
-      <g transform="translate(0,-46)"><polygon points="-8,6 -8,-2 -4,2 0,-6 4,2 8,-2 8,6" fill="#FFD700" stroke="#8B6914" stroke-width="0.5"/>
-        <circle cx="-5" cy="-1" r="1.2" fill="#DC143C"/><circle cx="0" cy="-4" r="1.2" fill="#4169E1"/><circle cx="5" cy="-1" r="1.2" fill="#DC143C"/></g>
-      <!-- 橄榄叶 -->
-      <g stroke="#228B22" stroke-width="1.2" fill="none">
-        <path d="M-16,-6 Q-30,-14 -26,-30"/>
-        <path d="M16,-6 Q30,-14 26,-30"/>
-      </g>
-      <g fill="#228B22"><ellipse cx="-22" cy="-18" rx="2" ry="3"/><ellipse cx="-26" cy="-26" rx="2" ry="3"/>
-        <ellipse cx="22" cy="-18" rx="2" ry="3"/><ellipse cx="26" cy="-26" rx="2" ry="3"/></g>
-    </g>`;
+function hills(y, color, op, k) { k = k || 6; return P(`M0 ${y} Q16 ${y - k} 32 ${y} Q48 ${y - k * 1.2} 64 ${y} Q80 ${y - k * 0.8} 96 ${y} L96 148 L0 148 Z`, `fill="${color}"${op != null ? ` opacity="${op}"` : ''}`); }
+function ridge(pts, color, op) { return P(`M${pts.map(p => p[0] + ' ' + p[1]).join(' L')} L96 148 L0 148 Z`, `fill="${color}"${op != null ? ` opacity="${op}"` : ''}`); }
+function ground(y, fill) { return P(`M0 ${y} Q24 ${y - 3} 48 ${y} Q72 ${y + 1} 96 ${y - 2} L96 148 L0 148 Z`, `fill="${fill}"`); }
+function sea(y, fill, line) { return P(`M0 ${y} Q24 ${y - 2} 48 ${y} Q72 ${y + 1} 96 ${y - 1} L96 148 L0 148 Z`, `fill="${fill}"`) + P(`M8 ${y + 7} Q20 ${y + 5} 32 ${y + 7} M52 ${y + 12} Q64 ${y + 10} 76 ${y + 12} M22 ${y + 18} Q34 ${y + 16} 46 ${y + 18}`, st(line, 0.7, 'opacity=".5"')); }
+function tuft(x, y, s, col) { return P(`M${f(x)} ${f(y)} q-1.4 -3 -2.6 -4.2 M${f(x)} ${f(y)} q0 -3.6 0.4 -5.4 M${f(x)} ${f(y)} q1.6 -2.6 3 -3.6`, st(col, 0.7 * s)); }
+function flower(x, y, col) {
+  let p = '';
+  for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; p += C(x + 1.1 * Math.cos(a), y + 1.1 * Math.sin(a), 0.75, `fill="${col}"`); }
+  return p + C(x, y, 0.6, `fill="#F6C445"`);
+}
+function bloom(x, y, k) {
+  k = k || 1; let p = '';
+  for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; p += C(0.9 * k * Math.cos(a), 0.9 * k * Math.sin(a), 0.55 * k, `fill="#FFFFFF"`); }
+  return G(p + C(0, 0, 0.45 * k, `fill="#F6C445"`), `transform="translate(${f(x)},${f(y)})"`);
+}
+function tree(x, y, h, trunk, leaf) { return P(`M${f(x - 0.9)} ${f(y)} L${f(x - 0.6)} ${f(y - h * 0.55)} L${f(x + 0.6)} ${f(y - h * 0.55)} L${f(x + 0.9)} ${f(y)} Z`, `fill="${trunk}"`) + G(C(0, -h * 0.62, h * 0.3, `fill="${leaf}"`) + C(-h * 0.2, -h * 0.78, h * 0.26, `fill="${leaf}"`) + C(h * 0.2, -h * 0.8, h * 0.27, `fill="${leaf}"`) + C(0, -h * 0.95, h * 0.22, `fill="${leaf}"`), `transform="translate(${f(x)},${f(y)})"`); }
+function bird(x, y, s, col) { return P(`M${f(x - 3 * s)} ${f(y)} Q${f(x - 1.4 * s)} ${f(y - 1.8 * s)} ${f(x)} ${f(y)} Q${f(x + 1.4 * s)} ${f(y - 1.8 * s)} ${f(x + 3 * s)} ${f(y)}`, st(col, 0.7)); }
+function flame(x, y, s, inner, outer) {
+  return G(P(`M0 0 Q-3.4 -3.2 -2.2 -7 Q-1 -10.2 0 -12 Q1 -10.2 2.2 -7 Q3.4 -3.2 0 0 Z`, `fill="${outer}"`) + P(`M0 0 Q-1.6 -2.4 -0.9 -5 Q-0.3 -6.6 0 -7.8 Q0.9 -6 1 -4.4 Q1.6 -2.4 0 0 Z`, `fill="${inner}"`), `transform="translate(${f(x)},${f(y)}) scale(${f(s)})"`);
+}
+function pillar(x, w, top, bottom, fill, cap, op) {
+  return G(P(`M${f(x - 1.4)} ${f(top)} L${f(x + w + 1.4)} ${f(top)} L${f(x + w + 1.4)} ${f(top + 3)} L${f(x - 1.4)} ${f(top + 3)} Z`, `fill="${cap}"`) + P(`M${f(x)} ${f(top + 3)} L${f(x + w)} ${f(top + 3)} L${f(x + w)} ${f(bottom - 3)} L${f(x)} ${f(bottom - 3)} Z`, `fill="${fill}"`) + P(`M${f(x - 1.4)} ${f(bottom - 3)} L${f(x + w + 1.4)} ${f(bottom - 3)} L${f(x + w + 1.4)} ${f(bottom)} L${f(x - 1.4)} ${f(bottom)} Z`, `fill="${cap}"`) + P(`M${f(x + w * 0.3)} ${f(top + 5)} L${f(x + w * 0.3)} ${f(bottom - 5)} M${f(x + w * 0.7)} ${f(top + 5)} L${f(x + w * 0.7)} ${f(bottom - 5)}`, st('#000000', 0.5, 'opacity=".18"')), `opacity="${op == null ? 1 : op}"`);
+}
+function head(cx, cy, o) {
+  o = o || {};
+  const skin = o.skin || '#F6D2B6', hair = o.hair || '#3A2638', line = o.browColor || '#4A2C38';
+  const neck = P('M-1.8 5.6 L-2 10.6 L2 10.6 L1.8 5.6 Z', `fill="${o.skinShade || '#EDC3A6'}"`);
+  const back = o.long ? P('M-6.4 1 Q-7.6 -6.6 0 -7.6 Q7.6 -6.6 6.4 1 Q7.4 8 5.6 14.4 L-5.6 14.4 Q-7.4 8 -6.4 1 Z', `fill="${hair}"`) : '';
+  const ears = C(-6, 1.3, 1.2, `fill="${skin}"`) + C(6, 1.3, 1.2, `fill="${skin}"`);
+  const face = P('M-6 -0.7 Q-6 -6.1 0 -6.3 Q6 -6.1 6 -0.7 Q6 3.9 3 5.7 Q0 7.3 -3 5.7 Q-6 3.9 -6 -0.7 Z', `fill="${skin}"`);
+  const cap = P('M-6.6 0.7 Q-7.8 -7.9 0 -8.7 Q7.8 -7.9 6.6 0.7 Q6.2 -2.9 4.4 -3.7 Q3 -2.3 1.6 -3.9 Q0 -2.3 -1.6 -3.9 Q-3 -2.3 -4.4 -3.7 Q-6.2 -2.9 -6.6 0.7 Z', `fill="${hair}"`);
+  const locks = o.long ? P('M-6.6 0.7 Q-7.4 6.4 -6.2 12.6 Q-5.4 10.2 -5.3 5.2 Q-6 2.4 -6.6 0.7 Z M6.6 0.7 Q7.4 6.4 6.2 12.6 Q5.4 10.2 5.3 5.2 Q6 2.4 6.6 0.7 Z', `fill="${hair}"`) : '';
+  const shine = P('M-3.4 -6.6 Q-0.4 -8 2.6 -7', st(o.hairShine || '#8A6A7A', 0.6, 'opacity=".8"'));
+  let eyes = '';
+  if (o.eyes === 'open') {
+    const iris = o.iris || '#5A3A2A';
+    eyes = P('M-4.6 0.8 Q-3.2 -1.4 -1.8 0.8 Q-3.2 2.5 -4.6 0.8 Z M1.8 0.8 Q3.2 -1.4 4.6 0.8 Q3.2 2.5 1.8 0.8 Z', `fill="#FFFFFF"`) + C(-3.2, 0.9, 0.95, `fill="${iris}"`) + C(3.2, 0.9, 0.95, `fill="${iris}"`) + C(-3.2, 0.9, 0.45, `fill="#24161A"`) + C(3.2, 0.9, 0.45, `fill="#24161A"`) + C(-3.5, 0.6, 0.24, `fill="#FFFFFF"`) + C(2.9, 0.6, 0.24, `fill="#FFFFFF"`) + P('M-4.6 0.8 Q-3.2 -1.5 -1.8 0.8 M1.8 0.8 Q3.2 -1.5 4.6 0.8', st(line, 0.5));
+  } else if (o.eyes === 'happy') {
+    eyes = P('M-4.6 0.9 Q-3.2 -0.8 -1.8 0.9 M1.8 0.9 Q3.2 -0.8 4.6 0.9', st(line, 0.85));
+  } else { // calm：垂目
+    eyes = P('M-4.5 0.6 Q-3.2 1.7 -1.9 0.6 M1.9 0.6 Q3.2 1.7 4.5 0.6', st(line, 0.75));
+  }
+  const brows = o.noBrow ? '' : P('M-4.6 -1.7 Q-3.3 -2.5 -2 -1.9 M2 -1.9 Q3.3 -2.5 4.6 -1.7', st(o.brow || line, 0.5, 'opacity=".85"'));
+  const blush = E(-4.2, 2.9, 1.25, 0.75, `fill="#F58C8C" opacity=".32"`) + E(4.2, 2.9, 1.25, 0.75, `fill="#F58C8C" opacity=".32"`);
+  const nose = P('M0.2 1.6 Q0.7 2.6 0 3', st(o.skinShade || '#D9A488', 0.5));
+  let mouth = '';
+  if (o.mouth === 'open') mouth = P('M-2.2 4 Q0 6.6 2.2 4 Z', `fill="${o.mouthColor || '#D9503A'}"`) + P('M-1.2 5.1 Q0 6.1 1.2 5.1', st('#F58A7A', 0.5, 'opacity=".8"'));
+  else if (o.mouth === 'small') mouth = P('M-1.3 4.2 Q0 5 1.3 4.2', st(o.lip || '#D4787A', 0.7));
+  else mouth = P('M-2.2 4 Q0 5.8 2.2 4', st(o.lip || '#C9503A', 0.75));
+  const beard = o.beard ? P('M-4.8 3.2 Q-4.6 9.4 0 12.2 Q4.6 9.4 4.8 3.2 Q2.2 6.4 0 6.2 Q-2.2 6.4 -4.8 3.2 Z', `fill="${o.beard}"`) + P('M-0.8 8.2 Q0 9 0.8 8.2', st('#000000', 0.4, 'opacity=".12"')) : '';
+  const moust = o.beard ? P('M-2.6 3.4 Q0 4.6 2.6 3.4', st(o.beard, 0.9)) : '';
+  return G(neck + back + ears + face + (beard ? beard : '') + cap + locks + shine + (o.eyes === 'open' ? '' : '') + brows + eyes + (beard ? '' : blush) + nose + (beard ? moust : '') + mouth, `transform="translate(${f(cx)},${f(cy)})"`);
+}
+function robe(cx, sy, hy, sw, hw, fill, shade, light) {
+  return P(`M${f(cx - sw)} ${f(sy)} Q${f(cx - sw - 2)} ${f((sy + hy) / 2)} ${f(cx - hw)} ${f(hy)} L${f(cx + hw)} ${f(hy)} Q${f(cx + sw + 2)} ${f((sy + hy) / 2)} ${f(cx + sw)} ${f(sy)} Z`, `fill="${fill}"`)
+    + P(`M${f(cx - sw * 0.45)} ${f(sy + 6)} Q${f(cx - hw * 0.5)} ${f((sy + hy) / 2)} ${f(cx - hw * 0.55)} ${f(hy - 2)} M${f(cx + sw * 0.1)} ${f(sy + 6)} L${f(cx + sw * 0.05)} ${f(hy - 2)}`, st(shade || '#000000', 0.7, 'opacity=".3"'))
+    + (light ? P(`M${f(cx + sw * 0.5)} ${f(sy + 4)} Q${f(cx + hw * 0.7)} ${f((sy + hy) / 2)} ${f(cx + hw * 0.9)} ${f(hy - 1)}`, st(light, 0.9, 'opacity=".8"')) : '');
+}
+function arm(x1, y1, cx1, cy1, x2, y2, sleeve, sw, skin, kw) {
+  return P(`M${f(x1)} ${f(y1)} Q${f(cx1)} ${f(cy1)} ${f((cx1 + x2) / 2)} ${f((cy1 + y2) / 2)}`, st(sleeve, sw)) + P(`M${f((cx1 + x2) / 2)} ${f((cy1 + y2) / 2)} L${f(x2)} ${f(y2)}`, st(skin, kw || 1.7));
+}
+function hand(x, y, r, skin) { return C(x, y, r || 1.4, `fill="${skin}"`); }
+function sword(x, y, len, rot, blade) { return G(P(`M0 0 L0 ${-len}`, st(blade || '#D9E2EC', 1.5)) + P(`M-0.3 -1 L-0.3 ${-len + 1}`, st('#FFFFFF', 0.5, 'opacity=".9"')) + P(`M-3 -2.4 L3 -2.4`, st('#D9A93A', 1.3)) + C(0, 1.6, 1.2, `fill="#D9A93A"`), `transform="translate(${f(x)},${f(y)}) rotate(${rot || 0})"`); }
+function cup(x, y, s, fill) { return G(P('M-4 -6 L4 -6 Q3.6 -1 0 0 Q-3.6 -1 -4 -6 Z', `fill="${fill}"`) + P('M0 0 L0 4 M-2.4 4.6 L2.4 4.6', st(fill, 1.2)) + P('M-3 -5.4 Q-2.6 -2.4 -1 -1.2', st('#FFFFFF', 0.5, 'opacity=".7"')), `transform="translate(${f(x)},${f(y)}) scale(${f(s)})"`); }
+function wand(x, y, len, rot, col) { return G(P(`M0 0 L0 ${-len}`, st(col || '#8A5A2A', 1.6)) + P(`M0 ${-len} l-1.2 2.2 M0 ${-len} l1.2 2.2`, st(col || '#8A5A2A', 0.8)) + C(0, -len - 0.4, 0.8, `fill="${col || '#8A5A2A'}"`), `transform="translate(${f(x)},${f(y)}) rotate(${rot || 0})"`); }
+function coin(x, y, r) { return G(C(0, 0, r, `fill="#F2C94C" stroke="#B8860B" stroke-width="0.6"`) + star(0, 0, r * 0.66, '#FFF3C4'), `transform="translate(${f(x)},${f(y)})"`); }
+function crown(cx, y, s, fill) { return G(P('M-6 0 L-6.6 -4.4 L-3.4 -2 L0 -5.6 L3.4 -2 L6.6 -4.4 L6 0 Z', `fill="${fill}" stroke="#B8860B" stroke-width="0.5"`) + C(-6.6, -4.9, 0.8, `fill="${fill}"`) + C(0, -6.1, 0.8, `fill="${fill}"`) + C(6.6, -4.9, 0.8, `fill="${fill}"`), `transform="translate(${f(cx)},${f(y)}) scale(${f(s || 1)})"`); }
+/* ---- 数字牌与宫廷牌画法（v2.258.0 重画）：四花色场景 + 数字装饰 + 四种人物模板，替代旧的「符号摆点位」模板 ---- */
+/* ===== 数字牌与宫廷牌（v2.258.0 重画）：四花色场景 + 数字装饰 + 四种人物 ===== */
+var MSUIT = {
+  wands: { sky: 'pwSky', glow: 'pwGlow', robe: '#E07A2A', robe2: '#B33A1A', dark: '#7A2A12', light: '#F6C445', accent: '#F2C94C' },
+  cups: { sky: 'pcSky', glow: 'pcGlow', robe: '#3F6FB8', robe2: '#1F3F7A', dark: '#14294F', light: '#BFE6F7', accent: '#CFE6F7' },
+  swords: { sky: 'psSky', glow: 'psGlow', robe: '#6B7B8C', robe2: '#3A4A5A', dark: '#232E38', light: '#D9DDE6', accent: '#D9DDE6' },
+  pentacles: { sky: 'ppSky', glow: 'ppGlow', robe: '#C9962A', robe2: '#7A5A1A', dark: '#4A3610', light: '#F2C94C', accent: '#F6C445' }
+};
+function minorDefs(suit) {
+  var d = lg('syWand', [[0, '#C9802A'], [0.5, '#8A4A1E'], [1, '#6A3A12']]) + lg('syCup', [[0, '#F6E08A'], [0.5, '#D9A93A'], [1, '#B8860B']])
+    + lg('syBlade', [[0, '#FFFFFF'], [0.5, '#C9D2DC'], [1, '#8A96A6']]) + rg('syCoin', [[0, '#FFF2B0'], [0.7, '#F2C94C'], [1, '#C9962A']]);
+  if (suit === 'wands') d += lg('pwSky', [[0, '#D9603A'], [0.45, '#F2933A'], [0.8, '#F9D9A0'], [1, '#FBEFD2']]) + rg('pwGlow', [[0, '#FFF4CF', 0.95], [0.5, '#F7C948', 0.45], [1, '#F7C948', 0]]) + lg('pwGnd', [[0, '#C9822A'], [1, '#8A4A1E']]);
+  else if (suit === 'cups') d += lg('pcSky', [[0, '#E88AA8'], [0.5, '#F9D2DC'], [0.8, '#E8F4F8'], [1, '#D8ECF4']]) + rg('pcGlow', [[0, '#FFFFFF', 0.9], [0.5, '#FFE6EE', 0.5], [1, '#FFE6EE', 0]]) + lg('pcSea', [[0, '#6AB0D8'], [1, '#2A5A8A']]);
+  else if (suit === 'swords') d += lg('psSky', [[0, '#6A9AD0'], [0.6, '#C9DDF0'], [1, '#EEF4FA']]) + rg('psGlow', [[0, '#FFFFFF', 0.85], [0.5, '#FFFFFF', 0.4], [1, '#FFFFFF', 0]]) + lg('psMtn', [[0, '#8A9AAB'], [1, '#5A6A7A']]);
+  else d += lg('ppSky', [[0, '#A8D8EE'], [0.6, '#E8F4D8'], [1, '#F7F4DC']]) + rg('ppGlow', [[0, '#FFF8D8', 0.9], [0.5, '#F6E08A', 0.45], [1, '#F6E08A', 0]]) + lg('ppFld', [[0, '#8AC45A'], [1, '#3E7A32']]);
+  return d;
+}
+function minorWorld(suit) {
+  if (suit === 'wands') return glow(48, 104, 30, 'pwGlow') + C(48, 104, 8, `fill="#FFF4CF"`) + hills(96, '#9A4A2A', 0.8, 5)
+    + P('M0 104 Q24 100 48 104 Q72 100 96 104 L96 148 L0 148 Z', `fill="url(#pwGnd)"`)
+    + tuft(12, 124, 1.1, '#E8702A') + tuft(84, 128, 1, '#E8702A') + tuft(20, 138, 1.2, '#E8702A') + tuft(76, 142, 1.1, '#E8702A');
+  if (suit === 'cups') return glow(74, 34, 16, 'pcGlow') + C(74, 34, 5, `fill="#FFF8DC"`)
+    + P('M66 98 Q72 91 81 98 Z', `fill="#6A9AB8"`)
+    + P('M0 100 Q48 96 96 100 L96 148 L0 148 Z', `fill="url(#pcSea)"`)
+    + P('M8 108 Q18 106 28 108 M40 114 Q52 112 62 114 M22 124 Q34 122 44 124 M62 130 Q74 128 84 130', st('#BFE6F7', 0.7, 'opacity=".7"'));
+  if (suit === 'swords') return P('M6 40 Q20 34 34 40 Q46 45 58 38 M14 56 Q28 50 42 56', st('#FFFFFF', 1.1, 'opacity=".75"'))
+    + P('M0 100 L16 70 L28 84 L44 58 L58 82 L72 66 L96 96 L96 148 L0 148 Z', `fill="url(#psMtn)"`)
+    + P('M12 76 L16 70 L20 76 Z M40 64 L44 58 L48 64 Z M68 72 L72 66 L76 72 Z', `fill="#FFFFFF" opacity=".9"`)
+    + P('M0 112 Q48 106 96 112 L96 148 L0 148 Z', `fill="#7A8A9A"`);
+  return sun(74, 28, 6, 'ppGlow') + hills(92, '#6AA84A', 1, 5) + P('M0 100 Q48 96 96 100 L96 148 L0 148 Z', `fill="url(#ppFld)"`)
+    + tree(10, 99, 17, '#6A4A2A', '#4E9A5A') + tree(86, 99, 17, '#6A4A2A', '#4E9A5A') + tuft(24, 134, 1, '#2E6A2A') + tuft(72, 138, 1, '#2E6A2A');
+}
+function minorMotif(n, S) {
+  if (n === 2) return P('M48 46 Q30 60 40 74 Q52 84 48 100', st('#5A9A4A', 2.2)) + P('M48 46 Q66 60 56 74 Q44 84 48 100', st('#5A9A4A', 2.2))
+    + [[39, 58], [57, 58], [43, 71], [53, 71], [46, 90], [50, 90]].map(function (p) { return E(p[0], p[1], 2.4, 1.2, `fill="#6AB04A" transform="rotate(${p[0] < 48 ? -40 : 40} ${p[0]} ${p[1]})"`); }).join('') + flower(48, 82, S.light);
+  if (n === 3) return P('M14 56 Q34 40 48 62 Q62 84 82 66', st(S.light, 1.6, 'opacity=".85"')) + P('M14 100 Q34 116 48 96 Q62 76 82 92', st(S.light, 1.6, 'opacity=".85"'));
+  if (n === 4) return P('M22 28 L22 120 M74 28 L74 120 M18 28 L78 28 M18 120 L78 120', st(S.accent, 1.6, 'opacity=".85"')) + C(48, 28, 2.4, `fill="${S.accent}"`) + C(48, 120, 2.4, `fill="${S.accent}"`);
+  if (n === 5) return cloud(30, 42, 1.2, '#6A7488', 0.5) + cloud(64, 102, 1.3, '#6A7488', 0.45) + P('M20 52 L18 58 M28 54 L26 60 M66 114 L64 120 M76 112 L74 118', st('#D9DDE6', 0.7, 'opacity=".7"'));
+  if (n === 6) return [14, 26, 38, 58, 70, 82].map(function (x, i) { return P(`M${x} 146 L${x} ${132 + (i % 2) * 4}`, st('#4E9A3A', 1)) + flower(x, 130 + (i % 2) * 4, i % 2 ? '#F6F2FF' : '#F2C94C'); }).join('');
+  if (n === 7) return P('M10 50 Q30 42 48 50 Q66 58 86 48 M10 96 Q30 104 48 96 Q66 88 86 98', st(S.light, 1.3, 'opacity=".8"'));
+  if (n === 8) return moon(48, 22, 5, '#FFF4CF') + stars([[12, 20, 1], [84, 22, 1], [20, 40, 0.8], [76, 42, 0.8]], '#FFFFFF', 0.85);
+  if (n === 9) { var d = ''; for (var i = 0; i < 10; i++) { var a = Math.PI * (0.1 + i * 0.08); d += `M48 8 L${f(48 + 44 * Math.cos(a))} ${f(8 + 52 * Math.sin(a))} `; } return P(d, st(S.light, 1.2, 'opacity=".5"')); }
+  if (n === 10) return P('M8 120 A40 40 0 0 1 88 120', st('#E85A5A', 3.2, 'opacity=".7"')) + P('M12 120 A36 36 0 0 1 84 120', st('#F2C94C', 3.2, 'opacity=".7"')) + P('M16 120 A32 32 0 0 1 80 120', st('#6AB0D8', 3.2, 'opacity=".7"'));
+  return '';
+}
+function minorPts(n) {
+  var T = 38, B = 114, M = 76;
+  return {
+    2: [[48, T], [48, B]],
+    3: [[48, T], [28, B], [68, B]],
+    4: [[28, T], [68, T], [28, B], [68, B]],
+    5: [[48, 32], [26, M - 2], [70, M - 2], [28, B + 4], [68, B + 4]],
+    6: [[28, T], [68, T], [28, M], [68, M], [28, B], [68, B]],
+    7: [[28, T], [68, T], [48, M - 8], [20, M + 8], [76, M + 8], [28, B], [68, B]],
+    8: [[30, T], [66, T], [30, M - 20], [66, M - 20], [30, M + 20], [66, M + 20], [30, B], [66, B]],
+    9: [[28, T], [48, T], [68, T], [20, M], [76, M], [28, B], [48, B], [68, B], [48, M]],
+    10: [[26, 34], [70, 34], [48, 50], [26, M - 6], [70, M - 6], [48, M + 12], [26, M + 26], [70, M + 26], [26, B + 4], [70, B + 4]]
+  }[n] || [];
+}
+function _wandSVG(x, y, size) {
+  var h = size || 16, k = h / 16;
+  return G(`<rect x="${-1.9 * k}" y="${-h * 0.5}" width="${3.8 * k}" height="${h}" rx="${1.6 * k}" fill="url(#syWand)" stroke="#6A3A12" stroke-width="0.5"/><path d="M${-0.8 * k} ${-h * 0.42} L${-0.8 * k} ${h * 0.42}" stroke="#F2C07A" stroke-width="${0.7 * k}" fill="none" opacity=".8"/>`
+    + P(`M0 ${-h * 0.28} Q${7 * k} ${-h * 0.42} ${6 * k} ${-h * 0.1} Q${3 * k} ${-h * 0.12} 0 ${-h * 0.28} Z`, `fill="#5AA84A" stroke="#2E6A2A" stroke-width="0.4"`)
+    + P(`M0 ${h * 0.12} Q${-7 * k} 0 ${-6 * k} ${h * 0.3} Q${-3 * k} ${h * 0.28} 0 ${h * 0.12} Z`, `fill="#4E9A3A" stroke="#2E6A2A" stroke-width="0.4"`)
+    + C(0, -h * 0.5, 2.6 * k, `fill="#F2C94C" stroke="#B8860B" stroke-width="0.5"`), `transform="translate(${f(x)},${f(y)})"`);
+}
+function _cupSVG(x, y, size) {
+  var k = (size || 16) / 16;
+  return G(P(`M${-6.6 * k} ${-7 * k} Q0 ${-12.4 * k} ${6.6 * k} ${-7 * k} Q${6 * k} ${-1.6 * k} 0 ${-1.2 * k} Q${-6 * k} ${-1.6 * k} ${-6.6 * k} ${-7 * k} Z`, `fill="url(#syCup)" stroke="#8A6A1A" stroke-width="0.5"`)
+    + `<rect x="${-1 * k}" y="${-1.2 * k}" width="${2 * k}" height="${3.4 * k}" fill="#B8860B"/><rect x="${-4.2 * k}" y="${2.2 * k}" width="${8.4 * k}" height="${1.8 * k}" rx="${0.6 * k}" fill="#D9A93A" stroke="#8A6A1A" stroke-width="0.4"/>`
+    + P(`M${-4.2 * k} ${-7.4 * k} Q${-2.4 * k} ${-9.6 * k} ${-0.6 * k} ${-8.8 * k}`, st('#FFFFFF', 0.7 * k, 'opacity=".75"'))
+    + C(0, -4.6 * k, 1.1 * k, `fill="#3F7FC8" stroke="#1F3F7A" stroke-width="0.4"`), `transform="translate(${f(x)},${f(y)})"`);
+}
+function _swordSVG(x, y, size) {
+  var h = size || 16, k = h / 16;
+  return G(P(`M0 ${-h * 0.62} L${2 * k} ${-h * 0.5} L${1.6 * k} ${h * 0.22} L${-1.6 * k} ${h * 0.22} L${-2 * k} ${-h * 0.5} Z`, `fill="url(#syBlade)" stroke="#5A6676" stroke-width="0.5"`)
+    + P(`M0 ${-h * 0.56} L0 ${h * 0.16}`, st('#FFFFFF', 0.6 * k, 'opacity=".85"'))
+    + `<rect x="${-5 * k}" y="${h * 0.22}" width="${10 * k}" height="${1.7 * k}" rx="${0.6 * k}" fill="#D9A93A" stroke="#8A6A1A" stroke-width="0.4"/><rect x="${-1.1 * k}" y="${h * 0.22}" width="${2.2 * k}" height="${h * 0.26}" fill="#6A3A12"/>`
+    + C(0, h * 0.52, 1.6 * k, `fill="#F2C94C" stroke="#B8860B" stroke-width="0.4"`), `transform="translate(${f(x)},${f(y)})"`);
+}
+function _pentacleSVG(x, y, size) {
+  var k = (size || 16) / 16;
+  return G(C(0, 0, 7.4 * k, `fill="url(#syCoin)" stroke="#8A6A1A" stroke-width="0.7"`) + C(0, 0, 6 * k, `fill="none" stroke="#B8860B" stroke-width="0.4" opacity=".8"`) + star(0, 0, 5.4 * k, '#8A6A1A'), `transform="translate(${f(x)},${f(y)})"`);
+}
+function _aceSuitSVG(suit) {
+  var S = MSUIT[suit], sym = { wands: _wandSVG, cups: _cupSVG, swords: _swordSVG, pentacles: _pentacleSVG }[suit], d = '';
+  for (var i = 0; i < 12; i++) { var a = i * Math.PI / 6; d += `M${f(48 + 14 * Math.cos(a))} ${f(72 + 14 * Math.sin(a))} L${f(48 + 30 * Math.cos(a))} ${f(72 + 30 * Math.sin(a))} `; }
+  return G('<defs>' + minorDefs(suit) + rg('aceGlow', [[0, '#FFFFFF', 0.9], [0.5, '#FFF4CF', 0.5], [1, '#FFF4CF', 0]]) + '</defs>'
+    + `<rect width="96" height="148" fill="url(#${S.sky})"/>` + minorWorld(suit)
+    + glow(48, 70, 36, 'aceGlow') + P(d, st('#FFFFFF', 1, 'opacity=".6"'))
+    + sym(48, 66, suit === 'pentacles' ? 28 : 33)
+    + cloud(30, 114, 1.4, '#FFFFFF', 0.95) + cloud(58, 120, 1.3, '#FFFFFF', 0.95)
+    + P('M40 110 Q44 101 50 103 Q55 105 52 110 Q47 114 40 110 Z', `fill="#F6D2B6"`));
+}
+function _courtSVG(suit, rank) {
+  var S = MSUIT[suit], sym = { wands: _wandSVG, cups: _cupSVG, swords: _swordSVG, pentacles: _pentacleSVG }[suit];
+  var skin = '#F3CDB0', body = '';
+  if (rank === 11) {
+    body = robe(48, 84, 128, 6, 7.6, S.robe, S.robe2) + P('M42 86 Q48 90 54 86 L54 92 Q48 95 42 92 Z', `fill="${S.accent}"`)
+      + arm(43, 88, 40, 80, 42, 72, S.robe, 2.9, skin) + hand(43, 70.6, 1.2, skin)
+      + arm(53, 88, 56, 80, 54, 72, S.robe, 2.9, skin) + hand(53, 70.6, 1.2, skin)
+      + head(48, 76, { hair: '#3A2A22', eyes: 'open', iris: '#4A6A3A' })
+      + sym(48, 61, 15);
+  } else if (rank === 12) {
+    body = robe(48, 84, 128, 7, 7.6, S.robe2, S.dark) + P('M41 86 Q48 92 55 86 L55 100 Q48 104 41 100 Z', `fill="#D9DDE6"`) + P('M44 88 L44 100 M48 90 L48 102 M52 88 L52 100', st('#8A96A6', 0.6))
+      + P('M40 84 Q35 102 38 126 L44 126 Q42 102 44 86 Z', `fill="${S.robe}"`) + P('M56 84 Q61 102 58 126 L52 126 Q54 102 50 86 Z', `fill="${S.robe}"`)
+      + arm(43, 90, 39, 96, 36, 86, S.robe2, 3, '#D9DDE6') + hand(35.6, 84.4, 1.3, skin)
+      + arm(53, 90, 57, 98, 60, 104, S.robe2, 3, skin) + hand(60.6, 105.4, 1.3, skin)
+      + sym(35.6, 73, 17)
+      + head(48, 74, { hair: '#3A2A22', eyes: 'open', iris: '#3A4A6A' })
+      + P('M41.4 74 Q41 64 48 63.6 Q55 64 54.6 74 Q54.2 70 48 69.6 Q41.8 70 41.4 74 Z', `fill="#C9D2DC" stroke="#6A7A8A" stroke-width="0.6"`)
+      + P('M48 63.6 Q46 54 52 50 Q50 58 50.4 63.4 Z', `fill="${S.robe}"`);
+  } else if (rank === 13) {
+    body = P('M34 64 L62 64 L62 118 L34 118 Z', `fill="${S.dark}" stroke="${S.accent}" stroke-width="0.7"`) + P('M30 118 L66 118 L66 124 L30 124 Z', `fill="${S.robe2}"`)
+      + robe(48, 82, 122, 7.4, 11, S.robe, S.robe2)
+      + arm(42.6, 86, 37.6, 96, 40, 104, S.robe, 2.9, skin) + hand(40.6, 105.4, 1.2, skin) + sym(41, 113, 13)
+      + arm(53.4, 86, 58.4, 96, 56, 104, S.robe, 2.9, skin) + hand(55.4, 105.4, 1.2, skin)
+      + head(48, 73, { hair: '#8A5A2A', long: true, eyes: 'calm' }) + crown(48, 66.6, 0.9, S.accent)
+      + flower(22, 128, '#F6F2FF') + flower(74, 128, S.light) + tuft(28, 136, 1, '#4E8A3A') + tuft(68, 136, 1, '#4E8A3A');
   } else {
-    sym = `<g transform="translate(${cx},${cy})">
-      <circle cx="0" cy="0" r="26" fill="#FFD700" stroke="#8B6914" stroke-width="1.5"/>
-      <circle cx="0" cy="0" r="20" fill="none" stroke="#8B6914" stroke-width="0.8"/>
-      <circle cx="0" cy="0" r="14" fill="#FFF8DC" stroke="#8B6914" stroke-width="0.6"/>
-      <polygon points="0,-18 7,-5 11,14 -11,14 -7,-5" fill="#FFF" stroke="#8B6914" stroke-width="0.8"/>
-      <polygon points="0,-10 4,-2 6,7 -6,7 -4,-2" fill="#FFD700" stroke="#8B6914" stroke-width="0.5"/>
-    </g>`;
+    body = P('M34 62 L62 62 L62 118 L34 118 Z', `fill="${S.dark}" stroke="${S.accent}" stroke-width="0.7"`) + P('M30 118 L66 118 L66 124 L30 124 Z', `fill="${S.robe2}"`)
+      + robe(48, 82, 122, 7.8, 10.6, S.robe, S.robe2) + P('M41 86 L55 86 L55 100 L41 100 Z', `fill="${S.accent}" opacity=".55"`)
+      + arm(42.4, 86, 37.4, 96, 35, 104, S.robe, 3, skin) + hand(34.4, 105.4, 1.3, skin)
+      + P('M34.4 118 L34.4 88', st(S.accent, 1.6)) + sym(34.4, 81, 13)
+      + arm(53.6, 86, 58.6, 96, 61, 104, S.robe, 3, skin) + hand(61.6, 105.4, 1.3, skin) + C(61.6, 109, 2.6, `fill="${S.accent}" stroke="${S.dark}" stroke-width="0.5"`)
+      + head(48, 72, { hair: '#6A5A4A', beard: '#7A6A5A', eyes: 'open', iris: '#3A4A6A', mouth: 'small', lip: '#B8705A' }) + crown(48, 65.2, 1.1, S.accent);
   }
-  return bg+sym;
+  return G('<defs>' + minorDefs(suit) + '</defs>' + `<rect width="96" height="148" fill="url(#${S.sky})"/>` + minorWorld(suit) + glow(48, 80, 30, S.glow) + body);
 }
-function _courtSVG(suit, rank){
-  let color = {wands:"#D2691E",cups:"#4A90E2",swords:"#696969",pentacles:"#B8860B"}[suit];
-  let cloak = {wands:"#FF6347",cups:"#00008B",swords:"#2F4F4F",pentacles:"#8B4513"}[suit];
-  let body="";
-  if (rank===11){ // 侍
-    body = suit==='wands' ? `<g transform="translate(48,80)">
-      <defs><linearGradient id="cw11" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5D8A0"/><stop offset="1" stop-color="#E8B04B"/></linearGradient></defs>
-      <path d="M-20 34 Q-24 26 -18 22 Q-14 20 -10 26 Q-12 32 -16 33 Q-18 34 -20 34 Z" fill="#7BBE6B"/><path d="M14 36 Q18 30 24 34 Q26 40 20 42 Q16 40 14 36 Z" fill="#5EA34F"/>
-      <path d="M22 34 L22 14" stroke="#8B5A2B" stroke-width="3.4" stroke-linecap="round"/><path d="M22 12 Q20 6 24 2 Q28 6 26 12 Z" fill="#5EA34F"/><path d="M22 14 L26 16 M22 18 L18 20" stroke="#6F5B45" stroke-width="1"/>
-      <circle cx="0" cy="-6" r="8.5" fill="#F7CFA0"/>
-      <path d="M-9 -8 Q-6 -17 0 -15 Q6 -17 9 -8 Q9 -4 4 -2 Q0 -1 -5 -3 Q-9 -5 -9 -8 Z" fill="#C4883C"/>
-      <circle cx="-3.5" cy="-7" r="1.1" fill="#1F1B38"/><circle cx="3.5" cy="-7" r="1.1" fill="#1F1B38"/><path d="M-3 -2 Q0 0 3 -2" stroke="#8B5A2B" stroke-width="0.8" fill="none"/>
-      <path d="M-8 3 Q0 -1 8 3 L10 30 Q0 35 -10 30 Z" fill="url(#cw11)"/>
-      <path d="M-4 5 L-4 28 M4 5 L4 28 M0 3 L0 31" stroke="#D8A848" stroke-width="0.9"/>
-      <path d="M-8 3 Q-13 10 -15 20" stroke="#E8B04B" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="-15" cy="22" r="3" fill="#F7CFA0"/>
-      <path d="M8 3 Q12 8 13 15" stroke="#E8B04B" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="13" cy="17" r="3" fill="#F7CFA0"/>
-      <circle cx="-18" cy="-14" r="1.4" fill="#F1C40F" opacity=".8"/><circle cx="18" cy="-10" r="1.2" fill="#F1C40F" opacity=".7"/>
-    </g>` : suit==='cups' ? `<g transform="translate(48,80)">
-      <defs><linearGradient id="cc11" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FA8DC"/><stop offset="1" stop-color="#2E6B8A"/></linearGradient></defs>
-      <path d="M-26 34 Q-20 30 -14 34 Q-8 30 -2 34" fill="none" stroke="#5DADE2" stroke-width="1.6"/><path d="M6 36 Q12 32 18 36 Q24 32 30 36" fill="none" stroke="#5DADE2" stroke-width="1.4"/>
-      <circle cx="0" cy="-6" r="8.5" fill="#F7CFA0"/>
-      <path d="M-9 -8 Q-6 -16 0 -14 Q6 -16 9 -8 Q9 -4 4 -2 Q0 -1 -5 -3 Q-9 -5 -9 -8 Z" fill="#3A2E24"/>
-      <path d="M-5 -12 Q0 -17 5 -12" stroke="#DAA520" stroke-width="1.4" fill="none"/><circle cx="0" cy="-15" r="1.2" fill="#DAA520"/>
-      <circle cx="-3.5" cy="-7" r="1.1" fill="#1F1B38"/><circle cx="3.5" cy="-7" r="1.1" fill="#1F1B38"/><path d="M-3 -2 Q0 0 3 -2" stroke="#8B5A2B" stroke-width="0.8" fill="none"/>
-      <path d="M-8 3 Q0 -1 8 3 L11 32 Q0 37 -11 32 Z" fill="url(#cc11)"/>
-      <path d="M-5 6 L-5 30 M5 6 L5 30 M0 4 L0 33" stroke="#4A86C8" stroke-width="0.9"/><circle cx="0" cy="12" r="2.6" fill="#F5F0E8"/>
-      <path d="M-8 4 Q-12 10 -12 18 L-8 24 L-4 18 Q-6 12 -8 4 Z" fill="#DAA520"/>
-      <path d="M-11 20 Q-14 24 -12 28" stroke="#6FA8DC" stroke-width="1.2" fill="none"/>
-      <path d="M-6 28 Q-2 26 -2 30 Q-4 33 -7 31 Z" fill="#5DADE2"/><path d="M-2 31 Q-5 34 -8 32" stroke="#5DADE2" stroke-width="1" fill="none"/>
-      <circle cx="7" cy="20" r="1.3" fill="#E74C3C"/><circle cx="10" cy="24" r="1.1" fill="#5DADE2"/>
-      <path d="M8 3 Q13 9 14 16" stroke="#2E6B8A" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="14" cy="18" r="3" fill="#F7CFA0"/>
-      <path d="M12 -12 Q16 -18 22 -14 Q24 -10 18 -9 Q14 -9 12 -12 Z" fill="#F5F0E8"/><path d="M17 -9 L17 -5" stroke="#5EA34F" stroke-width="1"/>
-    </g>` : suit==='swords' ? `<g transform="translate(48,80)">
-      <defs><linearGradient id="cs11" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8C4D0"/><stop offset="1" stop-color="#8A9AB5"/></linearGradient></defs>
-      <path d="M-22 34 Q-16 30 -10 34 L-10 38 L-22 38 Z" fill="#B8C4D0" opacity=".4"/>
-      <circle cx="0" cy="-6" r="8.5" fill="#F7CFA0"/>
-      <path d="M-9 -8 Q-6 -16 0 -14 Q6 -16 9 -8 Q9 -4 4 -2 Q0 -1 -5 -3 Q-9 -5 -9 -8 Z" fill="#4A5568"/>
-      <path d="M-9 -8 Q0 -14 9 -8" stroke="#DAA520" stroke-width="1" fill="none"/>
-      <circle cx="-3.5" cy="-7" r="1.1" fill="#1F1B38"/><circle cx="3.5" cy="-7" r="1.1" fill="#1F1B38"/><path d="M-3 -2 Q0 0 3 -2" stroke="#8B5A2B" stroke-width="0.8" fill="none"/>
-      <path d="M-8 3 Q0 -1 8 3 L11 32 Q0 37 -11 32 Z" fill="url(#cs11)"/>
-      <path d="M-5 6 L-5 30 M5 6 L5 30 M0 4 L0 33" stroke="#9AAAB8" stroke-width="0.9"/>
-      <path d="M14 -22 L17 -18 L14 -14 L16 -16 L12 -17 Z" fill="#D8D2E5"/>
-      <path d="M15 -16 L15 22" stroke="#8A9AB5" stroke-width="2"/>
-      <path d="M12 22 L18 22" stroke="#DAA520" stroke-width="1.6"/>
-      <path d="M13 24 L17 24" stroke="#DAA520" stroke-width="1.2"/>
-      <path d="M-8 3 Q-12 9 -13 16" stroke="#8A9AB5" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="-13" cy="18" r="3" fill="#F7CFA0"/>
-      <path d="M8 3 Q11 8 12 14" stroke="#8A9AB5" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="12" cy="16" r="3" fill="#F7CFA0"/>
-      <circle cx="-16" cy="-14" r="1.4" fill="#F1C40F" opacity=".8"/><circle cx="16" cy="-10" r="1.2" fill="#F1C40F" opacity=".7"/>
-    </g>` : `<g transform="translate(48,80)">
-      <defs><linearGradient id="cp11" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8C98A"/><stop offset="1" stop-color="#C4995A"/></linearGradient></defs>
-      <path d="M-24 34 Q-16 30 -8 34 L-8 38 L-24 38 Z" fill="#7BBE6B"/><path d="M12 36 Q20 32 28 36 L28 40 L12 40 Z" fill="#5EA34F"/>
-      <circle cx="0" cy="-6" r="8.5" fill="#F7CFA0"/>
-      <path d="M-9 -8 Q-6 -16 0 -14 Q6 -16 9 -8 Q9 -4 4 -2 Q0 -1 -5 -3 Q-9 -5 -9 -8 Z" fill="#5C3A1E"/>
-      <path d="M-6 -11 L6 -11 L4 -16 L-4 -16 Z" fill="#DAA520"/>
-      <circle cx="-3.5" cy="-7" r="1.1" fill="#1F1B38"/><circle cx="3.5" cy="-7" r="1.1" fill="#1F1B38"/><path d="M-3 -2 Q0 0 3 -2" stroke="#8B5A2B" stroke-width="0.8" fill="none"/>
-      <path d="M-8 3 Q0 -1 8 3 L11 32 Q0 37 -11 32 Z" fill="url(#cp11)"/>
-      <path d="M-5 6 L-5 30 M5 6 L5 30 M0 4 L0 33" stroke="#B8860B" stroke-width="0.9"/>
-      <circle cx="-11" cy="16" r="6" fill="#E8C98A"/>
-      <path d="M-11 10 L-11 22 M-16 16 L-6 16" stroke="#B8860B" stroke-width="1"/>
-      <path d="M-11 11 L-9 13 L-11 15 L-13 13 Z" fill="#DAA520"/>
-      <path d="M11 16 Q16 10 20 14 Q22 19 17 21 Q13 20 11 16 Z" fill="#E8C98A"/>
-      <path d="M17 14 Q19 12 21 15" stroke="#8B5A2B" stroke-width="0.9" fill="none"/>
-      <path d="M8 3 Q12 9 13 16" stroke="#C4995A" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="13" cy="18" r="3" fill="#F7CFA0"/>
-      <circle cx="-16" cy="-14" r="1.4" fill="#F1C40F" opacity=".8"/><circle cx="16" cy="-10" r="1.2" fill="#F1C40F" opacity=".7"/>
-    </g>`;
-  } else if (rank===12){ // 骑
-    body = suit==='wands' ? `<g transform="translate(48,84)">
-      <defs><linearGradient id="cw12" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E84545"/><stop offset="1" stop-color="#B83232"/></linearGradient></defs>
-      <path d="M-30 30 Q-20 26 -12 30 L-12 36 L-30 36 Z" fill="#7BBE6B"/><path d="M16 32 Q24 28 32 32 L32 38 L16 38 Z" fill="#5EA34F"/>
-      <path d="M-24 4 L-28 22 L-22 22 L-20 10 L-10 10 L-12 24 L-6 24 L-4 8" fill="#F5F0E8" stroke="#8B7355" stroke-width="1"/>
-      <path d="M-4 8 Q6 2 16 8 L26 14 Q28 18 24 20 L8 20 L-2 22 L-12 20" fill="#F5F0E8" stroke="#8B7355" stroke-width="1"/>
-      <path d="M-6 20 L-8 32 L-2 32 L-1 20 M12 20 L10 32 L16 32 L17 20 M20 20 L22 30 L26 30 L26 20" fill="none" stroke="#8B7355" stroke-width="1.4"/>
-      <path d="M16 8 Q20 0 26 2 L34 -2 L30 8 L28 14" fill="#F5F0E8" stroke="#8B7355" stroke-width="1"/>
-      <circle cx="28" cy="-4" r="1.2" fill="#1F1B38"/><path d="M30 -2 L34 0" stroke="#8B7355" stroke-width="0.8"/><path d="M26 2 L26 -8" stroke="#8B7355" stroke-width="1.4"/><path d="M26 -8 Q25 -12 27 -13" stroke="#8B7355" stroke-width="0.8" fill="none"/>
-      <path d="M-28 16 Q-32 20 -30 26" stroke="#C4883C" stroke-width="1.4" fill="none"/>
-      <circle cx="4" cy="-10" r="7.5" fill="#F7CFA0"/>
-      <path d="M-3 -12 Q0 -19 4 -17 Q8 -19 11 -12 Q11 -9 7 -7 Q4 -6 0 -8 Q-3 -9 -3 -12 Z" fill="#E84545"/><path d="M4 -17 L4 -22 Q7 -23 8 -20" fill="#E84545"/>
-      <path d="M-10 -24 Q-4 -28 2 -24" stroke="#DAA520" stroke-width="1.4" fill="none"/>
-      <path d="M-3 -3 Q4 -7 11 -3 L13 14 Q4 19 -5 14 Z" fill="url(#cw12)"/>
-      <path d="M1 -1 L1 13 M7 -1 L7 13" stroke="#D88484" stroke-width="0.9"/>
-      <path d="M-5 -2 Q-10 4 -12 12" stroke="#E84545" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="-12" cy="14" r="3" fill="#F7CFA0"/>
-      <path d="M13 2 L24 8 L26 6" stroke="#8B5A2B" stroke-width="2.4" fill="none"/><path d="M26 6 L30 -6" stroke="#8B5A2B" stroke-width="3" stroke-linecap="round"/>
-      <path d="M30 -6 Q28 -12 32 -14 Q36 -12 34 -8 Z" fill="#5EA34F"/>
-      <circle cx="-14" cy="-20" r="1.4" fill="#F1C40F" opacity=".8"/><circle cx="16" cy="-14" r="1.2" fill="#F1C40F" opacity=".7"/>
-    </g>` : suit==='cups' ? `<g transform="translate(48,84)">
-      <defs><linearGradient id="cc12" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A86C8"/><stop offset="1" stop-color="#2E6B8A"/></linearGradient></defs>
-      <path d="M-30 32 Q-20 28 -12 32 L-12 38 L-30 38 Z" fill="#5DADE2" opacity=".6"/><path d="M16 34 Q24 30 32 34 L32 40 L16 40 Z" fill="#5DADE2" opacity=".5"/>
-      <path d="M-24 4 L-28 22 L-22 22 L-20 10 L-10 10 L-12 24 L-6 24 L-4 8" fill="#E8E2F5" stroke="#8B7355" stroke-width="1"/>
-      <path d="M-4 8 Q6 2 16 8 L26 14 Q28 18 24 20 L8 20 L-2 22 L-12 20" fill="#E8E2F5" stroke="#8B7355" stroke-width="1"/>
-      <path d="M-6 20 L-8 32 L-2 32 L-1 20 M12 20 L10 32 L16 32 L17 20 M20 20 L22 30 L26 30 L26 20" fill="none" stroke="#8B7355" stroke-width="1.4"/>
-      <path d="M16 8 Q20 0 26 2 L34 -2 L30 8 L28 14" fill="#E8E2F5" stroke="#8B7355" stroke-width="1"/>
-      <circle cx="28" cy="-4" r="1.2" fill="#1F1B38"/><path d="M30 -2 L34 0" stroke="#8B7355" stroke-width="0.8"/><path d="M26 2 L26 -8" stroke="#8B7355" stroke-width="1.4"/><path d="M26 -8 Q25 -12 27 -13" stroke="#8B7355" stroke-width="0.8" fill="none"/>
-      <path d="M-28 16 Q-32 20 -30 26" stroke="#8A9AB5" stroke-width="1.4" fill="none"/>
-      <circle cx="4" cy="-10" r="7.5" fill="#F7CFA0"/>
-      <path d="M-3 -12 Q0 -19 4 -17 Q8 -19 11 -12 Q11 -9 7 -7 Q4 -6 0 -8 Q-3 -9 -3 -12 Z" fill="#4A86C8"/>
-      <circle cx="-3.5" cy="-12" r="1" fill="#1F1B38"/><circle cx="3.5" cy="-12" r="1" fill="#1F1B38"/><path d="M-3 -6 Q0 -4 3 -6" stroke="#8B5A2B" stroke-width="0.8" fill="none"/>
-      <path d="M-3 -3 Q4 -7 11 -3 L13 14 Q4 19 -5 14 Z" fill="url(#cc12)"/>
-      <path d="M1 -1 L1 13 M7 -1 L7 13" stroke="#6FA8DC" stroke-width="0.9"/>
-      <path d="M-5 -2 Q-10 4 -12 12" stroke="#4A86C8" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="-12" cy="14" r="3" fill="#F7CFA0"/>
-      <path d="M-14 14 L-16 22 L-12 22 Z" fill="#DAA520"/><path d="M-13 22 Q-15 26 -12 27" stroke="#6FA8DC" stroke-width="1.2" fill="none"/>
-      <path d="M13 2 L20 6 L22 4" stroke="#8B5A2B" stroke-width="2.4" fill="none"/><path d="M22 4 L22 -4" stroke="#8B5A2B" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M22 -4 L18 -4 Q17 -8 21 -9 Q25 -8 24 -4 Z" fill="#DAA520"/><path d="M23 -6 Q24 -9 26 -8" stroke="#6FA8DC" stroke-width="1" fill="none"/>
-      <circle cx="-14" cy="-20" r="1.4" fill="#F1C40F" opacity=".8"/><circle cx="16" cy="-14" r="1.2" fill="#F1C40F" opacity=".7"/>
-    </g>` : suit==='swords' ? `<g transform="translate(48,84)">
-      <defs><linearGradient id="cs12" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5C6B7E"/><stop offset="1" stop-color="#39475A"/></linearGradient></defs>
-      <path d="M-30 32 Q-20 28 -12 32 L-12 38 L-30 38 Z" fill="#B8C4D0" opacity=".35"/>
-      <path d="M-24 4 L-28 22 L-22 22 L-20 10 L-10 10 L-12 24 L-6 24 L-4 8" fill="#D8D2E5" stroke="#8B7355" stroke-width="1"/>
-      <path d="M-4 8 Q6 2 16 8 L26 14 Q28 18 24 20 L8 20 L-2 22 L-12 20" fill="#D8D2E5" stroke="#8B7355" stroke-width="1"/>
-      <path d="M-6 20 L-8 32 L-2 32 L-1 20 M12 20 L10 32 L16 32 L17 20 M20 20 L22 30 L26 30 L26 20" fill="none" stroke="#8B7355" stroke-width="1.4"/>
-      <path d="M16 8 Q20 0 26 2 L34 -2 L30 8 L28 14" fill="#D8D2E5" stroke="#8B7355" stroke-width="1"/>
-      <circle cx="28" cy="-4" r="1.2" fill="#1F1B38"/><path d="M30 -2 L34 0" stroke="#8B7355" stroke-width="0.8"/><path d="M26 2 L26 -8" stroke="#8B7355" stroke-width="1.4"/><path d="M26 -8 Q25 -12 27 -13" stroke="#8B7355" stroke-width="0.8" fill="none"/>
-      <circle cx="4" cy="-10" r="7.5" fill="#F7CFA0"/>
-      <path d="M-3 -12 Q0 -19 4 -17 Q8 -19 11 -12 Q11 -9 7 -7 Q4 -6 0 -8 Q-3 -9 -3 -12 Z" fill="#2E3A4E"/>
-      <path d="M-8 -16 Q0 -22 8 -16" stroke="#DAA520" stroke-width="1.2" fill="none"/>
-      <circle cx="-3.5" cy="-12" r="1" fill="#1F1B38"/><circle cx="3.5" cy="-12" r="1" fill="#1F1B38"/><path d="M-3 -6 Q0 -4 3 -6" stroke="#8B5A2B" stroke-width="0.8" fill="none"/>
-      <path d="M-3 -3 Q4 -7 11 -3 L13 14 Q4 19 -5 14 Z" fill="url(#cs12)"/>
-      <path d="M1 -1 L1 13 M7 -1 L7 13" stroke="#7A8AA0" stroke-width="0.9"/>
-      <path d="M13 0 L20 4" stroke="#8B5A2B" stroke-width="2.4" fill="none"/>
-      <path d="M20 4 L24 -20" stroke="#B8C4D0" stroke-width="2.4"/>
-      <path d="M24 -20 L21 -26 L26 -24 Z" fill="#D8D2E5"/>
-      <path d="M23 -18 L27 -18 M24 -14 L28 -14" stroke="#8A9AB5" stroke-width="0.7"/>
-      <circle cx="-14" cy="-20" r="1.4" fill="#F1C40F" opacity=".8"/><circle cx="16" cy="-14" r="1.2" fill="#F1C40F" opacity=".7"/>
-    </g>` : `<g transform="translate(48,84)">
-      <defs><linearGradient id="cp12" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B6F47"/><stop offset="1" stop-color="#6F5B45"/></linearGradient></defs>
-      <path d="M-30 32 Q-20 28 -12 32 L-12 38 L-30 38 Z" fill="#7BBE6B"/><path d="M16 34 Q24 30 32 34 L32 40 L16 40 Z" fill="#5EA34F"/>
-      <path d="M-24 4 L-28 22 L-22 22 L-20 10 L-10 10 L-12 24 L-6 24 L-4 8" fill="#F5F0E8" stroke="#8B7355" stroke-width="1"/>
-      <path d="M-4 8 Q6 2 16 8 L26 14 Q28 18 24 20 L8 20 L-2 22 L-12 20" fill="#F5F0E8" stroke="#8B7355" stroke-width="1"/>
-      <path d="M-6 20 L-8 32 L-2 32 L-1 20 M12 20 L10 32 L16 32 L17 20 M20 20 L22 30 L26 30 L26 20" fill="none" stroke="#8B7355" stroke-width="1.4"/>
-      <path d="M16 8 Q20 0 26 2 L34 -2 L30 8 L28 14" fill="#F5F0E8" stroke="#8B7355" stroke-width="1"/>
-      <circle cx="28" cy="-4" r="1.2" fill="#1F1B38"/><path d="M30 -2 L34 0" stroke="#8B7355" stroke-width="0.8"/><path d="M26 2 L26 -8" stroke="#8B7355" stroke-width="1.4"/><path d="M26 -8 Q25 -12 27 -13" stroke="#8B7355" stroke-width="0.8" fill="none"/>
-      <path d="M-28 16 Q-32 20 -30 26" stroke="#C4883C" stroke-width="1.4" fill="none"/>
-      <circle cx="4" cy="-10" r="7.5" fill="#F7CFA0"/>
-      <path d="M-3 -12 Q0 -19 4 -17 Q8 -19 11 -12 Q11 -9 7 -7 Q4 -6 0 -8 Q-3 -9 -3 -12 Z" fill="#8B6F47"/>
-      <circle cx="-3.5" cy="-12" r="1" fill="#1F1B38"/><circle cx="3.5" cy="-12" r="1" fill="#1F1B38"/><path d="M-3 -6 Q0 -4 3 -6" stroke="#8B5A2B" stroke-width="0.8" fill="none"/>
-      <path d="M-3 -3 Q4 -7 11 -3 L13 14 Q4 19 -5 14 Z" fill="url(#cp12)"/>
-      <path d="M1 -1 L1 13 M7 -1 L7 13" stroke="#A08060" stroke-width="0.9"/>
-      <path d="M13 2 L22 8" stroke="#8B5A2B" stroke-width="2.4" fill="none"/>
-      <circle cx="25" cy="12" r="6" fill="#E8C98A"/>
-      <path d="M25 6 L25 18 M19 12 L31 12" stroke="#B8860B" stroke-width="1"/>
-      <path d="M25 7 L27 9 L25 11 L23 9 Z" fill="#DAA520"/>
-      <circle cx="-14" cy="-20" r="1.4" fill="#F1C40F" opacity=".8"/><circle cx="16" cy="-14" r="1.2" fill="#F1C40F" opacity=".7"/>
-    </g>`;
-  } else if (rank===13){ // 后
-    body = suit==='wands' ? `<g transform="translate(48,80)">
-      <defs><linearGradient id="cw13" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5E6C8"/><stop offset="1" stop-color="#E0C898"/></linearGradient></defs>
-      <path d="M-30 30 Q-20 26 -10 30 L-10 36 L-30 36 Z" fill="#7BBE6B"/><path d="M14 32 Q24 28 34 32 L34 38 L14 38 Z" fill="#5EA34F"/>
-      <circle cx="0" cy="-8" r="9" fill="#F7CFA0"/>
-      <path d="M-9 -10 Q-6 -19 0 -17 Q6 -19 9 -10 Q9 -5 4 -3 Q0 -2 -5 -4 Q-9 -6 -9 -10 Z" fill="#C4883C"/>
-      <circle cx="-3.5" cy="-9" r="1.1" fill="#1F1B38"/><circle cx="3.5" cy="-9" r="1.1" fill="#1F1B38"/><path d="M-3 -4 Q0 -2 3 -4" stroke="#8B5A2B" stroke-width="0.8" fill="none"/>
-      <path d="M-9 0 Q0 -5 9 0 L12 30 Q0 36 -12 30 Z" fill="url(#cw13)"/>
-      <path d="M-4 2 L-4 28 M4 2 L4 28 M0 -1 L0 32" stroke="#D8B878" stroke-width="1"/>
-      <circle cx="0" cy="14" r="3" fill="#E74C3C"/><path d="M-3 14 Q0 10 3 14" stroke="#B84A3A" stroke-width="0.8" fill="none"/>
-      <path d="M-9 0 Q-15 8 -17 20 L-13 24" stroke="#E0C898" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="-15" cy="22" r="3.2" fill="#F7CFA0"/>
-      <path d="M9 0 Q15 8 17 20" stroke="#E0C898" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="17" cy="22" r="3.2" fill="#F7CFA0"/>
-      <path d="M-16 24 L-14 32 L-10 30" stroke="#8B5A2B" stroke-width="2.2" fill="none"/>
-      <path d="M22 -14 Q28 -10 26 -4" stroke="#8B5A2B" stroke-width="2.4" fill="none"/><path d="M26 -4 Q30 0 28 6" stroke="#8B5A2B" stroke-width="2.2" fill="none"/>
-      <circle cx="28" cy="-6" r="2" fill="#5EA34F"/><path d="M28 -8 Q30 -11 33 -9" stroke="#5EA34F" stroke-width="1.2" fill="none"/>
-      <path d="M30 -18 Q36 -26 42 -20 L36 -12 Z" fill="#F1C40F"/>
-      <circle cx="-16" cy="-14" r="1.4" fill="#F1C40F" opacity=".8"/>
-    </g>` : suit==='cups' ? `<g transform="translate(48,80)">
-      <defs><linearGradient id="cc13" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E5A78"/><stop offset="1" stop-color="#1F4860"/></linearGradient></defs>
-      <path d="M-30 32 Q-20 28 -10 32 L-10 38 L-30 38 Z" fill="#5DADE2" opacity=".5"/>
-      <path d="M0 22 Q-6 28 -12 26 Q-16 22 -12 18 Q-8 16 -6 20 Q-3 22 0 22" fill="#6FA8DC" opacity=".8"/><path d="M0 24 Q4 30 10 28 Q14 24 10 20 Q6 18 4 22 Q2 24 0 24" fill="#5DADE2" opacity=".6"/>
-      <circle cx="0" cy="-8" r="9" fill="#F7CFA0"/>
-      <path d="M-9 -10 Q-6 -19 0 -17 Q6 -19 9 -10 Q9 -5 4 -3 Q0 -2 -5 -4 Q-9 -6 -9 -10 Z" fill="#3A2E24"/>
-      <path d="M-8 -14 Q0 -21 8 -14" stroke="#DAA520" stroke-width="1.6" fill="none"/><circle cx="0" cy="-18" r="1.6" fill="#DAA520"/>
-      <circle cx="-3.5" cy="-9" r="1.1" fill="#1F1B38"/><circle cx="3.5" cy="-9" r="1.1" fill="#1F1B38"/><path d="M-3 -4 Q0 -2 3 -4" stroke="#8B5A2B" stroke-width="0.8" fill="none"/>
-      <path d="M-9 0 Q0 -5 9 0 L12 30 Q0 36 -12 30 Z" fill="url(#cc13)"/>
-      <path d="M-5 2 L-5 28 M5 2 L5 28 M0 -1 L0 32" stroke="#4A86C8" stroke-width="1"/>
-      <circle cx="0" cy="12" r="2.4" fill="#F5F0E8"/>
-      <path d="M-9 0 Q-15 8 -17 20 L-13 24" stroke="#1F4860" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="-15" cy="22" r="3.2" fill="#F7CFA0"/>
-      <path d="M9 0 Q15 8 17 20" stroke="#1F4860" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="17" cy="22" r="3.2" fill="#F7CFA0"/>
-      <path d="M-16 24 Q-18 30 -14 33" stroke="#DAA520" stroke-width="2.6" fill="none"/>
-      <path d="M-15 26 Q-19 30 -16 34 Q-12 33 -13 28 Z" fill="#DAA520"/><path d="M-14 27 Q-17 31 -14 33" stroke="#6FA8DC" stroke-width="1" fill="none"/>
-      <circle cx="-18" cy="-14" r="1.4" fill="#F1C40F" opacity=".8"/><circle cx="18" cy="-12" r="1.2" fill="#F1C40F" opacity=".7"/>
-    </g>` : suit==='swords' ? `<g transform="translate(48,80)">
-      <defs><linearGradient id="cs13" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8E2F5"/><stop offset="1" stop-color="#C8B8D8"/></linearGradient></defs>
-      <path d="M-28 32 Q-20 28 -12 32 L-12 38 L-28 38 Z" fill="#B8C4D0" opacity=".4"/><path d="M12 34 Q22 30 32 34 L32 40 L12 40 Z" fill="#B8C4D0" opacity=".3"/>
-      <circle cx="0" cy="-8" r="9" fill="#F7CFA0"/>
-      <path d="M-9 -10 Q-6 -19 0 -17 Q6 -19 9 -10 Q9 -5 4 -3 Q0 -2 -5 -4 Q-9 -6 -9 -10 Z" fill="#E8E2F5"/>
-      <path d="M-7 -14 Q0 -20 7 -14" stroke="#DAA520" stroke-width="1.4" fill="none"/><circle cx="0" cy="-17" r="1.8" fill="#DAA520"/>
-      <circle cx="-3.5" cy="-9" r="1.1" fill="#1F1B38"/><circle cx="3.5" cy="-9" r="1.1" fill="#1F1B38"/><path d="M-3 -4 Q0 -2 3 -4" stroke="#8B5A2B" stroke-width="0.8" fill="none"/>
-      <path d="M-9 0 Q0 -5 9 0 L12 30 Q0 36 -12 30 Z" fill="url(#cs13)"/>
-      <path d="M-5 2 L-5 28 M5 2 L5 28 M0 -1 L0 32" stroke="#B8A8D8" stroke-width="1"/>
-      <path d="M-9 0 Q-15 8 -17 20 L-13 24" stroke="#C8B8D8" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="-15" cy="22" r="3.2" fill="#F7CFA0"/>
-      <path d="M9 0 Q15 8 17 20" stroke="#C8B8D8" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="17" cy="22" r="3.2" fill="#F7CFA0"/>
-      <path d="M20 24 Q26 18 26 10" stroke="#8B5A2B" stroke-width="2" fill="none"/>
-      <path d="M26 10 L24 -14" stroke="#B8C4D0" stroke-width="2.2"/>
-      <path d="M24 -14 L21 -20 L26 -18 Z" fill="#D8D2E5"/>
-      <path d="M23 -12 L27 -12 M24 -8 L28 -8" stroke="#8A9AB5" stroke-width="0.7"/>
-      <circle cx="-18" cy="-14" r="1.4" fill="#F1C40F" opacity=".8"/>
-    </g>` : `<g transform="translate(48,80)">
-      <defs><linearGradient id="cp13" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8C98A"/><stop offset="1" stop-color="#C4995A"/></linearGradient></defs>
-      <path d="M-28 32 Q-20 28 -12 32 L-12 38 L-28 38 Z" fill="#7BBE6B"/><path d="M12 34 Q22 30 32 34 L32 40 L12 40 Z" fill="#5EA34F"/>
-      <circle cx="0" cy="-8" r="9" fill="#F7CFA0"/>
-      <path d="M-9 -10 Q-6 -19 0 -17 Q6 -19 9 -10 Q9 -5 4 -3 Q0 -2 -5 -4 Q-9 -6 -9 -10 Z" fill="#5C3A1E"/>
-      <path d="M-8 -15 L8 -15 L6 -20 L-6 -20 Z" fill="#DAA520"/><circle cx="0" cy="-21" r="1.6" fill="#DAA520"/>
-      <circle cx="-3.5" cy="-9" r="1.1" fill="#1F1B38"/><circle cx="3.5" cy="-9" r="1.1" fill="#1F1B38"/><path d="M-3 -4 Q0 -2 3 -4" stroke="#8B5A2B" stroke-width="0.8" fill="none"/>
-      <path d="M-9 0 Q0 -5 9 0 L12 30 Q0 36 -12 30 Z" fill="url(#cp13)"/>
-      <path d="M-5 2 L-5 28 M5 2 L5 28 M0 -1 L0 32" stroke="#B8860B" stroke-width="1"/>
-      <circle cx="0" cy="14" r="3" fill="#E74C3C"/>
-      <path d="M-9 0 Q-15 8 -17 20 L-13 24" stroke="#C4995A" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="-15" cy="22" r="3.2" fill="#F7CFA0"/>
-      <path d="M9 0 Q15 8 17 20" stroke="#C4995A" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="17" cy="22" r="3.2" fill="#F7CFA0"/>
-      <path d="M20 24 L26 28 L24 33" stroke="#8B5A2B" stroke-width="2.2" fill="none"/>
-      <circle cx="27" cy="36" r="5.5" fill="#E8C98A"/>
-      <path d="M27 31 L27 41 M22 36 L32 36" stroke="#B8860B" stroke-width="1"/>
-      <path d="M27 32 L29 34 L27 36 L25 34 Z" fill="#DAA520"/>
-      <circle cx="-18" cy="-14" r="1.4" fill="#F1C40F" opacity=".8"/><circle cx="18" cy="-12" r="1.2" fill="#F1C40F" opacity=".7"/>
-    </g>`;
-  } else { // 王
-    body = suit==='wands' ? `<g transform="translate(48,78)">
-      <defs><linearGradient id="cw14" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C0392B"/><stop offset="1" stop-color="#96281B"/></linearGradient></defs>
-      <path d="M-32 34 Q-20 30 -8 34 L-8 40 L-32 40 Z" fill="#7BBE6B"/>
-      <circle cx="0" cy="-12" r="9.5" fill="#F7CFA0"/>
-      <path d="M-9 -14 Q-6 -23 0 -21 Q6 -23 9 -14 Q9 -9 4 -7 Q0 -6 -5 -8 Q-9 -10 -9 -14 Z" fill="#E8E2F5"/>
-      <path d="M-7 -20 L7 -20 L7 -25 L-7 -25 Z" fill="#DAA520"/>
-      <circle cx="-5" cy="-27" r="1.8" fill="none" stroke="#DAA520" stroke-width="1"/><circle cx="0" cy="-29" r="1.8" fill="none" stroke="#DAA520" stroke-width="1"/><circle cx="5" cy="-27" r="1.8" fill="none" stroke="#DAA520" stroke-width="1"/><circle cx="0" cy="-29" r="0.8" fill="#E74C3C"/>
-      <path d="M-6 -12 L6 -12" stroke="#8B6914" stroke-width="1.2"/>
-      <circle cx="-3.5" cy="-11" r="1.1" fill="#1F1B38"/><circle cx="3.5" cy="-11" r="1.1" fill="#1F1B38"/><path d="M-3 -6 Q0 -4 3 -6" stroke="#8B5A2B" stroke-width="0.8" fill="none"/>
-      <path d="M-10 -2 Q0 -8 10 -2 L14 32 Q0 38 -14 32 Z" fill="url(#cw14)"/>
-      <path d="M-5 0 L-5 30 M5 0 L5 30 M0 -4 L0 34" stroke="#D88484" stroke-width="1"/>
-      <path d="M-4 4 L4 4 L4 10 L-4 10 Z" fill="#DAA520"/><path d="M-4 16 L4 16 L4 22 L-4 22 Z" fill="#DAA520"/>
-      <path d="M-10 -2 Q-17 6 -20 18 L-16 24" stroke="#96281B" stroke-width="3.6" fill="none" stroke-linecap="round"/><circle cx="-18" cy="20" r="3.4" fill="#F7CFA0"/>
-      <path d="M10 -2 Q17 6 20 18" stroke="#96281B" stroke-width="3.6" fill="none" stroke-linecap="round"/><circle cx="20" cy="20" r="3.4" fill="#F7CFA0"/>
-      <path d="M20 22 L20 40" stroke="#8B5A2B" stroke-width="2.6"/>
-      <path d="M20 40 L16 44 Q20 46 24 44 Z" fill="#5EA34F"/>
-      <path d="M24 22 Q30 16 32 8" stroke="#8B5A2B" stroke-width="2.4" fill="none"/><path d="M-18 22 Q-22 28 -20 34" stroke="#8B5A2B" stroke-width="2.4" fill="none"/>
-      <circle cx="-18" cy="-13" r="1.5" fill="#F1C40F" opacity=".9"/><circle cx="20" cy="-16" r="1.4" fill="#F1C40F" opacity=".8"/>
-    </g>` : suit==='cups' ? `<g transform="translate(48,78)">
-      <defs><linearGradient id="cc14" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E5A78"/><stop offset="1" stop-color="#1F4860"/></linearGradient></defs>
-      <path d="M-32 36 Q-20 32 -8 36 L-8 42 L-32 42 Z" fill="#5DADE2" opacity=".5"/>
-      <circle cx="0" cy="-12" r="9.5" fill="#F7CFA0"/>
-      <path d="M-9 -14 Q-6 -23 0 -21 Q6 -23 9 -14 Q9 -9 4 -7 Q0 -6 -5 -8 Q-9 -10 -9 -14 Z" fill="#3A2E24"/>
-      <path d="M-7 -20 L7 -20 L7 -25 L-7 -25 Z" fill="#DAA520"/>
-      <circle cx="-5" cy="-27" r="1.8" fill="none" stroke="#DAA520" stroke-width="1"/><circle cx="0" cy="-29" r="1.8" fill="none" stroke="#DAA520" stroke-width="1"/><circle cx="5" cy="-27" r="1.8" fill="none" stroke="#DAA520" stroke-width="1"/><circle cx="0" cy="-29" r="0.8" fill="#4A86C8"/>
-      <circle cx="-3.5" cy="-11" r="1.1" fill="#1F1B38"/><circle cx="3.5" cy="-11" r="1.1" fill="#1F1B38"/><path d="M-3 -6 Q0 -4 3 -6" stroke="#8B5A2B" stroke-width="0.8" fill="none"/>
-      <path d="M-10 -2 Q0 -8 10 -2 L14 32 Q0 38 -14 32 Z" fill="url(#cc14)"/>
-      <path d="M-5 0 L-5 30 M5 0 L5 30 M0 -4 L0 34" stroke="#4A86C8" stroke-width="1"/>
-      <path d="M-4 6 L4 6 L4 12 L-4 12 Z" fill="#DAA520"/>
-      <circle cx="0" cy="18" r="3" fill="#F5F0E8"/><path d="M-3 18 Q0 15 3 18" stroke="#6FA8DC" stroke-width="0.9" fill="none"/>
-      <path d="M-10 -2 Q-17 6 -20 18 L-16 24" stroke="#1F4860" stroke-width="3.6" fill="none" stroke-linecap="round"/><circle cx="-18" cy="20" r="3.4" fill="#F7CFA0"/>
-      <path d="M10 -2 Q17 6 20 18" stroke="#1F4860" stroke-width="3.6" fill="none" stroke-linecap="round"/><circle cx="20" cy="20" r="3.4" fill="#F7CFA0"/>
-      <path d="M20 22 L20 36" stroke="#8B5A2B" stroke-width="2.6"/>
-      <path d="M16 36 Q20 33 24 36 Q26 40 22 41 Q18 40 16 36 Z" fill="#DAA520"/><path d="M17 38 Q16 42 19 43" stroke="#6FA8DC" stroke-width="1.1" fill="none"/>
-      <path d="M24 22 Q30 16 32 8" stroke="#8B5A2B" stroke-width="2.4" fill="none"/><path d="M-18 22 Q-22 28 -20 34" stroke="#8B5A2B" stroke-width="2.4" fill="none"/>
-      <circle cx="-20" cy="-15" r="1.5" fill="#F1C40F" opacity=".9"/><circle cx="20" cy="-16" r="1.4" fill="#F1C40F" opacity=".8"/>
-    </g>` : suit==='swords' ? `<g transform="translate(48,78)">
-      <defs><linearGradient id="cs14" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5C6B7E"/><stop offset="1" stop-color="#39475A"/></linearGradient></defs>
-      <path d="M-32 36 Q-20 32 -8 36 L-8 42 L-32 42 Z" fill="#B8C4D0" opacity=".4"/>
-      <circle cx="0" cy="-12" r="9.5" fill="#F7CFA0"/>
-      <path d="M-9 -14 Q-6 -23 0 -21 Q6 -23 9 -14 Q9 -9 4 -7 Q0 -6 -5 -8 Q-9 -10 -9 -14 Z" fill="#4A5568"/>
-      <path d="M-7 -20 L7 -20 L7 -25 L-7 -25 Z" fill="#DAA520"/>
-      <circle cx="-5" cy="-27" r="1.8" fill="none" stroke="#DAA520" stroke-width="1"/><circle cx="0" cy="-29" r="1.8" fill="none" stroke="#DAA520" stroke-width="1"/><circle cx="5" cy="-27" r="1.8" fill="none" stroke="#DAA520" stroke-width="1"/><circle cx="0" cy="-29" r="0.8" fill="#D8D2E5"/>
-      <circle cx="-3.5" cy="-11" r="1.1" fill="#1F1B38"/><circle cx="3.5" cy="-11" r="1.1" fill="#1F1B38"/><path d="M-3 -6 Q0 -4 3 -6" stroke="#8B5A2B" stroke-width="0.8" fill="none"/>
-      <path d="M-10 -2 Q0 -8 10 -2 L14 32 Q0 38 -14 32 Z" fill="url(#cs14)"/>
-      <path d="M-5 0 L-5 30 M5 0 L5 30 M0 -4 L0 34" stroke="#7A8AA0" stroke-width="1"/>
-      <path d="M-4 6 L4 6 L4 12 L-4 12 Z" fill="#DAA520"/>
-      <path d="M-10 -2 Q-17 6 -20 18 L-16 24" stroke="#39475A" stroke-width="3.6" fill="none" stroke-linecap="round"/><circle cx="-18" cy="20" r="3.4" fill="#F7CFA0"/>
-      <path d="M10 -2 Q17 6 20 18" stroke="#39475A" stroke-width="3.6" fill="none" stroke-linecap="round"/><circle cx="20" cy="20" r="3.4" fill="#F7CFA0"/>
-      <path d="M20 22 L20 28" stroke="#8B5A2B" stroke-width="2.6"/>
-      <path d="M20 28 L26 -18" stroke="#B8C4D0" stroke-width="2.6"/>
-      <path d="M26 -18 L23 -24 L28 -22 Z" fill="#D8D2E5"/>
-      <path d="M25 -16 L29 -16 M26 -12 L30 -12" stroke="#8A9AB5" stroke-width="0.8"/>
-      <path d="M-18 22 Q-22 28 -20 34" stroke="#8B5A2B" stroke-width="2.4" fill="none"/>
-      <circle cx="-20" cy="-15" r="1.5" fill="#F1C40F" opacity=".9"/><circle cx="20" cy="-16" r="1.4" fill="#F1C40F" opacity=".8"/>
-    </g>` : `<g transform="translate(48,78)">
-      <defs><linearGradient id="cp14" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B6F47"/><stop offset="1" stop-color="#6F5B45"/></linearGradient></defs>
-      <path d="M-32 36 Q-20 32 -8 36 L-8 42 L-32 42 Z" fill="#7BBE6B"/>
-      <circle cx="0" cy="-12" r="9.5" fill="#F7CFA0"/>
-      <path d="M-9 -14 Q-6 -23 0 -21 Q6 -23 9 -14 Q9 -9 4 -7 Q0 -6 -5 -8 Q-9 -10 -9 -14 Z" fill="#5C3A1E"/>
-      <path d="M-7 -20 L7 -20 L7 -25 L-7 -25 Z" fill="#DAA520"/>
-      <circle cx="-5" cy="-27" r="1.8" fill="none" stroke="#DAA520" stroke-width="1"/><circle cx="0" cy="-29" r="1.8" fill="none" stroke="#DAA520" stroke-width="1"/><circle cx="5" cy="-27" r="1.8" fill="none" stroke="#DAA520" stroke-width="1"/><circle cx="0" cy="-29" r="0.8" fill="#5EA34F"/>
-      <circle cx="-3.5" cy="-11" r="1.1" fill="#1F1B38"/><circle cx="3.5" cy="-11" r="1.1" fill="#1F1B38"/><path d="M-3 -6 Q0 -4 3 -6" stroke="#8B5A2B" stroke-width="0.8" fill="none"/>
-      <path d="M-10 -2 Q0 -8 10 -2 L14 32 Q0 38 -14 32 Z" fill="url(#cp14)"/>
-      <path d="M-5 0 L-5 30 M5 0 L5 30 M0 -4 L0 34" stroke="#A08060" stroke-width="1"/>
-      <path d="M-4 6 L4 6 L4 12 L-4 12 Z" fill="#DAA520"/>
-      <path d="M-10 -2 Q-17 6 -20 18 L-16 24" stroke="#6F5B45" stroke-width="3.6" fill="none" stroke-linecap="round"/><circle cx="-18" cy="20" r="3.4" fill="#F7CFA0"/>
-      <path d="M10 -2 Q17 6 20 18" stroke="#6F5B45" stroke-width="3.6" fill="none" stroke-linecap="round"/><circle cx="20" cy="20" r="3.4" fill="#F7CFA0"/>
-      <path d="M20 22 L20 30" stroke="#8B5A2B" stroke-width="2.6"/>
-      <circle cx="20" cy="38" r="7" fill="#E8C98A"/>
-      <path d="M20 31 L20 45 M13 38 L27 38" stroke="#B8860B" stroke-width="1.2"/>
-      <path d="M20 32 L22 34 L20 36 L18 34 Z" fill="#DAA520"/>
-      <path d="M-18 22 Q-22 28 -20 34" stroke="#8B5A2B" stroke-width="2.4" fill="none"/>
-      <circle cx="-20" cy="-15" r="1.5" fill="#F1C40F" opacity=".9"/><circle cx="20" cy="-16" r="1.4" fill="#F1C40F" opacity=".8"/>
-    </g>`;
-  }
-  let suitMark = "";
-  if (suit==="wands") suitMark = _wandSVG(14,22,14);
-  else if (suit==="cups") suitMark = _cupSVG(14,22,14);
-  else if (suit==="swords") suitMark = _swordSVG(14,22,14);
-  else suitMark = _pentacleSVG(14,22,14);
-  let suitMark2 = "";
-  if (suit==="wands") suitMark2 = _wandSVG(82,126,14);
-  else if (suit==="cups") suitMark2 = _cupSVG(82,126,14);
-  else if (suit==="swords") suitMark2 = _swordSVG(82,126,14);
-  else suitMark2 = _pentacleSVG(82,126,14);
-  return body + suitMark + suitMark2;
-}
-function _minorInnerSVG(suit, num){
-  const W=96, H=148;
-  if (num===1){ return _aceSuitSVG(suit, W, H); }
-  if (num>=11){ return _courtSVG(suit, num); }
-  const n = num;
-  const symFn = {wands:_wandSVG,cups:_cupSVG,swords:_swordSVG,pentacles:_pentacleSVG}[suit];
-  const symSize = suit==="pentacles" ? 16 : (suit==="cups"?15:15);
-  let pts = [];
-  const CX = W/2, UY = 30, LY = H-30, MY = H/2;
-  if (n===2) pts = [[CX,UY],[CX,LY]];
-  else if (n===3) pts = [[CX,UY],[CX-16,LY],[CX+16,LY]];
-  else if (n===4) pts = [[CX-16,UY],[CX+16,UY],[CX-16,LY],[CX+16,LY]];
-  else if (n===5) pts = [[CX-18,UY],[CX+18,UY],[CX,MY],[CX-18,LY],[CX+18,LY]];
-  else if (n===6) pts = [[CX-18,UY],[CX,UY],[CX+18,UY],[CX-18,LY],[CX,LY],[CX+18,LY]];
-  else if (n===7) pts = [[CX-16,UY],[CX+16,UY],[CX-18,MY-12],[CX,MY-12],[CX+18,MY-12],[CX-16,LY],[CX+16,LY]];
-  else if (n===8) pts = [[CX-20,UY-4],[CX-6,UY-4],[CX+6,UY-4],[CX+20,UY-4],
-                        [CX-20,LY+4],[CX-6,LY+4],[CX+6,LY+4],[CX+20,LY+4]];
-  else if (n===9) pts = [[CX-20,UY],[CX,UY],[CX+20,UY],
-                        [CX-18,MY],[CX,MY],[CX+18,MY],
-                        [CX-20,LY],[CX,LY],[CX+20,LY]];
-  else if (n===10) pts = [[CX-24,UY],[CX-12,UY],[CX+12,UY],[CX+24,UY],
-                         [CX-10,MY-4],[CX+10,MY-4],
-                         [CX-24,LY],[CX-12,LY],[CX+12,LY],[CX+24,LY]];
-  let s = "";
-  pts.forEach((p,i)=>{
-    s += symFn(p[0], p[1], symSize);
-  });
-  return s;
+function _minorInnerSVG(suit, num) {
+  if (num === 1) return _aceSuitSVG(suit);
+  if (num >= 11) return _courtSVG(suit, num);
+  var S = MSUIT[suit], sym = { wands: _wandSVG, cups: _cupSVG, swords: _swordSVG, pentacles: _pentacleSVG }[suit], s = '';
+  minorPts(num).forEach(function (p) { s += sym(p[0], p[1], 15); });
+  return G('<defs>' + minorDefs(suit) + '</defs>' + `<rect width="96" height="148" fill="url(#${S.sky})"/>` + minorWorld(suit) + minorMotif(num, S) + s);
 }
   window.__tarotArtMaj = _majorInnerSVG;
   window.__tarotArtMin = _minorInnerSVG;
