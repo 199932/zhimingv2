@@ -1916,7 +1916,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.260.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.261.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -3014,7 +3014,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.260.0-20261226'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.261.0-20261226'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -5505,7 +5505,7 @@ window._dyStoryHTML=function(r){
       }
     }catch(_zy){}
     var opp=jx.score>=0.5?'机会：顺风的十年，值得把大事放在这十年里办。':jx.score<=-0.5?'功课：这十年磨性子，慢就是快，别跟大势硬碰。':'节奏：平稳十年，按自己的计划推进就好。';
-    var h='<div style="background:var(--pri-light);border-radius:12px;padding:11px 13px;margin-top:10px;color:#5F4B33;">';
+    var h='<div style="background:#F5EFE4;border-radius:12px;padding:11px 13px;margin-top:10px;color:#5F4B33;">';
     h+='<div style="font-size:12px;font-weight:800;color:#4A3B26;margin-bottom:5px;">⏳ 你正走的十年：'+cur.gz+'运（'+cur.startSui+'-'+cur.endSui+'岁 · '+cur.startYear+'-'+cur.endYear+'）· '+jx.label+'</div>';
     h+='<div style="font-size:12px;line-height:1.75;color:#5F4B33;">主题：'+cur.ganShi+'——'+(th[1]||th[0])+'。'+opp+_chem;
     if(next){
@@ -37405,7 +37405,7 @@ window._wenTimingHTML=function(key,r){
     GOOD.sort(function(a,b){return b.sc-a.sc;});
     BAD.sort(function(a,b){return a.sc-b.sc;});
     var top=GOOD.slice(0,2), risk=BAD.slice(0,1);
-    var h='<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--pri-light,#f5efe4);color:#3b2f1e;">';
+    var h='<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#F5EFE4;color:#3B2F1E;">';
     h+='<div style="font-size:12px;font-weight:800;">⏳ 应期窗口</div>';
     if(top.length){
       h+='<div style="font-size:12px;line-height:1.8;margin-top:5px;">✅ 机会窗：'+top.map(function(x){return '<b>'+(MNAME[x.m]||x.m+'月')+'</b>（'+x.gz+'月，'+x.ss+'当令，能量'+x.sc+(x.sc<62?'——机会在但要出力':'，顺势')+'）';}).join('；')+'</div>';
@@ -37694,7 +37694,7 @@ window._zh_zwCrossGo=function(){
     else if(rel==='ke'||rel==='ke2'){ total='两套盘<span style="color:var(--warn,#c9a227);font-weight:800;">互相拉扯</span>——这不是坏盘：张力在的盘,人生剧情才够深。知道拧在哪，就赢了大半。'; }
     else { total='两套盘各说各话——正好对照着听，谁的描述更像你，听谁的。'; }
     var srcNote=(bi&&bi.y)?'八字盘取自档案副本（与排盘同源）':'八字盘用紫微同生日现场排（未建档案）';
-    var h='<div style="padding:12px 14px;border-radius:12px;background:var(--pri-light,#f5efe4);border:1px solid var(--card-border);color:#3b2f1e;">'
+    var h='<div style="padding:12px 14px;border-radius:12px;background:#F5EFE4;border:1px solid var(--card-border);color:#3B2F1E;">'
       +'<div style="font-size:14px;font-weight:800;">⚔️ 紫微 × 八字 · 双盘互参</div>'
       +'<div style="font-size:11px;color:#8a7a5f;margin-top:2px;">'+srcNote+'</div>'
       +'<div style="margin-top:8px;font-size:12.5px;line-height:1.8;">🪞 <b>性格互证</b>——'+c1+'</div>'
