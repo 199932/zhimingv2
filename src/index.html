@@ -1916,7 +1916,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.258.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.259.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -3014,7 +3014,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.258.0-20261225'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.259.0-20261226'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -36491,6 +36491,24 @@ window.calcZiwei=function(inp){
         if(si>=0) pal.stars[si]=st+(k==="禄"?"禄":k==="权"?"权":k==="科"?"科":"忌");
       });
     });
+    /* v2.259.0 辅星：六吉（左辅右弼文昌文曲天魁天钺）、六煞（擎羊陀罗火星铃星地空地劫）+ 禄存天马
+       安法（已对照公开资料核对）：左辅=辰起正月顺数至生月；右弼=戌起正月逆数；文昌=戌起子时逆数至生时；
+       文曲=辰起子时顺数；地劫=亥起子时顺数；地空=亥起子时逆数；禄存按年干，擎羊在禄存前一位、陀罗在后一位；
+       天魁天钺按年干（甲戊庚丑未/乙己子申/丙丁亥酉/壬癸卯巳/辛午寅——辛年配对各派有异，取通行口诀）；
+       天马按年支；火星铃星按年支定起点、从起点起子时顺数至生时（寅午戌火丑铃卯/申子辰火寅铃戌/巳酉丑火卯铃戌/亥卯未火酉铃戌）。
+       辅星单独放在 pal.aux，不混进 pal.stars（主星与四化逻辑保持不变）。 */
+    var yZhiIdx=((lu.year-1984)%12+12)%12;
+    var addAux=function(idx,n,cat){ var pal=palaces.find(function(pp){return pp.zhiIdx===((idx%12)+12)%12;}); if(pal){ pal.aux=pal.aux||[]; pal.aux.push({n:n,c:cat}); } };
+    var lm1=lMonth-1;
+    addAux(4+lm1,'左辅','ji'); addAux(10-lm1,'右弼','ji');
+    addAux(10-h,'文昌','ji'); addAux(4+h,'文曲','ji');
+    var ky={"甲":[1,7],"戊":[1,7],"庚":[1,7],"乙":[0,8],"己":[0,8],"丙":[11,9],"丁":[11,9],"壬":[3,5],"癸":[3,5],"辛":[6,2]}[yGan];
+    addAux(ky[0],'天魁','ji'); addAux(ky[1],'天钺','ji');
+    var luIdx={"甲":2,"乙":3,"丙":5,"戊":5,"丁":6,"己":6,"庚":8,"辛":9,"壬":11,"癸":0}[yGan];
+    addAux(luIdx,'禄存','lu'); addAux(luIdx+1,'擎羊','sha'); addAux(luIdx-1,'陀罗','sha');
+    addAux([2,11,8,5,2,11,8,5,2,11,8,5][yZhiIdx],'天马','ma');
+    addAux([2,3,1,9,2,3,1,9,2,3,1,9][yZhiIdx]+h,'火星','sha'); addAux([10,10,3,10,10,10,3,10,10,10,3,10][yZhiIdx]+h,'铃星','sha');
+    addAux(11+h,'地劫','sha'); addAux(11-h,'地空','sha');
     /* 身宫所属宫 */
     var shenPal=palaces.find(function(pp){return pp.zhiIdx===shenGong;});
     /* 大限: 阳男阴女顺行(地支顺), 阴男阳女逆行; 起限岁=局数 */
@@ -36598,7 +36616,7 @@ window._zwRender=function(r){
     h+='<details style="margin-top:8px;"><summary style="font-size:11.5px;cursor:pointer;color:var(--text-sub);">♟ 十二宫全览（点开看每宫主星）</summary><div style="font-size:12px;line-height:1.9;color:var(--text-sub);margin-top:6px;">';
     r.palaces.forEach(function(pal){
       var isM=(pal.name==='命宫');
-      h+='<div'+(isM?' style="font-weight:700;color:var(--pri);"':'')+'>'+pal.name+'('+pal.gan+pal.zhi+')：'+(pal.stars.length?pal.stars.join('、'):'空宫')+'</div>';
+      h+='<div'+(isM?' style="font-weight:700;color:var(--pri);"':'')+'>'+pal.name+'('+pal.gan+pal.zhi+')：'+(pal.stars.length?pal.stars.join('、'):'空宫')+(pal.aux&&pal.aux.length?' <span style="font-size:10.5px;font-weight:400;">'+pal.aux.map(function(a){ return '<span style="color:'+({ji:'#2E8B57',lu:'#B8860B',ma:'#8B4513',sha:'#C0392B'})[a.c]+';">'+a.n+'</span>'; }).join(' ')+'</span>':'')+'</div>';
     });
     h+='</div></details>';
     /* 四宫深读：财帛/事业/夫妻/迁移 */
@@ -36679,6 +36697,59 @@ window._zwRender=function(r){
       var mean=({"禄":"带着顺流的资源——这是你的福气区","权":"你天生想主导——劲往这使，别撒手","科":"容易被看见——名声从这来","忌":"是你要还的功课——别怕，还了就轻"})[x2.type];
       h+='<div style="font-size:12px;line-height:1.8;color:var(--text-sub);margin-top:3px;"><b style="color:var(--pri);">'+x2.star+'化'+x2.type+'入'+pal.name+'</b>——'+(window._ZW_GONG_READ[pal.name]||'')+'，'+mean+'。</div>';
     });
+    /* v2.259.0 辅星与煞星落在哪：只按本盘实际落点出人话（六吉六煞 + 禄存天马），格局只在真的成格时才提 */
+    try{
+      var AUX_NAT={文昌:'读书、考试、写文书有条理',文曲:'口才、才艺、灵感',左辅:'有人搭把手',右弼:'温和的贵人、善于协调',天魁:'长辈贵人、走正路有人提携',天钺:'暗中相助的贵人',禄存:'稳稳的钱财与守成',天马:'奔波与变动',擎羊:'一股冲劲、容易硬碰硬',陀罗:'拖延与缠绕',火星:'来得快去得快的急劲',铃星:'闷在心里慢慢烧的火',地空:'想法多、不太接地气',地劫:'起伏大、敢冒险'};
+      var K_M={文昌:'你学东西有章法，适合读书、考证、写东西——给自己留一张书桌。',文曲:'你嘴甜心细、有才艺——多一个表达的渠道，就多一条路。',左辅:'你天生有人帮，别什么都自己扛——开口求助反而更快。',右弼:'你身边不缺温和的贵人——遇事多问问人，路会顺很多。',天魁:'你的贵人多是长辈或上司——走正路、多请教，提携自然来。',天钺:'关键时刻总有人暗中帮你——记住那些帮过你的人。',禄存:'你对钱有安全感，守得住——别因为求稳，错过该出手的时候。',天马:'你是坐不住的人，越动越有机会——给自己安排出行和变动。',擎羊:'你有股不服输的冲劲——用在做事上是利器，用在争执上是伤。',陀罗:'你做事容易反复琢磨、拖到最后——定个小截止时间会轻松很多。',火星:'你来得快、烧得旺——急事缓一晚再决定，会少些后悔。',铃星:'你心里有火但不爱说——找个出口说出来，比憋着强。',地空:'你想法多、点子新——落地前先做最小的一步试试。',地劫:'你敢闯，也容易大起大落——留一笔不动用的钱给自己。'};
+      var K_P={文昌:'你欣赏有学问、谈得来的对象——多聊几句再做决定。',文曲:'你容易为才华和甜言动心——听其言，也要观其行。',左辅:'你的感情里有旁人搭手，越帮越顺——重要的事让彼此都知情。',右弼:'你和伴侣能商量着来——多沟通，感情会更稳。',天魁:'你的感情容易得到长辈认可——别不好意思让家人知道。',天钺:'感情遇到难处时，有人会悄悄帮你——别一个人硬扛。',禄存:'你的感情求稳，细水长流——稳定之外，留一点新鲜感。',天马:'你的感情容易聚少离多，或来自异地——约好见面的日子。',擎羊:'你在感情里容易硬碰硬——吵到激烈时，先停三分钟。',陀罗:'你的感情容易拖泥带水——该说清楚的话，早点说。',火星:'你的感情来得快，也容易急——别在气头上做决定。',铃星:'你容易把不满闷着，攒到一起爆发——小事当天说开。',地空:'你对感情有很多想象——多看看眼前这个人真实的样子。',地劫:'你的感情起伏大——别把全部押在一个人身上，保留自己。'};
+      var K_C={文昌:'你靠学问和文书赚钱更顺——证书、写作、教学都是财路。',文曲:'你靠口才和才艺进财——多展示，钱会跟着来。',左辅:'你赚钱路上有人帮——合伙与贵人介绍是你的财路。',右弼:'你的财路多得温和相助——人脉就是钱脉。',天魁:'你的正财多得长辈提携——跟对人，比单干快。',天钺:'你有暗财，也有人暗中相助——低调做事，钱会悄悄来。',禄存:'你有一笔稳稳的钱——守住本金，是你最大的底气。',天马:'你的钱在动中求——出差、异地、奔波反而进财。',擎羊:'你赚钱有冲劲，也容易因急躁破财——大额支出前缓一晚。',陀罗:'你的财来得慢，也容易被人拖着——别借钱给拖着不还的人。',火星:'你的财来得快、去得快——到手先存一笔。',铃星:'你常为钱憋着压力——投资别赌气，按计划走。',地空:'你容易为想法花钱——买大件前，问自己三次用不用。',地劫:'你的财起伏大——少碰高杠杆，给自己留条后路。'};
+      var K_E={文昌:'你适合文书、学术、考试这条路——名正言顺的路最适合你。',文曲:'你适合靠口才、创意吃饭——把作品摆出来，机会会找你。',左辅:'你的事业有贵人辅佐——团队作战，比单打独斗强。',右弼:'你在职场人缘好——多协调关系，事业会更上一层。',天魁:'你的事业容易得到上司提携——跟对领导很重要。',天钺:'你的事业上有暗助力——关键时刻，有人替你说话。',禄存:'你的事业求稳——守住主业，别轻易跳。',天马:'你的事业适合外勤、出差、异地发展——动起来才有机会。',擎羊:'你做事有魄力、敢冲——用在开拓上是优点，别用来较劲。',陀罗:'你的工作容易反复磨——把大任务拆小，一件件清。',火星:'你的事业有冲劲——缺的是持续，给自己定个节奏。',铃星:'你在工作里能忍——但忍要有底线，别把委屈都咽下去。',地空:'你有很多新想法——挑一个落地，别同时开太多头。',地劫:'你的事业起伏大——留一手退路，敢闯也要能收。'};
+      var _d1='你健康上多得良言——按时体检、听医生的话就好。', _d2='你生病时有人照顾——别硬撑，及时就医。', _d3='你遇病容易遇到好医生——相信专业。', _d4='你在外多遇贵人——多出去走走。', _d5='你出外有人帮——外地反而比家里顺。';
+      var K_H={文昌:_d1,文曲:_d1,左辅:_d2,右弼:_d2,天魁:_d3,天钺:_d3,禄存:'你的体质偏稳——别因为安逸而少了运动。',天马:'你劳碌奔波——留意交通安全，作息规律。',擎羊:'留意外伤、发炎、开刀——做事戴好护具，别逞强。',陀罗:'留意慢性问题——小毛病别拖成大病。',火星:'留意急性炎症、上火——少吃辛辣，少熬夜。',铃星:'留意闷出来的毛病——情绪有出口，身体才轻松。',地空:'留意思虑过度、睡眠浅——睡前少想事。',地劫:'留意体力透支与意外伤害——别做危险动作。'};
+      var K_O={文昌:'你在外多遇文教方面的贵人——出门在外多结善缘。',文曲:'你在外多遇懂才艺的人——展示自己，会有人欣赏。',左辅:_d5,右弼:_d5,天魁:_d4,天钺:_d4,禄存:'你在外有稳定收入——出外求财，守得住。',天马:'你越走动越有机会——远方是你的舞台。',擎羊:'你在外容易与人起冲突——出门在外，以和为贵。',陀罗:'你在外事情容易拖——行程留足余量。',火星:'你在外容易着急上火——旅途别赶。',铃星:'你在外容易憋气——受了委屈，找人说说。',地空:'你在外容易想太多——少管闲事，看好随身物品。',地劫:'你在外破耗大——出门看好钱袋。'};
+      var AUX_KEY={'命宫':K_M,'夫妻':K_P,'财帛':K_C,'事业':K_E,'疾厄':K_H,'迁移':K_O};
+      var AUX_COL={ji:'#2E8B57',lu:'#B8860B',ma:'#8B4513',sha:'#C0392B'};
+      var AUX_ORDER=['命宫','夫妻','财帛','事业','疾厄','迁移','父母','福德','田宅','交友','子女','兄弟'];
+      var auxList=[];
+      r.palaces.forEach(function(pal){ (pal.aux||[]).forEach(function(a){ auxList.push({star:a.n,c:a.c,pal:pal.name}); }); });
+      auxList.sort(function(a,b){ return AUX_ORDER.indexOf(a.pal)-AUX_ORDER.indexOf(b.pal); });
+      var auxLine=function(a){
+        var tb=AUX_KEY[a.pal], txt=(tb&&tb[a.star])?tb[a.star]:(AUX_NAT[a.star]+'——这份特质落在了你的'+a.pal+'上。');
+        return '<div style="font-size:12px;line-height:1.8;color:var(--text-sub);margin-top:3px;"><b style="color:'+AUX_COL[a.c]+';">'+a.star+'</b> 落<b>'+a.pal+'</b>——'+txt+'</div>';
+      };
+      h+='<div style="margin-top:10px;border-top:1px dashed var(--card-border);padding-top:8px;"><b style="font-size:12.5px;">🧭 辅星与煞星落在哪</b> <span style="font-size:11px;color:var(--text-hint);font-weight:400;">（六吉星、六煞星、禄存、天马——绿为吉、红为煞，可在十二宫全览里对照）</span></div>';
+      auxList.slice(0,5).forEach(function(a){ h+=auxLine(a); });
+      if(auxList.length>5){
+        h+='<details style="margin-top:2px;"><summary style="font-size:11.5px;cursor:pointer;color:var(--text-sub);">其余 '+(auxList.length-5)+' 颗（点开看）</summary><div style="margin-top:4px;">';
+        auxList.slice(5).forEach(function(a){ h+=auxLine(a); });
+        h+='</div></details>';
+      }
+      /* 格局：逐条判断本盘是否真的成格 */
+      var ge=[];
+      var palAt=function(z){ return r.palaces.find(function(p){ return p.zhiIdx===((z%12)+12)%12; }); };
+      var hasAux=function(pal,n){ return !!pal && !!pal.aux && pal.aux.some(function(a){ return a.n===n; }); };
+      var ming=r.palaces[0];
+      var luPal=null, maPal=null;
+      r.palaces.forEach(function(pal){
+        if(hasAux(pal,'禄存')) luPal=pal;
+        if(hasAux(pal,'天马')) maPal=pal;
+        if(pal.stars.some(function(sx){ return sx.indexOf('贪狼')>=0; }) && (hasAux(pal,'火星')||hasAux(pal,'铃星'))) ge.push('「火贪格」在'+pal.name+'：突发机遇的格局——机会来得突然，平时多准备，来时才接得住。');
+      });
+      if(luPal&&maPal&&(luPal.zhiIdx===maPal.zhiIdx||Math.abs(luPal.zhiIdx-maPal.zhiIdx)===6)) ge.push('「禄马交驰」：动中求财的格局——越走动越有财，适合外出、异地发展。');
+      var pB=palAt(ming.zhiIdx+1), pA=palAt(ming.zhiIdx-1);
+      if((hasAux(pB,'左辅')&&hasAux(pA,'右弼'))||(hasAux(pB,'右弼')&&hasAux(pA,'左辅'))) ge.push('「左右夹命」：多助力的格局——一生常有人帮，记得也帮别人。');
+      if((hasAux(pB,'文昌')&&hasAux(pA,'文曲'))||(hasAux(pB,'文曲')&&hasAux(pA,'文昌'))) ge.push('「昌曲夹命」：才学的格局——读书、考试、文书上有优势。');
+      var jiM=ming.stars.some(function(sx){ return sx.indexOf('忌')>=0; });
+      if(jiM&&((hasAux(pB,'擎羊')&&hasAux(pA,'陀罗'))||(hasAux(pB,'陀罗')&&hasAux(pA,'擎羊')))) ge.push('「羊陀夹忌」：进退两难的格局——想动被拉住，先稳住、再图变。');
+      if(hasAux(ming,'禄存')) ge.push('「禄存坐命」：守成的格局——你谨慎、守得住钱；被羊陀相夹，稳中求进最合适。');
+      if(hasAux(pB,'地空')&&hasAux(pA,'地劫')) ge.push('「空劫夹命」：想法与现实互相拉扯——多些脚踏实地，少些天马行空。');
+      if(ge.length){
+        h+='<div style="margin-top:8px;"><b style="font-size:12.5px;">📐 辅星格局（你的盘里实际成格的）</b>';
+        ge.forEach(function(g){ h+='<div style="font-size:12px;line-height:1.8;color:var(--text-sub);margin-top:3px;">'+g+'</div>'; });
+        h+='</div>';
+      }
+      h+='<div style="font-size:11px;color:var(--text-hint);margin-top:6px;">煞星不是「命不好」，是你容易用力过猛的地方；知道在哪，就有了提防。</div>';
+    }catch(_ea){}
     /* 大限: 当前虚岁定位 */
     try{
       var nowY=new Date().getFullYear();

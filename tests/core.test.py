@@ -2021,6 +2021,28 @@ try:
         check('T12b 首屏 FCP 在预算内（<500ms）', perf['fcp']>0 and perf['fcp']<500, 'fcp=%dms dcl=%dms'%(perf['fcp'],perf['dcl']))
         check('T12c 切重型页同步耗时在预算内（<100ms，option异步生成）', perf['cnSync']<100, 'cnSync=%sms'%perf['cnSync'])
         perf_ctx.close()
+        # ---------- T129 紫微辅星安星（v2.259.0）：两个对照盘 × 14 颗，与口诀手工推算逐一比对 ----------
+        ZHI = "子丑寅卯辰巳午未申酉戌亥"
+        def _zw_exp(h, lm1, gan, yz):
+            ky = {'甲': (1, 7), '戊': (1, 7), '庚': (1, 7), '乙': (0, 8), '己': (0, 8), '丙': (11, 9), '丁': (11, 9), '壬': (3, 5), '癸': (3, 5), '辛': (6, 2)}[gan]
+            lu = {'甲': 2, '乙': 3, '丙': 5, '戊': 5, '丁': 6, '己': 6, '庚': 8, '辛': 9, '壬': 11, '癸': 0}[gan]
+            ma = {0: 2, 4: 2, 8: 2, 5: 11, 9: 11, 1: 11, 2: 8, 6: 8, 10: 8, 11: 5, 3: 5, 7: 5}[yz]      # 申子辰→寅 巳酉丑→亥 寅午戌→申 亥卯未→巳
+            huo = {0: 2, 4: 2, 8: 2, 2: 1, 6: 1, 10: 1, 5: 3, 9: 3, 1: 3, 11: 9, 3: 9, 7: 9}[yz]   # 火星起点
+            ling = 3 if yz in (2, 6, 10) else 10                                                     # 铃星起点：寅午戌起卯，其余起戌
+            return {'左辅': (4 + lm1) % 12, '右弼': (10 - lm1) % 12, '文昌': (10 - h) % 12, '文曲': (4 + h) % 12,
+                    '天魁': ky[0], '天钺': ky[1], '禄存': lu, '擎羊': (lu + 1) % 12, '陀罗': (lu - 1) % 12, '天马': ma,
+                    '火星': (huo + h) % 12, '铃星': (ling + h) % 12, '地劫': (11 + h) % 12, '地空': (11 - h) % 12}
+        zw_bad = []; zw_n = 0
+        for (y, m, d), h, g, yz in [((2000, 2, 5), 4, '庚', 4), ((2024, 2, 10), 0, '甲', 4)]:
+            got = pg.evaluate("""(a)=>{ return window.__ensureMod('zh').then(function(){ var r=window.calcZiwei({year:a[0],month:a[1],day:a[2],hour:a[3],gender:'m'});
+                if(!r) return null; var o={lm:r.lunarMonth, aux:{}}; r.palaces.forEach(function(p){ (p.aux||[]).forEach(function(x){ o.aux[x.n]=p.zhiIdx; }); }); return o; }); }""", [y, m, d, h])
+            if not got:
+                zw_bad.append('排盘失败%s' % ((y, m, d),)); continue
+            exp = _zw_exp(h, got['lm'] - 1, g, yz)
+            for k, v in exp.items():
+                if got['aux'].get(k) != v: zw_bad.append('%s %s=%s应%s' % ((y, m, d), k, got['aux'].get(k), ZHI[v]))
+            zw_n += len(got['aux'])
+        check('T129 紫微辅星安星（六吉六煞+禄存天马，两个对照盘×14颗与口诀推算一致）', not zw_bad and zw_n == 28, 'n=%d %s' % (zw_n, '; '.join(zw_bad[:4])))
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()
