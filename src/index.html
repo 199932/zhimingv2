@@ -1916,7 +1916,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.259.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.260.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -3014,7 +3014,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.259.0-20261226'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.260.0-20261226'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -6731,6 +6731,97 @@ function lyBuild(yaos, askType, gzIdx){
   };
 }
 /* ---- DOM 渲染 ---- */
+/* v2.260.0 六爻细断：回头生克 / 进神退神 / 游魂归魂 / 独发独静 / 用神与日辰的生克冲合 / 原神忌神 / 伏神 / 卦身
+   只根据本卦实际有的内容出结论（没有的情况不提），与上方「倾向分」相互独立，供对照着看。 */
+function lyFine(r){
+  var out = [];
+  try{
+    var Z = LY_ZHI, WX = LY_ZHI_WX, POS = ['初爻','二爻','三爻','四爻','五爻','上爻'];
+    var ziOf = function(i){ return Z.indexOf(r.benNaj[i][1]); };
+    var wxOf = function(i){ return WX[r.benNaj[i][1]]; };
+    var dZi = Z.indexOf(String(r.gz || '').slice(-1));
+    var dWx = dZi >= 0 ? WX[Z[dZi]] : null;
+    var chong = function(a, b){ return ((a - b) % 12 + 12) % 12 === 6; };
+    var heMap = {0:1, 1:0, 2:11, 11:2, 3:10, 10:3, 4:9, 9:4, 5:8, 8:5, 6:7, 7:6};
+    var tag = function(i){ return POS[i] + '（' + r.benLq[i] + '·' + r.benNaj[i][1] + '）'; };
+    var dong = r.dongIdx || [];
+    var isDong = function(i){ return dong.indexOf(i) >= 0; };
+    var ysPos = r.ysPos, hasBian = !!(r.bian && r.bian.naj);
+    /* 1) 动爻的回头生克与进退神 */
+    dong.forEach(function(i){
+      var role = (i === ysPos) ? '用神' : tag(i);
+      var own = wxOf(i);
+      if (hasBian){
+        var bwx = WX[r.bian.naj[i][1]];
+        if (LY_SHENG[bwx] === own) out.push(role + '动化回头生（变爻' + r.bian.naj[i][1] + '生之）——越变越有助力');
+        else if (LY_KE[bwx] === own) out.push(role + '动化回头克（变爻' + r.bian.naj[i][1] + '克之）——变化反添阻力，事成也费力');
+        var a = ziOf(i), b = Z.indexOf(r.bian.naj[i][1]);
+        var jin = {11:0, 2:3, 5:6, 8:9, 4:10, 1:7}[a];      /* 进神：亥→子 寅→卯 巳→午 申→酉 辰→戌 丑→未 */
+        if (jin === b) out.push(role + '化进神（' + Z[a] + '化' + Z[b] + '）——事在向前，越做越顺');
+        else { var tui = {0:11, 3:2, 6:5, 9:8, 10:4, 7:1}[a]; if (tui === b) out.push(role + '化退神（' + Z[a] + '化' + Z[b] + '）——后劲不足，宜速成不宜久拖'); }
+      }
+    });
+    /* 2) 游魂卦 / 归魂卦 */
+    var gx = (LY_GONG[r.benIdx] || [])[4];
+    if (gx === 6) out.push('游魂卦（' + r.gong + '宫）——像出门在外的人，心不定、事多变；问远行外出反而合意，问安家定居则还不到时候');
+    if (gx === 7) out.push('归魂卦（' + r.gong + '宫）——像回家的人，事情会有归宿；宜收尾守成，不宜另起炉灶');
+    /* 3) 独发 / 六爻安静 */
+    if (dong.length === 1) out.push('独发：全卦只有' + tag(dong[0]) + '发动——成败就系在这一个变量上，先看它对应的人或事');
+    if (dong.length === 0) out.push('六爻安静——事情暂时不会有大的变化，此刻宜守不宜进；要变，多要等到冲动的日子');
+    /* 4) 用神与日辰：生、克、冲、合 */
+    if (ysPos >= 0 && dWx){
+      var yz = ziOf(ysPos), ywx = wxOf(ysPos);
+      if (LY_SHENG[dWx] === ywx) out.push('日辰生用神（' + tag(ysPos) + '）——眼下的大环境在帮你');
+      if (LY_KE[dWx] === ywx) out.push('日辰克用神（' + tag(ysPos) + '）——眼下的大环境在压这件事，硬推进展慢');
+      if (chong(dZi, yz)) out.push(isDong(ysPos) ? '日辰冲动的用神——冲则易散，事情多反复' : '日辰冲静爻用神——明面不动、暗里在动，可留意外界的动静');
+      if (heMap[dZi] === yz) out.push('日辰合用神——事被绊住，急不得，合开之时才有进展');
+    }
+    /* 5) 原神（生用神）、忌神（克用神）：在卦里的位置与状态 */
+    if (ysPos >= 0){
+      var ywx2 = wxOf(ysPos), oWx = null, jWx = null;
+      Object.keys(LY_SHENG).forEach(function(k){ if (LY_SHENG[k] === ywx2) oWx = k; });
+      Object.keys(LY_KE).forEach(function(k){ if (LY_KE[k] === ywx2) jWx = k; });
+      var pick = function(wx){ var a = []; for (var i = 0; i < 6; i++) if (wxOf(i) === wx) a.push(i); return a; };
+      var state = function(i){
+        var s = isDong(i) ? '发动' : '安静';
+        if (dWx){ if (wxOf(i) === dWx) s += '、临日有力'; else if (LY_SHENG[dWx] === wxOf(i)) s += '、受日辰生'; else if (LY_KE[dWx] === wxOf(i)) s += '、被日辰克'; }
+        return s;
+      };
+      var os = pick(oWx), js = pick(jWx);
+      if (!os.length) out.push('原神（生用神的一环）不上卦——缺少推手，事情多要靠自己慢慢来');
+      else out.push('原神（帮你的一环）在' + os.map(tag).join('、') + '，' + os.map(state).join('；') + '——' + (os.some(isDong) ? '已发动，助力正在路上' : '未发动，助力还在潜在'));
+      if (!js.length) out.push('忌神（克用神的一环）不上卦——明显的阻力不多');
+      else out.push('忌神（阻力的一环）在' + js.map(tag).join('、') + '，' + js.map(state).join('；') + '——' + (js.some(isDong) ? '已发动，阻力已经出现' : '未发动，眼下还没来找你'));
+    }
+    /* 6) 伏神：用神不上卦时，看它伏在首卦哪一爻之下、飞神放不放它出来 */
+    if (ysPos < 0){
+      var shou = -1;
+      for (var k = 0; k < LY_GONG.length; k++) if (LY_GONG[k][0] === r.gong && LY_GONG[k][4] === 0){ shou = k; break; }
+      if (shou >= 0){
+        var sx = shou & 7, ss = (shou >> 3) & 7, snaj = [];
+        for (var a = 0; a < 3; a++) snaj.push(LY_NAJIA[sx][0][a]);
+        for (var b = 0; b < 3; b++) snaj.push(LY_NAJIA[ss][1][b]);
+        for (var p = 0; p < 6; p++){
+          var lq = lyCalcLiuQin(r.gongWx, WX[snaj[p][1]]);
+          if (r.ysTypes.indexOf(lq) >= 0){
+            var fWx = wxOf(p), keByDong = dong.some(function(i){ return i !== p && LY_KE[wxOf(i)] === fWx; });
+            var free = (dWx && LY_KE[dWx] === fWx) || keByDong || (dZi >= 0 && chong(dZi, ziOf(p)));
+            out.push('用神不上卦，伏在' + POS[p] + '之下（伏神为' + lq + '·' + snaj[p][1] + '，压着它的飞神是' + r.benLq[p] + '·' + r.benNaj[p][1] + '）——' + (free ? '飞神受制，伏神有出来的机会，事情有转机' : '飞神当道，伏神一时出不来，事情还要等'));
+            break;
+          }
+        }
+      }
+    }
+    /* 7) 卦身：事情的主体落在哪一爻（阳世从子起、阴世从午起，数到世爻） */
+    var shi = r.shi - 1;
+    var start = (r.yinyang && r.yinyang[shi]) ? 0 : 6;
+    var bs = (start + shi) % 12, bsLine = -1;
+    for (var q = 0; q < 6; q++) if (ziOf(q) === bs){ bsLine = q; break; }
+    if (bsLine >= 0) out.push('卦身为' + Z[bs] + '，落在' + tag(bsLine) + (bsLine === ysPos ? '——与用神同在一爻，这件事的成败和你最在意的是同一处' : (bsLine === shi ? '——卦身持世，这件事与你切身相关' : '')));
+    else out.push('卦身为' + Z[bs] + '，本卦六爻都不临它——事情的主体还没露面，眼下看到的只是外围');
+  }catch(_e){}
+  return out;
+}
 function lyRender(r, question){
   const hex = (TEXT.zhouyi.hex || [])[r.benIdx];
   const benName = hexNameByIndex(r.benIdx);
@@ -6756,7 +6847,7 @@ function lyRender(r, question){
     const _posName=['初爻','二爻','三爻','四爻','五爻','上爻'];
     const _dongPos=r.changePos.map(function(p){return _posName[p-1];});
     if(_dongPos.length){
-      html += '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--pri-light,#f5efe4);color:#3b2f1e;">';
+      html += '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#F5EFE4;color:#3B2F1E;">';
       html += '<div style="font-size:12.5px;font-weight:800;">⚡ 动爻在哪一层（'+_dongPos.join('、')+'动）</div>';
       _dongPos.forEach(function(pn){ html += '<div style="font-size:12px;line-height:1.8;margin-top:4px;"><b>'+pn+'</b>——'+_YAO_POS[pn]+'</div>'; });
       if(_dongPos.length===1) html += '<div style="font-size:10px;opacity:.75;margin-top:4px;">独发之爻是事之枢机——重点看这一爻的六亲与吉凶方向。</div>';
@@ -6815,11 +6906,26 @@ function lyRender(r, question){
   if (r.rel && r.rel.length) html += '<div class="kv"><span class="k">世应</span><span class="v">' + r.rel.join("；") + '</span></div>';
   html += '<div class="kv"><span class="k">参考</span><span class="v">' + r.levelTip + '（倾向分 ' + r.score + '）</span></div>';
   html += '<ul style="margin:8px 0 0 18px;padding:0;font-size:12px;color:var(--text-sub);line-height:1.8;">' + r.reasons.map(x => '<li>' + wrapTerms(x) + '</li>').join("") + '</ul>';
+  /* v2.260.0 细断：前 4 条直接显示，其余折叠（长内容不占满屏） */
+  try{
+    var _fine = lyFine(r);
+    if (_fine.length){
+      html += '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#F5EFE4;color:#3B2F1E;">';
+      html += '<div style="font-size:12px;font-weight:800;">🔍 细断（只讲这一卦里实际有的）</div>';
+      _fine.slice(0, 4).forEach(function(x){ html += '<div style="font-size:12px;line-height:1.8;margin-top:5px;">' + wrapTerms(x) + '</div>'; });
+      if (_fine.length > 4){
+        html += '<details style="margin-top:4px;"><summary style="font-size:11.5px;cursor:pointer;">其余 ' + (_fine.length - 4) + ' 条（点开看）</summary>';
+        _fine.slice(4).forEach(function(x){ html += '<div style="font-size:12px;line-height:1.8;margin-top:5px;">' + wrapTerms(x) + '</div>'; });
+        html += '</details>';
+      }
+      html += '</div>';
+    }
+  }catch(_ef){}
   if (r.timing){
     var MN = ['','正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','冬月','腊月'];
     var tm = r.timing;
     var MNZ = function(m){ return MN[m]||m+'月'; };
-    var th = '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--pri-light,#f5efe4);color:#3b2f1e;">';
+    var th = '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#F5EFE4;color:#3B2F1E;">';
     th += '<div style="font-size:12px;font-weight:800;">⏳ 应期参考</div>';
     if (tm.isKong){
       th += '<div style="font-size:12px;line-height:1.8;margin-top:5px;">用神落<b>旬空</b>（'+tm.kongNames.join('、')+'空）——事在空中未实，不宜急进。</div>';
@@ -6928,6 +7034,7 @@ function lyCopy(){
   s += "问事：" + r.askLabel + "，用神看" + r.ysTypes.join("/") + "\n";
   s += "倾向：" + r.level + "（" + r.levelTip + "）\n";
   r.reasons.forEach(x => { s += "· " + x + "\n"; });
+  try{ lyFine(r).forEach(function(x){ s += "· " + x + "\n"; }); }catch(_ec){}
   if (_lyLast.question) s += "所问：" + _lyLast.question + "\n";
   try{
     const ta = document.createElement("textarea");

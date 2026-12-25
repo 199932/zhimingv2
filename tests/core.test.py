@@ -2043,6 +2043,23 @@ try:
                 if got['aux'].get(k) != v: zw_bad.append('%s %s=%s应%s' % ((y, m, d), k, got['aux'].get(k), ZHI[v]))
             zw_n += len(got['aux'])
         check('T129 紫微辅星安星（六吉六煞+禄存天马，两个对照盘×14颗与口诀推算一致）', not zw_bad and zw_n == 28, 'n=%d %s' % (zw_n, '; '.join(zw_bad[:4])))
+        # ---------- T130 六爻细断（v2.260.0）：确定卦例与手工推算比对 ----------
+        ly = pg.evaluate("""()=>{ var o={};
+          var fine=function(y,a,g){ return lyFine(lyBuild(y,a,g)).join('|'); };
+          o.jing = fine([7,7,7,7,7,7],'career',0);                       /* 乾为天 静卦 */
+          o.chu  = fine([9,7,7,7,7,7],'career',0);                       /* 乾 初爻动：子水变丑土，土克水 */
+          o.wu  = fine([7,7,7,7,9,7],'career',0);                        /* 乾 五爻动：申金变未土，土生金 */
+          o.yh=-1; o.gh=-1;
+          for(var k=0;k<LY_GONG.length;k++){ if(LY_GONG[k][4]===6&&o.yh<0) o.yh=k; if(LY_GONG[k][4]===7&&o.gh<0) o.gh=k; }
+          var mk=function(idx){ var a=[]; for(var i=0;i<6;i++){ var tri=(i<3)?(idx&7):((idx>>3)&7); a.push(((tri>>(i%3))&1)?7:8); } return a; };
+          o.yhTxt=fine(mk(o.yh),'career',0); o.ghTxt=fine(mk(o.gh),'career',0);
+          return o; }""")
+        ly_ok = ('六爻安静' in ly['jing'] and '卦身为' in ly['jing']
+                 and '初爻（子孙·子）动化回头克（变爻丑克之）' in ly['chu']
+                 and '五爻（兄弟·申）动化回头生（变爻未生之）' in ly['wu'] and '化进神' not in ly['wu'] and '独发：全卦只有' in ly['wu']
+                 and '游魂卦' in ly['yhTxt'] and '归魂卦' in ly['ghTxt'])
+        check('T130 六爻细断（静卦/回头克/回头生/独发/游魂归魂，与手工推算一致）', ly_ok, '静=%s 初=%s 五=%s 游魂=%s 归魂=%s' % (
+            '六爻安静' in ly['jing'], '回头克（变爻丑克之）' in ly['chu'], '回头生（变爻未生之）' in ly['wu'], '游魂卦' in ly['yhTxt'], '归魂卦' in ly['ghTxt']))
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()
