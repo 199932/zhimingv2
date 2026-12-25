@@ -118,7 +118,7 @@ def _t9():
 # ---------- T11: 语义块锚点（v2.168.0，替代脆弱的序号锚点） ----------
 # 背景: build.js 原用硬编码序号分配块角色（core=0/phase3=1/health=3/chart=4/cities=13/zh=14/extra=5~12），
 # 增删任一顶层 script 块会让角色静默错位（构建成功但功能错）。v2.168.0 给每块加 /* @BUILD:role */ 标记，
-# build.js 改为按标记定位、序号仅回退。断言: 标记齐全且覆盖所有 14 块 + 构建脚本确已按标记定位。
+# build.js 改为按标记定位、序号仅回退。断言: 标记齐全且覆盖所有 15 块（v2.254.0 起含牌面画法块）+ 构建脚本确已按标记定位。
 def _t11():
     import re as _re
     src = (ROOT / 'src' / 'index.html').read_text(encoding='utf-8')
@@ -128,7 +128,8 @@ def _t11():
     marks = _re.findall(r'/\*\s*@BUILD:([a-z0-9_]+)\s*\*/', src)
     roles = {}
     for r in marks: roles[r] = roles.get(r, 0) + 1
-    need = {'core':1,'phase3':1,'health':1,'chart':1,'cities':1,'zh':1,'extra':8}
+    # v2.254.0：extra 8→9——新增「牌面画法」按需加载块（22 大牌画稿 + 数字/宫廷牌画法从主包迁出）
+    need = {'core':1,'phase3':1,'health':1,'chart':1,'cities':1,'zh':1,'extra':9}
     complete = all(roles.get(k) == v for k, v in need.items())
     # build.js 必须按标记定位（partOf/partsOf + roleParts），且核心块不再裸用 jsParts[0/1]
     by_mark = ('roleParts' in bj and 'partOf(' in bj and 'partsOf(' in bj
