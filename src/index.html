@@ -1916,7 +1916,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.261.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.262.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -3014,7 +3014,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.261.0-20261226'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.262.0-20261226'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -9366,6 +9366,11 @@ function copyResult(){
     });
     if (r.goodGe.length) parts.push("吉格: " + r.goodGe.join("、"));
     if (r.badGe.length)  parts.push("凶格: " + r.badGe.join("、"));
+    if (r.menPo && r.menPo.length) parts.push("门迫(门克宫): " + r.menPo.join("、"));
+    if (r.menZhi && r.menZhi.length) parts.push("门受制(宫克门): " + r.menZhi.join("、"));
+    if (r.wuBuYu) parts.push("五不遇时: 时干克日干");
+    if (r.fuYin) parts.push("伏吟");
+    if (r.fanYin) parts.push("反吟");
   } else {
     const ab = document.getElementById("almanac-body").innerText;
     if (ab) { parts.push("【知命V2 黄历】"); parts.push(ab.slice(0,500)); }
@@ -9464,8 +9469,11 @@ function dayIdxOfGZ(Y, M, D, H){
   return dayGanZhiIdxFromDate(Y, M, D, H);
 }
 function whichSanyuan(dayIdx){
-  const g = Math.floor(dayIdx / 5) % 3;
-  return g === 0 ? "上元" : (g === 1 ? "中元" : "下元");
+  /* v2.262.0 修正（拆补法定三元）：以每一元头一天（甲日或己日）的地支定三元——子午卯酉为上元、辰戌丑未为中元、寅申巳亥为下元。
+     六十甲子按五天一段共十二段，依次为：甲子(上) 己巳(下) 甲戌(中) 己卯(上) 甲申(下) 己丑(中) 甲午(上) 己亥(下) 甲辰(中) 己酉(上) 甲寅(下) 己未(中)。
+     原实现按「上、中、下」顺序轮换，与规则不符（例：乙巳日属甲辰起头的一段，应为中元，原判成下元）。 */
+  const g = Math.floor((((dayIdx % 60) + 60) % 60) / 5);
+  return (g % 3 === 0) ? "上元" : (g % 3 === 1 ? "下元" : "中元");
 }
 const QM_ZHI_GONG_MAP = {
   "子":1,"丑":8,"寅":8,"卯":3,"辰":4,"巳":4,
@@ -9570,63 +9578,63 @@ function qimenCalc(p){
   for (let g = 1; g <= 9; g++) dipan[g] = dipanArr[g];
 
   const shiGanName = GAN[shiGanIdx];
-  let shiGanForStar = shiGanName;
-  if (shiGanName === "甲"){
-    const xunShouZhi = findXunShou(ZHI[shiZhiIdx]);
-    const mapLiuYi = {"子":"戊","戌":"己","申":"庚","午":"辛","辰":"壬","寅":"癸"};
-    shiGanForStar = mapLiuYi[xunShouZhi] || "戊";
-  }
-  let shiGanGong = 5;
-  for (let g = 1; g <= 9; g++){
-    if (dipan[g] === shiGanForStar){ shiGanGong = g; break; }
-  }
-  let zhiFuXingName = QM_9XING_GONG[shiGanGong] || "天蓬";
-  const ALL_9XING_ORDER = ["天蓬","天芮","天冲","天辅","天禽","天心","天柱","天任","天英"];
-  const firstIdx = ALL_9XING_ORDER.indexOf(zhiFuXingName);
-  const rotated9Xing = [];
-  for (let k = 0; k < 9; k++){
-    rotated9Xing.push(ALL_9XING_ORDER[(firstIdx + k) % 9]);
-  }
-  let tianpanXing = {};
-  if (dun === "YANG"){
-    tianpanXing = _shunFei9(shiGanGong, rotated9Xing);
-  } else {
-    tianpanXing = _niFei9(shiGanGong, rotated9Xing);
-  }
-
-  const tianpanGan = {};
-  for (let g = 1; g <= 9; g++){
-    const xingName = tianpanXing[g];
-    let gx = 1;
-    for (let k = 1; k <= 9; k++){ if (QM_9XING_GONG[k] === xingName){ gx = k; break; } }
-    tianpanGan[g] = dipan[gx];
-  }
-
+  /* ===== v2.262.0 转盘排法（修正）=====
+     原实现把九星、八门、八神按宫数 1~9 依次「飞」，且把值符星取成时干宫之星——结果阳遁各局天盘干恒等于地盘干。
+     转盘奇门应为（已对照公开资料与完整例题核对）：
+     ① 值符星＝旬首宫（旬首遁干在地盘所落之宫，中宫寄坤二）本位星；值使门＝旬首宫本位门。
+        值符星带旬首遁干落到时干宫，其余八星沿「坎1→艮8→震3→巽4→离9→坤2→兑7→乾6」顺时针排布（不分阴阳遁），
+        每颗星携带其本位宫的地盘干作为天盘干；天禽寄坤二随天芮同动。
+     ② 值使门从旬首宫起，按宫数一宫一个时辰数到本时辰（阳遁顺数、阴遁逆数，数到中宫寄坤二），其余七门沿环顺时针排布。
+     ③ 八神值符落时干宫（中宫寄坤二），阳遁沿环顺时针、阴遁逆时针排布。 */
+  const _RING = [1, 8, 3, 4, 9, 2, 7, 6];
+  const _ri = g => _RING.indexOf(g);
+  const _palaceOf = gan => { for (let g = 1; g <= 9; g++) if (dipan[g] === gan) return g; return 1; };
   const shiZhiName = ZHI[shiZhiIdx];
+  /* v2.262.0 修正：旬首须由时辰的天干与地支共同确定（原 findXunShou 只看地支，几乎恒为甲子旬）——
+     旬首地支 = 时支序 − 时干序（对 12 取模），例：庚辰时 → 4−6 → 10 = 戌，即甲戌旬 */
+  const xunShouZhi = ZHI[((shiZhiIdx - shiGanIdx) % 12 + 12) % 12];
+  const xunShouGan = ({子:"戊", 戌:"己", 申:"庚", 午:"辛", 辰:"壬", 寅:"癸"})[xunShouZhi] || "戊";
+  const xunShouLuo = _palaceOf(xunShouGan);
+  const xunShouGong = xunShouLuo === 5 ? 2 : xunShouLuo;
+  const shiGanForStar = (shiGanName === "甲") ? xunShouGan : shiGanName;
+  const shiGanLuo = _palaceOf(shiGanForStar);
+  const shiGanGong = shiGanLuo === 5 ? 2 : shiGanLuo;
   const shiZhiGong = QM_ZHI_GONG_MAP[shiZhiName] || 1;
-  const xunShouZhi = findXunShou(shiZhiName);
-  const xunShouGong = QM_ZHI_GONG_MAP[xunShouZhi] || 1;
-  const zhiShiMenName = QM_8MEN_GONG[xunShouGong === 5 ? 2 : xunShouGong] || "休";
-
-  const MEN_ORDER_LIST = ["休","生","伤","杜","景","死","惊","开"];
-  const menFirstIdx = MEN_ORDER_LIST.indexOf(zhiShiMenName);
-  const rotated8Men = [];
+  const ALL_9XING_ORDER = ["天蓬","天芮","天冲","天辅","天禽","天心","天柱","天任","天英"];
+  /* 九星与天盘干 */
+  const zhiFuXingName = QM_9XING_GONG[xunShouGong] || "天蓬";
+  const _off = (_ri(shiGanGong) - _ri(xunShouGong) + 8) % 8;
+  const tianpanXing = {}, tianpanGan = {};
   for (let k = 0; k < 8; k++){
-    rotated8Men.push(MEN_ORDER_LIST[(menFirstIdx + k) % 8]);
+    const g = _RING[k], src = _RING[(k - _off + 8) % 8];
+    tianpanXing[g] = QM_9XING_GONG[src];
+    tianpanGan[g] = dipan[src];
   }
-  let bamen = {};
-  if (dun === "YANG"){
-    bamen = _shunFei8(shiZhiGong, rotated8Men);
-  } else {
-    bamen = _niFei8(shiZhiGong, rotated8Men);
+  tianpanXing[5] = "天禽";
+  tianpanGan[5] = dipan[5];
+  /* 八门：值使门按宫数数到时辰，其余七门沿环顺时针 */
+  const zhiShiMenName = QM_8MEN_GONG[xunShouGong] || "休";
+  const MEN_ORDER_LIST = ["休","生","伤","杜","景","死","惊","开"];
+  const _hourStep = GAN.indexOf(shiGanName);
+  let _c = xunShouLuo;
+  for (let k = 0; k < _hourStep; k++){
+    _c += (dun === "YANG" ? 1 : -1);
+    if (_c > 9) _c = 1;
+    if (_c < 1) _c = 9;
   }
-
-  const zhiFuShenGong = shiGanGong === 5 ? 2 : shiGanGong;
-  let bashen = {};
-  if (dun === "YANG"){
-    bashen = _shunFei8(zhiFuShenGong, QM_8SHEN_ORDER);
-  } else {
-    bashen = _niFei8(zhiFuShenGong, QM_8SHEN_ORDER);
+  const zhiShiLuo = _c;
+  const zhiShiMenGong = zhiShiLuo === 5 ? 2 : zhiShiLuo;
+  const _mIdx = MEN_ORDER_LIST.indexOf(zhiShiMenName), _dIdx = _ri(zhiShiMenGong);
+  const bamen = {};
+  for (let k = 0; k < 8; k++){
+    bamen[_RING[k]] = MEN_ORDER_LIST[(_mIdx + k - _dIdx + 16) % 8];
+  }
+  /* 八神：值符落时干宫，阳遁顺时针、阴遁逆时针 */
+  const zhiFuShenGong = shiGanGong;
+  const bashen = {};
+  for (let k = 0; k < 8; k++){
+    const kk = (dun === "YANG") ? ((k - _ri(zhiFuShenGong) + 8) % 8) : ((_ri(zhiFuShenGong) - k + 8) % 8);
+    bashen[_RING[k]] = QM_8SHEN_ORDER[kk];
   }
 
   const goodGe = [], badGe = [];
@@ -9672,6 +9680,27 @@ function qimenCalc(p){
       tianGan: tianpanGan[g] || ""
     };
   }
+  /* v2.262.0 门迫（门的五行克宫的五行）与门受制（宫克门）；五不遇时（时干克日干）；伏吟（各宫天盘干与地盘干相同）与反吟（天盘干临对宫地盘干） */
+  const _KE = {木:"土", 土:"水", 水:"火", 火:"金", 金:"木"};
+  const MEN_WX = {休:"水", 生:"土", 伤:"木", 杜:"木", 景:"火", 死:"土", 惊:"金", 开:"金"};
+  const GONG_WX = {1:"水", 2:"土", 3:"木", 4:"木", 6:"金", 7:"金", 8:"土", 9:"火"};
+  const GONG_NAME = {1:"坎", 2:"坤", 3:"震", 4:"巽", 6:"乾", 7:"兑", 8:"艮", 9:"离"};
+  const menPo = [], menZhi = [];
+  for (let g = 1; g <= 9; g++){
+    if (g === 5 || !bamen[g]) continue;
+    const mw = MEN_WX[bamen[g]], gw = GONG_WX[g];
+    if (_KE[mw] === gw) menPo.push(bamen[g] + "门在" + GONG_NAME[g] + "宫");
+    else if (_KE[gw] === mw) menZhi.push(bamen[g] + "门在" + GONG_NAME[g] + "宫");
+  }
+  const GAN_WX = {甲:"木", 乙:"木", 丙:"火", 丁:"火", 戊:"土", 己:"土", 庚:"金", 辛:"金", 壬:"水", 癸:"水"};
+  const wuBuYu = !!(GAN_WX[shiGanName] && GAN_WX[dayGanName] && _KE[GAN_WX[shiGanName]] === GAN_WX[dayGanName]);
+  let fuYin = true, fanYin = false, fanCnt = 0, fanAll = 0;
+  for (let g = 1; g <= 9; g++){
+    if (g === 5 || !tianpanGan[g] || !dipan[g]) continue;
+    if (tianpanGan[g] !== dipan[g]) fuYin = false;
+    fanAll++; if (tianpanGan[g] === dipan[10 - g]) fanCnt++;
+  }
+  fanYin = fanAll > 0 && fanCnt === fanAll;
   let zhiFuGong = 0, zhiShiGong = 0;
   for (let g = 1; g <= 9; g++){
     if (tianpanXing[g] === zhiFuXingName) zhiFuGong = g;
@@ -9692,7 +9721,7 @@ function qimenCalc(p){
     bashen, // 8宫
     zhiFuXing: zhiFuXingName, zhiShiMen: zhiShiMenName,
     zhiFuGong, zhiShiGong,
-    goodGe, badGe,
+    goodGe, badGe, menPo, menZhi, wuBuYu, fuYin, fanYin,
     trueSolar: `${PY}-${String(PM).padStart(2,"0")}-${String(PD).padStart(2,"0")} ${String(PH).padStart(2,"0")}:${String(PMi).padStart(2,"0")}`,
     _debug: { tst, dayIdx }
   };
@@ -9835,6 +9864,14 @@ function calcQimen(){
       <span class="tag ${isG?'tag-good':'tag-bad'}">${n}</span>
       <span style="font-size:12px;color:var(--text-sub);margin-left:4px;">${wrapTerms(exp)}</span></div>`;
   }).join("");
+  /* v2.262.0 只列本局实际有的：门迫 / 门受制 / 五不遇时 / 伏吟 / 反吟 */
+  const _qmFine = [];
+  if (r.menPo && r.menPo.length) _qmFine.push(["门迫", r.menPo.join("、") + "——门克宫：事情被逼着走，这几个方位或领域阻力偏大，宜缓不宜强推"]);
+  if (r.menZhi && r.menZhi.length) _qmFine.push(["门受制", r.menZhi.join("、") + "——宫克门：事情受牵制，进展会打折扣"]);
+  if (r.wuBuYu) _qmFine.push(["五不遇时", "时干克日干——此刻问事变数偏多，定夺之前多留一晚"]);
+  if (r.fuYin) _qmFine.push(["伏吟", "天盘与地盘相同——事情原地打转、进展慢，宜静守待变"]);
+  if (r.fanYin) _qmFine.push(["反吟", "天盘临对宫——事情反复、容易翻覆，做事留退路"]);
+  const qmFineHtml = _qmFine.map(x => `<div style="padding:3px 0;border-bottom:1px dashed var(--card-border);"><span class="tag tag-bad">${x[0]}</span><span style="font-size:12px;color:var(--text-sub);margin-left:4px;">${x[1]}</span></div>`).join("");
 
   const questionHtml = question
     ? `<div class="card"><div class="card-title">针对所问之事</div>
@@ -9860,7 +9897,7 @@ function calcQimen(){
     <div class="qm-cells-info">九宫按洛书布局(四戴九履)：八神左上｜天盘干右上｜九星中央｜八门中部｜地盘干底部<br>
       <span style="color:var(--pri);">■粗边框=值符星宫</span>　<span style="color:var(--pri);">┄虚线边框=值使门宫</span>　<span style="color:var(--text-hint);">中宫·寄坤二宫</span></div>
     ${goodBadge}${badBadge}
-    ${geExplain?`<div style="margin-top:8px;"><div class="desc-title">格局详解</div>${geExplain}</div>`:""}
+    ${(geExplain||qmFineHtml)?`<div style="margin-top:8px;"><div class="desc-title">格局详解</div>${geExplain}${qmFineHtml}</div>`:""}
   </div>
   <div class="card">
     <div class="card-title">整体局象简析</div>

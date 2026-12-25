@@ -2060,6 +2060,33 @@ try:
                  and '游魂卦' in ly['yhTxt'] and '归魂卦' in ly['ghTxt'])
         check('T130 六爻细断（静卦/回头克/回头生/独发/游魂归魂，与手工推算一致）', ly_ok, '静=%s 初=%s 五=%s 游魂=%s 归魂=%s' % (
             '六爻安静' in ly['jing'], '回头克（变爻丑克之）' in ly['chu'], '回头生（变爻未生之）' in ly['wu'], '游魂卦' in ly['yhTxt'], '归魂卦' in ly['ghTxt']))
+        # ---------- T131 奇门转盘排法（v2.262.0）：两道权威/手算例题逐宫比对 + 三元与旬首 ----------
+        qm = pg.evaluate("""()=>{ var out=[];
+          var cases=[[2002,4,7,8], [2002,3,20,12]];
+          cases.forEach(function(a){ var r=qimenCalc({y:a[0],m:a[1],d:a[2],h:a[3],minute:0,cityLng:116.4,gender:'男'});
+            var o={ju:r.dun+r.juNum, x:{}, g:{}, m:{}, s:{}, zf:r.zhiFuXing+'在'+r.zhiFuGong, zs:r.zhiShiMen+'在'+r.zhiShiGong};
+            [1,2,3,4,6,7,8,9].forEach(function(k){ o.x[k]=r.tianpanXing[k]; o.g[k]=r.tianpanGan[k]; o.m[k]=r.bamen[k]; o.s[k]=r.bashen[k]; });
+            out.push(o); });
+          var sy=[]; for(var i=0;i<15;i++) sy.push(window.whichSanyuan(i));
+          return {charts:out, sy:sy}; }""")
+        # 例题一：2002-04-07 08:00 乙巳日庚辰时，拆补法清明中元阳遁一局（值符天芮在震三携己、值使死门在艮八）——按转盘规则手算
+        # 例题二：2002-03-20 12:00 丁亥日丙午时，惊蛰下元阳遁四局——公开资料的完整例题答案
+        EXP = [
+          ('YANG1', '天芮在3', '死在8',
+           {3:'天芮',1:'天辅',8:'天英',4:'天柱',9:'天心',2:'天蓬',7:'天任',6:'天冲'}, {3:'己',1:'辛',8:'乙',4:'丁',9:'癸',2:'戊',7:'丙',6:'庚'},
+           {8:'死',3:'惊',4:'开',9:'休',2:'生',7:'伤',6:'杜',1:'景'}, {3:'值符',4:'螣蛇',9:'太阴',2:'六合',7:'白虎',6:'玄武',1:'九地',8:'九天'}),
+          ('YANG4', '天任在2', '生在1',
+           {4:'天心',9:'天蓬',2:'天任',3:'天柱',7:'天冲',8:'天芮',1:'天英',6:'天辅'}, {4:'庚',9:'丁',2:'壬',3:'辛',7:'乙',8:'丙',1:'癸',6:'戊'},
+           {1:'生',8:'伤',3:'杜',4:'景',9:'死',2:'惊',7:'开',6:'休'}, {2:'值符',7:'螣蛇',6:'太阴',1:'六合',8:'白虎',3:'玄武',4:'九地',9:'九天'})]
+        qm_bad = []
+        for ch, ex in zip(qm['charts'], EXP):
+            if ch['ju'] != ex[0] or ch['zf'] != ex[1] or ch['zs'] != ex[2]: qm_bad.append('局/值符/值使=%s %s %s' % (ch['ju'], ch['zf'], ch['zs']))
+            for k in map(str, [1,2,3,4,6,7,8,9]):
+                for got, want, nm in ((ch['x'][k], ex[3], '星'), (ch['g'][k], ex[4], '干'), (ch['m'][k], ex[5], '门'), (ch['s'][k], ex[6], '神')):
+                    if int(k) in want and got != want[int(k)]: qm_bad.append('%s宫%s=%s应%s' % (k, nm, got, want[int(k)]))
+        sy_want = ['上元']*5 + ['下元']*5 + ['中元']*5
+        if qm['sy'] != sy_want: qm_bad.append('三元顺序=%s' % qm['sy'])
+        check('T131 奇门转盘排法（两道例题逐宫比对九星/天盘干/八门/八神 + 三元顺序）', not qm_bad, '; '.join(qm_bad[:4]) if qm_bad else '两道例题 64 项全部一致')
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()
