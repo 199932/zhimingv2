@@ -2109,6 +2109,17 @@ try:
                  and '上兑，下离' in mh['shou'] and '上兑，下艮' in mh['shou'] and '初爻' in mh['shou'])
         check('T132 梅花易数（观梅占=革→姤→咸初爻动；64卦×6动爻互变卦全对；手摇卦取爻正确）', mh_ok,
               '观梅占=%s 不一致=%d/384 手摇卦=%s' % (mh['guan'], mh['bad'], '对' if ('上兑，下离' in mh['shou'] and '上兑，下艮' in mh['shou']) else mh['shou'][:60]))
+        # ---------- T133 金钱卦（v2.263.1）：64 卦 ×（不变 + 6 动爻）本卦名与变卦名全部与六十四卦表一致 ----------
+        zy = pg.evaluate("""()=>{ var bad=0, n=0;
+          for(var U=0; U<8; U++) for(var L=0; L<8; L++){ var ys=[];
+            for(var i=0;i<6;i++){ var tri=(i<3)?L:U; ys.push(((tri>>(i%3))&1)?7:8); }
+            for(var d=0; d<=6; d++){ var yy=ys.slice(), U2=U, L2=L;
+              if(d>=1){ yy[d-1]=(yy[d-1]===7?9:6); if(d-1<3) L2^=(1<<((d-1)%3)); else U2^=(1<<((d-1)%3)); }
+              var t=_yao6ToIndex(yy); n++;
+              if(TEXT.zhouyi.hex[t[0]][0]!==TEXT.zhouyi.hex[(U<<3)|L][0] || (d>=1 && TEXT.zhouyi.hex[t[1]][0]!==TEXT.zhouyi.hex[(U2<<3)|L2][0])) bad++; } }
+          return {n:n, bad:bad, tai:hexNameByIndex(_yao6ToIndex([7,7,7,8,8,8])[0]), fu:hexNameByIndex(_yao6ToIndex([9,8,8,8,8,8])[0])}; }""")
+        check('T133 金钱卦（64卦×7 共 448 种情况本卦名/变卦名全对；地天泰、地雷复不再颠倒）', zy['bad'] == 0 and zy['n'] == 448 and zy['tai'] == '地天泰' and zy['fu'] == '地雷复',
+              '不一致=%d/%d 泰=%s 复=%s' % (zy['bad'], zy['n'], zy['tai'], zy['fu']))
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()
