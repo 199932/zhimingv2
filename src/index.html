@@ -1916,7 +1916,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.262.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.263.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -3014,7 +3014,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.262.0-20261226'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.263.0-20261227'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -15218,7 +15218,7 @@ try{
     // 6/8=阴，7/9=阳；6/9 为动爻（yaos[0]=初爻 … yaos[5]=上爻）
     const yv = yaos.map(function(v){ return (v===6||v===8) ? 0 : 1; });
     function shouyaoFindNum(lines){
-      // lines 与 MEIHUA_BAGUA_NUM.line 一致：上爻在前
+      // lines 与 MEIHUA_BAGUA_NUM.line 一致：自下而上（初、中、上）
       for(let i=1;i<=8;i++){
         const b = MEIHUA_BAGUA_NUM[i];
         if(b.line[0]===lines[0]&&b.line[1]===lines[1]&&b.line[2]===lines[2]) return i;
@@ -15226,8 +15226,8 @@ try{
       return 1;
     }
     // 上卦=爻4,5,6（上爻在前），下卦=爻1,2,3（上爻在前）
-    const topTri = [yv[5], yv[4], yv[3]];
-    const botTri = [yv[2], yv[1], yv[0]];
+    const topTri = [yv[3], yv[4], yv[5]];
+    const botTri = [yv[0], yv[1], yv[2]];
     const ben = buildGua6from3(shouyaoFindNum(topTri), shouyaoFindNum(botTri));
     // 动爻列表
     const dongIdx = [];
@@ -15235,8 +15235,8 @@ try{
     // 变卦：所有动爻翻转，再按上爻在前的约定重排上下卦
     const nv = yv.slice();
     dongIdx.forEach(function(i){ nv[i] = nv[i]===1?0:1; });
-    const newTopTri = [nv[5], nv[4], nv[3]];
-    const newBotTri = [nv[2], nv[1], nv[0]];
+    const newTopTri = [nv[3], nv[4], nv[5]];
+    const newBotTri = [nv[0], nv[1], nv[2]];
     const bian = buildGua6from3(shouyaoFindNum(newTopTri), shouyaoFindNum(newBotTri));
     // 体用：动爻所在之卦为用、另一卦为体（梅花定例；静卦以本卦初爻所在下卦为体）
     let tiGua, yongGua;
@@ -22480,14 +22480,15 @@ window.ICON192_SVG = ICON192_SVG;
 /* =========================================================
  *  X2-1 梅花易数 (Meihua Yishu)
  * =======================================================*/
+/* v2.263.0 修正：line 为该经卦自下而上的三爻（初、中、上），1 阳 0 阴。原表中震、艮两条写反（按上爻在前写），与兑、巽等条不一致 */
 const MEIHUA_BAGUA_NUM = {
   1:{name:"乾",symbol:"☰",wx:"金",line:[1,1,1]},
   2:{name:"兑",symbol:"☱",wx:"金",line:[1,1,0]},
   3:{name:"离",symbol:"☲",wx:"火",line:[1,0,1]},
-  4:{name:"震",symbol:"☳",wx:"木",line:[0,0,1]},
+  4:{name:"震",symbol:"☳",wx:"木",line:[1,0,0]},
   5:{name:"巽",symbol:"☴",wx:"木",line:[0,1,1]},
   6:{name:"坎",symbol:"☵",wx:"水",line:[0,1,0]},
-  7:{name:"艮",symbol:"☶",wx:"土",line:[1,0,0]},
+  7:{name:"艮",symbol:"☶",wx:"土",line:[0,0,1]},
   8:{name:"坤",symbol:"☷",wx:"土",line:[0,0,0]}
 };
 try{window.MEIHUA_BAGUA_NUM=MEIHUA_BAGUA_NUM;}catch(_){}
@@ -22562,8 +22563,9 @@ function mod8(n){ let r = n%8; return r===0?8:r; }
 function mod6(n){ let r = n%6; return r===0?6:r; }
 function numToBagua(n){ return MEIHUA_BAGUA_NUM[mod8(n)]; }
 function buildGua6from3(topNum, botNum){
+  /* v2.263.0：line6 统一为自下而上（初爻…上爻）——取互卦、翻动爻、画爻、手摇卦都按这个顺序取用 */
   const t = numToBagua(topNum), b = numToBagua(botNum);
-  return {top:t, bot:b, line6:[...t.line, ...b.line], name:t.name+b.name, gua64Idx: (topNum-1)*8+(botNum-1)};
+  return {top:t, bot:b, line6:[...b.line, ...t.line], name:t.name+b.name, gua64Idx: (topNum-1)*8+(botNum-1)};
 }
 function huGua(gua6){
   const l = gua6.line6;
@@ -22576,13 +22578,13 @@ function huGua(gua6){
     }
     return 1;
   }
-  return buildGua6from3(findNum(shangHu), findNum(xiaHu));
+  return buildGua6from3(findNum(xiaHu), findNum(shangHu));
 }
 function bianGua(gua6, dongYao1to6){
   const nl = [...gua6.line6];
   const idx = dongYao1to6 - 1;
   nl[idx] = nl[idx]===1?0:1;
-  const topLine = [nl[0],nl[1],nl[2]], botLine = [nl[3],nl[4],nl[5]];
+  const botLine = [nl[0],nl[1],nl[2]], topLine = [nl[3],nl[4],nl[5]];
   function findNum(line3){
     for(let i=1;i<=8;i++){
       const b = MEIHUA_BAGUA_NUM[i];
