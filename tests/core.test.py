@@ -2120,6 +2120,20 @@ try:
           return {n:n, bad:bad, tai:hexNameByIndex(_yao6ToIndex([7,7,7,8,8,8])[0]), fu:hexNameByIndex(_yao6ToIndex([9,8,8,8,8,8])[0])}; }""")
         check('T133 金钱卦（64卦×7 共 448 种情况本卦名/变卦名全对；地天泰、地雷复不再颠倒）', zy['bad'] == 0 and zy['n'] == 448 and zy['tai'] == '地天泰' and zy['fu'] == '地雷复',
               '不一致=%d/%d 泰=%s 复=%s' % (zy['bad'], zy['n'], zy['tai'], zy['fu']))
+        # ---------- T134 测字（v2.264.0）：不再编造笔画与字形结构 ----------
+        cz = pg.evaluate("""()=>{ window.switchTab('cn'); if(window.switchSec) window.switchSec('cn','cn6');
+          var toasts=[], _t=window._alert2; window._alert2=function(m){ toasts.push(m); };
+          function run(ch, st){ document.getElementById('cz-char').value=ch; document.getElementById('cz-stroke').value=st||''; toasts.length=0;
+            try{ calcCezi(); }catch(e){ toasts.push('ERR '+e.message); }
+            var r=(typeof _lastCeziResult!=='undefined')?_lastCeziResult:null; var box=document.getElementById('cz-result');
+            return {t:toasts.slice(), r:r?{s:r.stroke, src:r.strokeSrc, wx:r.wx, st:r.struct}:null, hasStruct:!!(box && box.innerText.indexOf('字形结构')>=0)}; }
+          var o={ming:run('明',''), none:run('好',''), six:run('好',6)}; window._alert2=_t; return o; }""")
+        cz_ok = (cz['ming']['r'] == {'s': 8, 'src': '康熙笔画表', 'wx': '金', 'st': ''}
+                 and any('笔画表里没有' in x for x in cz['none']['t'])
+                 and cz['six']['r'] == {'s': 6, 'src': '按你填写的笔画', 'wx': '土', 'st': ''}
+                 and not cz['ming']['hasStruct'] and not cz['six']['hasStruct'])
+        check('T134 测字（表内字按康熙笔画表；表外字未填笔画则提示、填写后按所填计算；不再输出猜测的字形结构）', cz_ok,
+              '明=%s 好未填=%s 好填6=%s' % (cz['ming']['r'], cz['none']['t'][:1], cz['six']['r']))
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()

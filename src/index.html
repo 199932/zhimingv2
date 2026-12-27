@@ -2429,6 +2429,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
       <p class="hint">输入一个汉字，按康熙笔画→五行→81数理吉凶→字形结构综合取断（仅供娱乐）。</p>
       <div class="form-row"><label>所测之字 (一个汉字)</label>
         <div class="inputs"><input type="text" id="cz-char" maxlength="1" placeholder="如：安" value="安" style="text-align:center;font-size:18px;"></div>
+        <div class="inputs" style="margin-top:8px;"><input type="number" id="cz-stroke" min="1" max="48" placeholder="笔画数（笔画表查不到时填写）" style="text-align:center;font-size:14px;"></div>
       </div>
       <div class="form-row"><label>所问之事 (可选)</label>
         <textarea id="cz-question" placeholder="例如：问事业可成否？问感情走向？"></textarea>
@@ -11000,7 +11001,6 @@ function buildXiaoliurenCopyText(r){
 /* =========================================================
  *  批次3 优化⑥.2  测字（娱乐简化版）
  * =======================================================*/
-const CEZI_STRUCTS = ["左右结构","上下结构","独体字","半包围/全包围"];
 function ceziWuxingByStroke(stroke){
   const m = stroke % 10;
   if (m === 1 || m === 2) return "木";
@@ -11008,9 +11008,6 @@ function ceziWuxingByStroke(stroke){
   if (m === 5 || m === 6) return "土";
   if (m === 7 || m === 8) return "金";
   return "水"; // 9 / 0
-}
-function ceziStructEstimate(code){
-  return CEZI_STRUCTS[code % 4];
 }
 let _lastCeziResult = null;
 function calcCezi(){
@@ -11021,12 +11018,16 @@ function calcCezi(){
   const isCJK = (code >= 0x4E00 && code <= 0x9FFF) || (code >= 0x3400 && code <= 0x4DBF);
   if (!isCJK){ _alert2("请输入一个规范汉字（暂不支持非汉字/生僻字）"); return; }
   const kb = (TEXT.wuge && TEXT.wuge.kbBi) ? TEXT.wuge.kbBi[ch] : 0;
-  const stroke = kb || (code % 24 + 8);
-  const strokeSrc = kb ? "康熙笔画表" : "码点估算";
+  /* v2.264.0：笔画表（目前只有 230 字）查不到时不再用编码估算——估出来的笔画会直接决定五行与数理，等于编造。
+     改为请用户自己填写笔画数；没填就提示并停止。 */
+  const _us = parseInt((document.getElementById("cz-stroke") || {}).value, 10);
+  const stroke = kb || _us;
+  const strokeSrc = kb ? "康熙笔画表" : "按你填写的笔画";
+  if (!stroke){ _alert2("笔画表里没有「" + ch + "」，请在下方填写它的笔画数（按《康熙字典》的写法数）再看结果"); return; }
   const wx = ceziWuxingByStroke(stroke);
   const num81 = stroke % 81;
   const jx = (num81 === 0) ? WUGE_81_JX(81) : WUGE_81_JX(num81);
-  const struct = ceziStructEstimate(code);
+  const struct = "";  /* v2.264.0：原按「字符编码除以 4 的余数」猜字形结构，与实际结构无关，已移除 */
   const KE = {"金":"木","木":"土","土":"水","水":"火","火":"金"};
   const cai = KE[wx];
   const jxTag = jx.tag || "平";
@@ -11064,7 +11065,6 @@ function calcCezi(){
       <div class="cz-glyph">${ch}</div>
       <div class="kv"><span class="k">康熙笔画</span><span class="v">${stroke} 画 <span style="font-size:11px;color:var(--text-hint);">(${strokeSrc})</span></span></div>
       <div class="kv"><span class="k">五行</span><span class="v"><span class="tag tag-info">${wx}</span></span></div>
-      <div class="kv"><span class="k">字形结构</span><span class="v">${struct} <span style="font-size:11px;color:var(--text-hint);">(估算)</span></span></div>
       <div class="kv"><span class="k">81数理</span><span class="v"><span class="tag ${jx.cls}">${jxTag}</span> ${jx.text||""}</span></div>
     </div>
     <div class="card">
@@ -11073,7 +11073,7 @@ function calcCezi(){
       <div class="desc-title">三方向简评</div>
       <div class="desc-text">${careerTip[wx]}<br>${loveTip[wx]}<br>${wealthTip[wx]}</div>
     </div>
-    <div class="hint">※ 测字为娱乐简化版，五行按笔画尾数、结构为码点估算，仅供趣味参考。</div>
+    <div class="hint">※ 五行按笔画尾数、吉凶按八十一数理推得；笔画以《康熙字典》的写法为准，笔画表里没有的字需要你自己填写笔画数。仅供参考。</div>
   `;
   document.getElementById("cz-result").innerHTML = enhanceResultHtml(html);
   document.getElementById("copyBar").style.display = "flex";
@@ -11085,7 +11085,7 @@ function calcCezi(){
 function buildCeziCopyText(r){
   if (!r) return "";
   const parts = [`【知命V2 测字结果】`];
-  parts.push(`字：${r.char}　笔画：${r.stroke}(${r.strokeSrc})　五行：${r.wx}　结构：${r.struct}`);
+  parts.push(`字：${r.char}　笔画：${r.stroke}(${r.strokeSrc})　五行：${r.wx}`);
   parts.push(`81数理：${r.jxTag} ${r.jxText}`);
   return parts.join("\n");
 }
