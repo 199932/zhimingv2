@@ -2111,7 +2111,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.265.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.266.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2503,7 +2503,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
       <button class="btn-primary" onclick="window.calcDaliuren()">📐 排大六壬课</button>
     </div>
     <div class="result" id="result-cn7" aria-live="polite"></div>
-    <div class="foot-disclaimer">※ 大六壬全课解挂实装中，当前输出为结构化排课，仅供娱乐参考</div>
+    <div class="foot-disclaimer">※ 大六壬已按九宗门口诀完整排课（天地盘、四课、三传、天将、旬空、驿马、遁干）；逐课的断法解读尚未加入，仅供娱乐参考</div>
   </div>
   <div class="section" id="sec-cn9">
     <div class="card" id="mengCard">
@@ -3210,7 +3210,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.265.0-20261227'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.266.0-20261228'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -15504,6 +15504,172 @@ try{ window.DLR_TIANJIANG = DLR_TIANJIANG; }catch(_){}
 
 try{ window.hourToZhiIdx = hourToZhiIdx; }catch(_){}
 
+/* ===== v2.266.0 大六壬排课（按《六壬大全》卷一入手法九宗门口诀重写，规则与例题均对照公开资料核对）=====
+   口诀：取课先从下贼呼，如无下贼上克初。初传之上名中次，中上加临是末居。
+        下贼或三二四侵，若逢上克亦同云。常将天日比神用，阳日用阳阴用阴。若或俱比俱不比，立法别有涉害陈。
+        涉害行来本家止，路逢多克为用取。孟深仲浅季当休，复等柔辰刚日宜。
+        四课无克号为遥，日与神兮递相招。先取神遥克其日，如无方取日来遥。
+        无遥无克昴星穷，阳仰阴俯酉位中。刚日先辰而后日，柔日先日而后辰。
+        四课不全三课备，无遥无克别责例。刚日干合上头神，柔日支前三合取。皆以天上作初传，阴阳中末干中寄。
+        两课无课号八专，阳日日阳顺行三。阴日辰阴逆三位，中末总向日上眠。
+        伏吟有克还为用，无克刚干柔取辰。迤逦刑之作中末……若也自刑为发用，次传颠倒日辰并。次传更复自刑者，冲取末传不论刑。
+        返吟有克亦为用，无克取辰驿马发用，中传为辰上神，末传为日上神（井栏射）。
+   天将：昼贵夜贵按日干（甲戊庚牛羊、乙己鼠猴乡、丙丁猪鸡位、壬癸兔蛇藏、六辛逢马虎），
+        卯至申时为昼、酉至寅时为夜；贵人所临地盘宫在亥子丑寅卯辰为顺行，在巳午未申酉戌为逆行。 */
+function dlrCalc(Y, M, D, h){
+  var Z = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+  var WX = ['水','土','木','木','土','火','火','土','金','金','土','水'];
+  var KE = {木:'土', 土:'水', 水:'火', 火:'金', 金:'木'};                 /* KE[a] = a 所克者 */
+  var ke = function(a, b){ return KE[a] === b; };
+  var GAN_WX = ['木','木','火','火','土','土','金','金','水','水'];
+  var JI_GONG = [2,4,5,7,5,7,8,10,11,1];                                 /* 甲寄寅 乙辰 丙巳 丁未 戊巳 己未 庚申 辛戌 壬亥 癸丑 */
+  var XING = {2:5, 5:8, 8:2, 1:10, 10:7, 7:1, 0:3, 3:0};                 /* 寅巳申、丑戌未、子卯 相刑；辰午酉亥自刑 */
+  var SELF_XING = {4:1, 6:1, 9:1, 11:1};
+  var MA = {0:2, 4:2, 8:2, 2:8, 6:8, 10:8, 5:11, 9:11, 1:11, 11:5, 3:5, 7:5};   /* 驿马：申子辰在寅、寅午戌在申、巳酉丑在亥、亥卯未在巳 */
+  var SANHE_MENG = {0:8, 4:8, 8:8, 2:2, 6:2, 10:2, 5:5, 9:5, 1:5, 11:11, 3:11, 7:11};
+  var TJ = ['贵','螣','朱','六','勾','青','空','白','常','玄','阴','后'];
+  var GUI = [[1,7],[0,8],[11,9],[11,9],[1,7],[0,8],[1,7],[6,2],[3,5],[3,5]];    /* 各日干的 [昼贵, 夜贵] */
+  var JQ_TO_JIANG = {23:1, 1:0, 3:11, 5:10, 7:9, 9:8, 11:7, 13:6, 15:5, 17:4, 19:3, 21:2};
+  /* 月将：以最近一次中气换将（雨水后亥、春分后戌、谷雨后酉、小满后申、夏至后未、大暑后午、处暑后巳、秋分后辰、霜降后卯、小雪后寅、冬至后丑、大寒后子） */
+  var ts = new Date(Y, M - 1, D, h, 0, 0), jq = null;
+  try{
+    for (var yy = Y - 1; yy <= Y + 1; yy++){
+      for (var j in JQ_TO_JIANG){
+        var t = getJieqi(yy, +j);
+        if (t && t <= ts && (!jq || t.getTime() > jq.t.getTime())) jq = {t: t, j: +j};
+      }
+    }
+  }catch(_e1){}
+  var jiangIdx = jq ? JQ_TO_JIANG[jq.j] : ({1:1,2:0,3:11,4:10,5:9,6:8,7:7,8:6,9:5,10:4,11:3,12:2})[M];
+  var shiZhiIdx = hourToZhiIdx(h);
+  var o = (jiangIdx - shiZhiIdx + 12) % 12;
+  var tianpanOf = function(d){ return Z[(d + o) % 12]; };
+  var dgzi = dayGanZhiIdxFromDate(Y, M, D, h);
+  var g = dgzi % 10, riZhiIdx = dgzi % 12, yang = (g % 2 === 0);
+  var J = JI_GONG[g];
+  /* 四课：每课 下(地盘位/日干)、上(天盘神) */
+  var up1 = (J + o) % 12, up2 = (up1 + o) % 12, up3 = (riZhiIdx + o) % 12, up4 = (up3 + o) % 12;
+  var lessons = [
+    {name:'第一课·干上', low:J, lowIsGan:true, up:up1},
+    {name:'第二课·干阴', low:up1, up:up2},
+    {name:'第三课·支上', low:riZhiIdx, up:up3},
+    {name:'第四课·支阴', low:up3, up:up4}
+  ];
+  lessons.forEach(function(L){
+    var lw = L.lowIsGan ? GAN_WX[g] : WX[L.low], uw = WX[L.up];
+    L.rel = ke(lw, uw) ? 'zei' : (ke(uw, lw) ? 'ke' : '');
+  });
+  var uniq = function(arr){ var out = []; arr.forEach(function(x){ if (out.indexOf(x) < 0) out.push(x); }); return out; };
+  var zei = uniq(lessons.filter(function(L){ return L.rel === 'zei'; }).map(function(L){ return L.up; }));
+  var kk = uniq(lessons.filter(function(L){ return L.rel === 'ke'; }).map(function(L){ return L.up; }));
+  var biYong = function(list){
+    if (list.length <= 1) return list.length ? list[0] : null;
+    var same = list.filter(function(x){ return (x % 2 === 0) === yang; });
+    return same.length === 1 ? same[0] : null;
+  };
+  /* 涉害：上神自所临之宫沿地盘历行归本家（起点与本家都算），逐宫数「克我」（下贼上）或「我克」（上克下）的次数——
+     每宫的地支与寄宫天干各算一重；次数多者为用。相等时取所临地盘宫为四孟者，再取四仲者，仍相等则阳日取干上神、阴日取支上神。 */
+  var JI_GAN_AT = {2:['甲'],4:['乙'],5:['丙','戊'],7:['丁','己'],8:['庚'],10:['辛'],11:['壬'],1:['癸']};
+  var sheHai = function(list, mode){
+    var countOf = function(x){
+      var L = lessons.filter(function(l){ return l.up === x && l.rel === mode; })[0], n = 0;
+      for (var p = L.low; ; p++){
+        var d = p % 12, items = [WX[d]];
+        (JI_GAN_AT[d] || []).forEach(function(gn){ items.push(GAN_WX['甲乙丙丁戊己庚辛壬癸'.indexOf(gn)]); });
+        items.forEach(function(w){ if (mode === 'zei' ? ke(w, WX[x]) : ke(WX[x], w)) n++; });
+        if (d === x) break;
+      }
+      return n;
+    };
+    var counts = list.map(countOf), bestN = Math.max.apply(null, counts);
+    var tied = list.filter(function(x, i){ return counts[i] === bestN; });
+    if (tied.length > 1){
+      var posOf = function(x){ return lessons.filter(function(l){ return l.up === x && l.rel === mode; })[0].low; };
+      var m = tied.filter(function(x){ return [2,5,8,11].indexOf(posOf(x)) >= 0; });      /* 先取所临地盘宫为四孟者 */
+      if (m.length) tied = m;
+      else { var z = tied.filter(function(x){ return [0,3,6,9].indexOf(posOf(x)) >= 0; }); if (z.length) tied = z; }
+      if (tied.length > 1){
+        var pref = yang ? up1 : up3;                                                   /* 仍相等：阳日取干上神、阴日取支上神 */
+        if (tied.indexOf(pref) >= 0) return pref;
+      }
+    }
+    return tied[0];
+  };
+  var chu, zhong, mo, keti = '', note = '';
+  var pickKe = function(list, mode){
+    if (list.length === 1) return {x: list[0], k: mode === 'zei' ? '重审' : '元首'};
+    var same = list.filter(function(x){ return (x % 2 === 0) === yang; });      /* 与日干阴阳相同者 */
+    if (same.length === 1) return {x: same[0], k: '知一'};
+    /* 涉害只在「俱比」的候选里比较深浅；全部不比时才在全部候选里比（例：戊辰日丑将午时，亥与日干不比须先剔除） */
+    return {x: sheHai(same.length ? same : list, mode), k: '涉害'};
+  };
+  if (o === 0){                       /* 伏吟：天地盘重合 */
+    var cands = zei.length ? zei : kk;
+    if (cands.length){
+      var pk = pickKe(cands, zei.length ? 'zei' : 'ke'); chu = pk.x; keti = '伏吟';
+    } else { chu = yang ? up1 : up3; keti = yang ? '自任' : '自信'; }
+    if (SELF_XING[chu]){ zhong = yang ? up3 : up1; } else { zhong = XING[chu]; }
+    mo = SELF_XING[zhong] ? (zhong + 6) % 12 : XING[zhong];
+    note = '天地盘重合，取相刑者为中末传';
+  } else if (o === 6){                /* 返吟：天地盘相冲 */
+    var cands2 = zei.length ? zei : kk;
+    if (cands2.length){ var pk2 = pickKe(cands2, zei.length ? 'zei' : 'ke'); chu = pk2.x; zhong = (chu + 6) % 12; mo = chu; keti = '返吟（无依）'; }
+    else { chu = MA[riZhiIdx]; zhong = up3; mo = up1; keti = '返吟（无亲·井栏射）'; }
+    note = '天地盘相冲，以驿马、辰上神、日上神为三传';
+  } else {
+    var cands3 = zei.length ? zei : kk;
+    if (cands3.length){ var pk3 = pickKe(cands3, zei.length ? 'zei' : 'ke'); chu = pk3.x; keti = pk3.k; }
+    else {
+      var ups = uniq([up1, up2, up3, up4]);
+      var yao1 = ups.filter(function(u){ return ke(WX[u], GAN_WX[g]); });      /* 神克日：蒿矢 */
+      var yao2 = ups.filter(function(u){ return ke(GAN_WX[g], WX[u]); });      /* 日克神：弹射 */
+      if (yao1.length || yao2.length){
+        var yl = yao1.length ? yao1 : yao2, yb = biYong(yl);
+        chu = (yb !== null) ? yb : yl[0]; keti = yao1.length ? '蒿矢' : '弹射';
+        note = '四课上下无克，取上神与日干遥相克者发用';
+      } else if (J === riZhiIdx){                                              /* 八专：干支同位，只有两课 */
+        chu = yang ? (up1 + 2 * o) % 12 : (up4 - 2 + 12) % 12; zhong = up1; mo = up1; keti = '八专';
+        note = '日干支同位，只有两课；中末传都取干上神';
+      } else if (uniq(lessons.map(function(L){ return L.low + '-' + L.up; })).length < 4){   /* 不备：只有三课 */
+        chu = yang ? (JI_GONG[(g + 5) % 10] + o) % 12 : SANHE_MENG[riZhiIdx]; zhong = up1; mo = up1; keti = '别责';
+        note = '四课不全，借合神发用；中末传都取干上神';
+      } else {                                                                 /* 昴星 */
+        if (yang){ chu = (9 + o) % 12; zhong = up3; mo = up1; keti = '昴星（虎视转蓬）'; }
+        else { chu = (9 - o + 12) % 12; zhong = up1; mo = up3; keti = '昴星（冬蛇掩目）'; }
+        note = '无克无遥，从酉位取用';
+      }
+    }
+    if (zhong === undefined){ zhong = (chu + o) % 12; mo = (zhong + o) % 12; }
+  }
+  var sanzhuan = [{name:'初传（发端）', zhi:Z[chu]}, {name:'中传（移易）', zhi:Z[zhong]}, {name:'末传（归计）', zhi:Z[mo]}];
+  /* 旬空与三传遁干 */
+  var xunShou = dgzi - (dgzi % 10), kong = [(xunShou % 12 + 10) % 12, (xunShou % 12 + 11) % 12];   /* 旬空：一旬十日之后未用到的两个地支（甲子旬空戌亥） */
+  var kongText = Z[kong[0]] + Z[kong[1]];
+  var dunOf = function(b){ var off = (b - xunShou % 12 + 12) % 12; return off < 10 ? '甲乙丙丁戊己庚辛壬癸'[off] : '空'; };   /* 旬首必为甲日；落旬空者无遁干 */
+  var dunText = dunOf(chu) + '·' + dunOf(zhong) + '·' + dunOf(mo);
+  /* 天将 */
+  var isDay = (shiZhiIdx >= 3 && shiZhiIdx <= 8);
+  var gui = GUI[g][isDay ? 0 : 1], posD = (gui - o + 12) % 12, shun = (posD <= 4 || posD === 11);
+  var tianjiangOf = function(d){ return TJ[shun ? (d - posD + 12) % 12 : (posD - d + 12) % 12]; };
+  var jiangOfBranch = function(b){ return tianjiangOf((b - o + 12) % 12); };
+  return {
+    jiangIdx: jiangIdx, jiangName: Z[jiangIdx], jqName: jq ? (['小寒','大寒','立春','雨水','惊蛰','春分','清明','谷雨','立夏','小满','芒种','夏至','小暑','大暑','立秋','处暑','白露','秋分','寒露','霜降','立冬','小雪','大雪','冬至'][jq.j] || '') : '',
+    shiZhiIdx: shiZhiIdx, shiZhi: Z[shiZhiIdx], o: o, tianpanOf: tianpanOf,
+    riGan: '甲乙丙丁戊己庚辛壬癸'[g], riGanIdx: g, riZhi: Z[riZhiIdx], riZhiIdx: riZhiIdx,
+    lessons: lessons,
+    fourLessons: [
+      {name:'第一课·干上', xia: Z[J] + '(' + '甲乙丙丁戊己庚辛壬癸'[g] + ')', shang: Z[up1]},
+      {name:'第二课·干阴', xia: Z[up1], shang: Z[up2]},
+      {name:'第三课·支上', xia: Z[riZhiIdx], shang: Z[up3]},
+      {name:'第四课·支阴', xia: Z[up3], shang: Z[up4]}
+    ],
+    sanzhuan: sanzhuan, chuan: [chu, zhong, mo], keti: keti, ketiNote: note,
+    kong: kong, kongText: kongText, ma: MA[riZhiIdx], dunText: dunText, isDay: isDay, gui: gui, shun: shun,
+    tianjiangOf: tianjiangOf, jiangOfBranch: jiangOfBranch
+  };
+}
+try{ window.dlrCalc = dlrCalc; }catch(_e0){}
+
 function calcDaliuren(){
   const Y = parseInt(document.getElementById('dlr-Y').value,10);
   const M = parseInt(document.getElementById('dlr-M').value,10);
@@ -15514,86 +15680,13 @@ function calcDaliuren(){
     out.innerHTML = '<div class="lingshu-tip">⚠️ 请输入完整的年月日时（0-23）。</div>';
     return;
   }
-  // 月将
-  const jiangIdx = DLR_MONTH_TO_JIANG_IDX[Math.max(1,Math.min(12,M))];
-  const jiangName = DLR_ZHIS[jiangIdx];
-  // 时支
-  const shiZhiIdx = hourToZhiIdx(h);
-  const shiZhi = DLR_ZHIS[shiZhiIdx];
-  // 月将加时：天盘 i 位置 = 地盘 (jiangIdx - shiZhiIdx + i + 12*3) % 12
-  // 说明：天盘是"地盘整体旋转"，地盘子(0)位天盘 = DLR_ZHIS[(jiangIdx - shiZhiIdx + 12)%12]
-  const tianpanOf = (dizhiIdx) => DLR_ZHIS[(jiangIdx - shiZhiIdx + dizhiIdx + 12*3) % 12];
-  // 日干支按紫金山天文台公式计算（23-0点子时按次日日柱，与奇门/八字模块同源）
-  const RIGAN_TABLE = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
-  const dgzi = dayGanZhiIdxFromDate(Y, M, D, h);
-  const riGanIdx = dgzi % 10;
-  const riGan = RIGAN_TABLE[riGanIdx];
-  const riZhiIdx = dgzi % 12;
-  const riZhi = DLR_ZHIS[riZhiIdx];
-  // 四课：日上两课 + 辰上两课
-  // 日上：日天干寄宫（简化 → 甲→寅 乙→辰 丙→巳 丁→未 戊→巳 己→未 庚→申 辛→戌 壬→亥 癸→丑）
-  const GAN_TO_ZHI = [2,4,5,7,5,7,8,10,11,1]; // 甲=寅(2) 乙=辰(4) 丙=巳(5) 丁=未(7) 戊=巳(5) 己=未(7) 庚=申(8) 辛=戌(10) 壬=亥(11) 癸=丑(1)
-  const riGanZhiIdx = GAN_TO_ZHI[riGanIdx];
-  // 第一课（干上）  : 上神 = 天盘[日干寄宫]      下神 = 日干寄宫地支
-  // 第二课（干上阴）: 上神 = 天盘[第一课上神]   下神 = 第一课上神(地盘位)
-  const ganShangTian = tianpanOf(riGanZhiIdx);
-  const ganShangTianIdx = DLR_ZHIS.indexOf(ganShangTian);
-  const ganShangYinTian = tianpanOf(ganShangTianIdx);
-  // 第三课（支上）  : 上神 = 天盘[日支]
-  // 第四课（支上阴）: 上神 = 天盘[第三课上神]
-  const zhiShangTian = tianpanOf(riZhiIdx);
-  const zhiShangTianIdx = DLR_ZHIS.indexOf(zhiShangTian);
-  const zhiShangYinTian = tianpanOf(zhiShangTianIdx);
-
-  const fourLessons = [
-    { name:'第一课·干上', xia: DLR_ZHIS[riGanZhiIdx]+'('+riGan+')', shang: ganShangTian },
-    { name:'第二课·干阴', xia: ganShangTian, shang: ganShangYinTian },
-    { name:'第三课·支上', xia: riZhi, shang: zhiShangTian },
-    { name:'第四课·支阴', xia: zhiShangTian, shang: zhiShangYinTian }
-  ];
-  // 三传：九宗门简化版（先看有没有 下克上 发用 → 取第一个为初传；如没下克上找上克下；如全无则取昴星/别责/八专/伏吟/返吟简化占位）
-  let firstKefound = null;
-  for(let i=0;i<4;i++){
-    const L = fourLessons[i];
-    const xi = DLR_ZHIS.indexOf(L.xia.replace(/[（(].*?[）)]/,''));
-    const si = DLR_ZHIS.indexOf(L.shang);
-    const diff = (si - xi + 12) % 12;
-    // 简化：下克上 = diff ∈ {6,7}(冲/近冲) 或者按五行来？这里用一个简化判据保证不为空：
-    // 简化版：如果 diff%6!==0 视为有克
-    if((diff%6)!==0 && firstKefound===null) firstKefound = { lesson:i+1, shang:L.shang, si };
-  }
-  let chuZhuan, zhongZhuan, moZhuan;
-  if(firstKefound){
-    chuZhuan = firstKefound.shang;
-    // 中传 = 初传地盘位对应天盘
-    zhongZhuan = tianpanOf(DLR_ZHIS.indexOf(chuZhuan));
-    // 末传 = 中传地盘位对应天盘
-    moZhuan = tianpanOf(DLR_ZHIS.indexOf(zhongZhuan));
-  } else {
-    // 无克 → 昴星简化：取时支天盘对冲
-    const idx = (shiZhiIdx + 6) % 12;
-    chuZhuan = DLR_ZHIS[idx];
-    zhongZhuan = tianpanOf(idx);
-    moZhuan = tianpanOf(DLR_ZHIS.indexOf(zhongZhuan));
-  }
-  const sanzhuan = [
-    {name:'初传（发端）', zhi: chuZhuan},
-    {name:'中传（移易）', zhi: zhongZhuan},
-    {name:'末传（归计）', zhi: moZhuan}
-  ];
-  // 天将排布：以"贵神"起始按地盘旋转 → 简化，昼贵（日间 6-18）顺行，夜间逆行
-  const isDay = (h>=6 && h<18);
-  // 贵神落位（简化版：甲戊庚日→丑，乙己日→子，丙丁日→亥，壬癸日→巳，辛日→午）
-  const GUI_WEI = [1,0,11,11,1,0,1,6,5,5]; // 甲乙丙丁戊己庚辛壬癸 贵神落地盘 index（甲戊庚→丑、乙己→子、丙丁→亥、辛→午、壬癸→巳）
-  const guiDiZhiIdx = GUI_WEI[riGanIdx];
-  const tianjiangOf = (dizhiIdx) => {
-    const offset = isDay ? ((dizhiIdx - guiDiZhiIdx + 12)%12) : ((guiDiZhiIdx - dizhiIdx + 12)%12);
-    return DLR_TIANJIANG[offset];
-  };
+  const R = dlrCalc(Y, M, D, h);
+  const jiangName = R.jiangName, shiZhi = R.shiZhi, tianpanOf = R.tianpanOf, riGan = R.riGan, riZhi = R.riZhi;
+  const fourLessons = R.fourLessons, sanzhuan = R.sanzhuan, tianjiangOf = R.tianjiangOf;
   // 开始渲染
   let html = '';
-  html += '<div class="lingshu-tip">📐 <b>简化版大六壬排课</b>：占问 '+Y+'-'+(M<10?'0':'')+M+'-'+(D<10?'0':'')+D+' '+h+'时<br>';
-  html += '月将：<b>'+jiangName+'</b>（按月查表简化） · 时支：<b>'+shiZhi+'</b> · 日干支：<b>'+riGan+riZhi+'</b></div>';
+  html += '<div class="lingshu-tip">📐 <b>大六壬排课</b>：占问 '+Y+'-'+(M<10?'0':'')+M+'-'+(D<10?'0':'')+D+' '+h+'时<br>';
+  html += '月将：<b>'+jiangName+'</b>（'+R.jqName+'后换将） · 时支：<b>'+shiZhi+'</b> · 日干支：<b>'+riGan+riZhi+'</b> · 课体：<b>'+R.keti+'</b><br>旬空：<b>'+R.kongText+'</b> · 驿马：<b>'+DLR_ZHIS[R.ma]+'</b> · 三传遁干：<b>'+R.dunText+'</b></div>';
   // 天盘地盘表（一行地盘一行天盘）
   html += '<div style="overflow-x:auto;margin:10px 0;">';
   html += '<table style="width:100%;max-width:480px;margin:0 auto;font-size:12px;border-collapse:collapse;">';
@@ -15614,22 +15707,22 @@ function calcDaliuren(){
   fourLessons.forEach(L=>{ html += '<th style="padding:6px;border:1px solid var(--line);">'+L.name+'</th>'; });
   html += '</tr></thead><tbody>';
   html += '<tr>';
-  fourLessons.forEach(L=>{ html += '<td style="padding:6px;border:1px solid var(--line);text-align:center;font-size:16px;font-weight:800;">'+L.shang+'<br><span style="font-size:10px;color:var(--text-hint);">['+tianjiangOf(DLR_ZHIS.indexOf(L.shang))+']</span></td>'; });
+  fourLessons.forEach(L=>{ html += '<td style="padding:6px;border:1px solid var(--line);text-align:center;font-size:16px;font-weight:800;">'+L.shang+'<br><span style="font-size:10px;color:var(--text-hint);">['+R.jiangOfBranch(DLR_ZHIS.indexOf(L.shang))+']</span></td>'; });
   html += '</tr><tr>';
   fourLessons.forEach(L=>{ html += '<td style="padding:6px;border:1px solid var(--line);text-align:center;border-top:2px solid #333;">'+L.xia+'</td>'; });
   html += '</tr></tbody></table></div>';
   // 三传
-  html += '<div style="margin-top:10px;"><div style="font-weight:700;font-size:13px;margin-bottom:6px;">🎯 三传（九宗门简化推导）</div>';
+  html += '<div style="margin-top:10px;"><div style="font-weight:700;font-size:13px;margin-bottom:6px;">🎯 三传（课体：'+R.keti+'）</div>';
   html += '<table style="width:100%;font-size:12px;border-collapse:collapse;"><thead><tr style="background:var(--bg);">';
   sanzhuan.forEach(s=>{ html += '<th style="padding:6px;border:1px solid var(--line);">'+s.name+'</th>'; });
   html += '</tr></thead><tbody><tr>';
-  sanzhuan.forEach(s=>{ html += '<td style="padding:8px;border:1px solid var(--line);text-align:center;font-size:18px;font-weight:800;color:var(--pri);">'+s.zhi+'<br><span style="font-size:10px;color:var(--text-hint);">['+tianjiangOf(DLR_ZHIS.indexOf(s.zhi))+']</span></td>'; });
+  sanzhuan.forEach(s=>{ html += '<td style="padding:8px;border:1px solid var(--line);text-align:center;font-size:18px;font-weight:800;color:var(--pri);">'+s.zhi+'<br><span style="font-size:10px;color:var(--text-hint);">['+R.jiangOfBranch(DLR_ZHIS.indexOf(s.zhi))+']</span></td>'; });
   html += '</tr></tbody></table></div>';
-  html += '<div class="lingshu-tip" style="margin-top:10px;">🔔 <b>提示</b>：大六壬全课解挂实装中，当前输出为结构化排课（地盘/天盘/天将/四课/三传）用于探索对比。复杂克应、神将类象与九宗门精细判定将在下一阶段补上。</div>';
+  html += '<div class="lingshu-tip" style="margin-top:10px;">🔔 <b>说明</b>：三传按九宗门取用（贼克、比用、涉害、遥克、昴星、别责、八专、伏吟、返吟），天将按昼夜贵人顺逆排布。' + (R.ketiNote ? '——' + R.ketiNote : '') + '</div>';
   // 保存历史
   try{
     if(typeof addHistory === 'function'){
-      addHistory('daliuren', Y+'-'+M+'-'+D+' '+h, {jiang:jiangName, shizhi:shiZhi, rigan:riGan, rizhi:riZhi, fourLessons, sanzhuan}, '大六壬');
+      addHistory('daliuren', Y+'-'+M+'-'+D+' '+h, {jiang:jiangName, shizhi:shiZhi, rigan:riGan, rizhi:riZhi, fourLessons, sanzhuan, keti:R.keti}, '大六壬');
     }
   }catch(_){}
   out.innerHTML = html;

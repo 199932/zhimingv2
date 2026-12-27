@@ -2134,6 +2134,22 @@ try:
                  and not cz['ming']['hasStruct'] and not cz['six']['hasStruct'])
         check('T134 测字（表内字按康熙笔画表；表外字未填笔画则提示、填写后按所填计算；不再输出猜测的字形结构）', cz_ok,
               '明=%s 好未填=%s 好填6=%s' % (cz['ming']['r'], cz['none']['t'][:1], cz['six']['r']))
+        # ---------- T135 大六壬排课（v2.266.0）：十道带答案的例题，覆盖九宗门各法 ----------
+        dlr = pg.evaluate("""()=>{ var C=[
+          [2021,3,17,6,'戌午寅','重审'], [2018,2,1,6,'午卯子','元首'], [2019,10,22,10,'戌酉申','知一'],
+          [2023,3,19,8,'子未寅','涉害'], [2021,1,20,12,'子未寅','涉害'], [2020,6,18,10,'戌丑辰','蒿矢'],
+          [2018,3,19,16,'寅巳申','弹射'], [2022,10,22,6,'戌酉午','昴星（虎视转蓬）'], [2018,2,22,22,'辰辰戌','伏吟'], [2018,3,10,10,'亥未辰','返吟（无亲·井栏射）']];
+          var out = C.map(function(c){ try{ var r=dlrCalc(c[0],c[1],c[2],c[3]); return [r.sanzhuan.map(function(s){return s.zhi;}).join(''), r.keti, r.riGan+r.riZhi]; }catch(e){ return ['ERR '+e.message,'','']; } });
+          var r = dlrCalc(2026,10,21,10);   /* 戊辰日：甲子旬空戌亥；辰日驿马在寅；三传卯寅丑遁干丁丙乙 */
+          out.push([r.kongText, ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'][r.ma], r.dunText, r.jiangName]);
+          return out; }""")
+        dlr_bad = ['%s 应得 %s（%s）实得 %s（%s）' % (i, e[4], e[5], g[0], g[1]) for i, (g, e) in enumerate(zip(dlr[:10], [
+            [0,0,0,0,'戌午寅','重审'],[0,0,0,0,'午卯子','元首'],[0,0,0,0,'戌酉申','知一'],[0,0,0,0,'子未寅','涉害'],[0,0,0,0,'子未寅','涉害'],
+            [0,0,0,0,'戌丑辰','蒿矢'],[0,0,0,0,'寅巳申','弹射'],[0,0,0,0,'戌酉午','昴星（虎视转蓬）'],[0,0,0,0,'辰辰戌','伏吟'],[0,0,0,0,'亥未辰','返吟（无亲·井栏射）']]))
+            if not (g[0] == e[4] and g[1] == e[5])]
+        extra = dlr[10]
+        if not (extra[0] == '戌亥' and extra[1] == '寅' and extra[2] == '丁·丙·乙' and extra[3] == '辰'): dlr_bad.append('旬空/驿马/遁干/月将=%s' % (extra,))
+        check('T135 大六壬排课（十道例题覆盖九宗门各法：三传与课体全对；旬空、驿马、遁干、按中气换将正确）', not dlr_bad, '; '.join(dlr_bad[:3]) if dlr_bad else '十道例题全部一致')
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()
