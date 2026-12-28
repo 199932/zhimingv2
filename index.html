@@ -32,7 +32,7 @@
 <meta name="theme-color" content="#8B6F47">
 <link rel="icon" type="image/png" href="./icon-192.png">
 <link rel="apple-touch-icon" id="pwaAppleIcon">
-<link rel="preload" href="assets/app.6e9ba497.js" as="script"><style>#boot{position:fixed;inset:0;z-index:99999;background:#f5f1e8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .35s ease;}#boot.off{opacity:0;pointer-events:none;}#boot .b-logo{font-size:44px;font-weight:900;letter-spacing:6px;color:#6B5CA5;font-family:serif;}#boot .b-sub{font-size:12px;color:#9a917f;letter-spacing:2px;}#boot .b-spin{width:26px;height:26px;border:3px solid #e3dccd;border-top-color:#6B5CA5;border-radius:50%;animation:bspin .8s linear infinite;}@keyframes bspin{to{transform:rotate(360deg)}}@media(prefers-color-scheme:dark){#boot{background:#17141f}#boot .b-sub{color:#5f5870}}  @keyframes maiBeat{ 0%{transform:translate(-50%,-50%) scale(.75);opacity:.7;} 18%{transform:translate(-50%,-50%) scale(1.45);opacity:1;} 55%{transform:translate(-50%,-50%) scale(1.05);opacity:.85;} 100%{transform:translate(-50%,-50%) scale(1);opacity:.9;} }
+<link rel="preload" href="assets/app.4b63a5fd.js" as="script"><style>#boot{position:fixed;inset:0;z-index:99999;background:#f5f1e8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .35s ease;}#boot.off{opacity:0;pointer-events:none;}#boot .b-logo{font-size:44px;font-weight:900;letter-spacing:6px;color:#6B5CA5;font-family:serif;}#boot .b-sub{font-size:12px;color:#9a917f;letter-spacing:2px;}#boot .b-spin{width:26px;height:26px;border:3px solid #e3dccd;border-top-color:#6B5CA5;border-radius:50%;animation:bspin .8s linear infinite;}@keyframes bspin{to{transform:rotate(360deg)}}@media(prefers-color-scheme:dark){#boot{background:#17141f}#boot .b-sub{color:#5f5870}}  @keyframes maiBeat{ 0%{transform:translate(-50%,-50%) scale(.75);opacity:.7;} 18%{transform:translate(-50%,-50%) scale(1.45);opacity:1;} 55%{transform:translate(-50%,-50%) scale(1.05);opacity:.85;} 100%{transform:translate(-50%,-50%) scale(1);opacity:.9;} }
   @keyframes maiRing{ 0%{opacity:.75;transform:translate(-50%,-50%) scale(.9);} 100%{opacity:0;transform:translate(-50%,-50%) scale(2.6);} }
   .pd-face{position:absolute;left:0;top:0;width:150px;height:200px;background:linear-gradient(165deg,#262A33,#1B1E26);border:1px solid #3A3F4A;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;backface-visibility:hidden;box-shadow:inset 0 0 30px rgba(0,0,0,.35);}
 
@@ -78,7 +78,7 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.266.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.267.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -240,19 +240,20 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
   <!-- 五格 -->
   <div class="section" id="sec-cn2">
     <div class="card"><div class="card-title">✎ 姓名五格 · 康熙笔画</div>
-      <p class="hint">按「康熙字典笔画」计算天格/人格/地格/外格/总格 + 81数理吉凶标签（仅供娱乐）</p>
-      <div class="form-row"><label>姓氏</label>
-        <div class="inputs inline-2">
-          <input type="text" id="wg-surname" placeholder="单字/复姓中文名，如：李" value="李">
-          <input type="number" id="wg-surname-bi" placeholder="康熙笔画(可选)" min="1" max="50">
-        </div>
+      <p class="hint">按逐字「康熙字典笔画」计算天格/人格/地格/外格/总格，并以完整格数查 81 数理（超过 81 减 80 循环）。</p>
+      <div class="form-row"><label>姓氏（1–4 个汉字，支持复姓）</label>
+        <input type="text" id="wg-surname" placeholder="如：李 或 欧阳" value="李" oninput="window._wugeRenderBiInputs()">
       </div>
-      <div class="form-row"><label>名字</label>
-        <div class="inputs inline-2">
-          <input type="text" id="wg-given" placeholder="名字，如：逍遥" value="逍遥">
-          <input type="number" id="wg-given-bi" placeholder="康熙笔画总和(可选)" min="1" max="60">
-        </div>
+      <div class="form-row"><label>姓氏各字笔画 <span style="font-size:11px;color:var(--text-hint);font-weight:400;">按字逐一对应，可手动修正</span></label>
+        <div id="wg-surname-bi-list" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
       </div>
+      <div class="form-row"><label>名字（1–4 个汉字）</label>
+        <input type="text" id="wg-given" placeholder="名字，如：逍遥" value="逍遥" oninput="window._wugeRenderBiInputs()">
+      </div>
+      <div class="form-row"><label>名字各字笔画 <span style="font-size:11px;color:var(--text-hint);font-weight:400;">未收录字需手填，不再按编码估算</span></label>
+        <div id="wg-given-bi-list" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+      </div>
+      <button type="button" class="btn-secondary" style="margin-bottom:8px;font-size:12px;" onclick="window._wugeRenderBiInputs(true)">↺ 按笔画表重置各字笔画</button>
       <button class="btn-primary" onclick="window.calcWuge()">算 五 格</button>
     </div>
     <div class="result" id="wg-result"></div>
@@ -373,10 +374,10 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
   <!-- 小六壬 -->
   <div class="section" id="sec-cn5">
     <div class="card"><div class="card-title">🎴 小六壬 · 诸葛孔明马前课</div>
-      <p class="hint">六宫（大安→留连→速喜→赤口→小吉→空亡）循环取象，从大安起顺数月、日、时辰，最终落宫即结果。</p>
-      <div class="form-row"><label>月数 / 日数</label><div class="inputs inline-2">
-        <input type="number" id="xlr-month" placeholder="月 (1-12)" min="1" max="12" value="6">
-        <input type="number" id="xlr-day" placeholder="日 (1-31)" min="1" max="31" value="15"></div></div>
+      <p class="hint">按农历月、农历日与时辰起课：六宫（大安→留连→速喜→赤口→小吉→空亡）循环，从大安起顺数月、日、时辰，最终落宫即结果。</p>
+      <div class="form-row"><label>农历月 / 农历日</label><div class="inputs inline-2">
+        <input type="number" id="xlr-month" placeholder="农历月 (1-12)" min="1" max="12" value="6">
+        <input type="number" id="xlr-day" placeholder="农历日 (1-30)" min="1" max="30" value="15"></div></div>
       <div class="form-row"><label>时辰</label>
         <select id="xlr-shichen"></select>
       </div>
@@ -396,7 +397,7 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
       <p class="hint">输入一个汉字，按康熙笔画→五行→81数理吉凶→字形结构综合取断（仅供娱乐）。</p>
       <div class="form-row"><label>所测之字 (一个汉字)</label>
         <div class="inputs"><input type="text" id="cz-char" maxlength="1" placeholder="如：安" value="安" style="text-align:center;font-size:18px;"></div>
-        <div class="inputs" style="margin-top:8px;"><input type="number" id="cz-stroke" min="1" max="48" placeholder="笔画数（笔画表查不到时填写）" style="text-align:center;font-size:14px;"></div>
+        <div class="inputs" style="margin-top:8px;"><input type="number" id="cz-stroke" min="1" max="64" placeholder="笔画数（笔画表查不到时填写）" style="text-align:center;font-size:14px;"></div>
       </div>
       <div class="form-row"><label>所问之事 (可选)</label>
         <textarea id="cz-question" placeholder="例如：问事业可成否？问感情走向？"></textarea>
@@ -1121,7 +1122,7 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
   </div>
 </div>
 
-<script src="assets/app.6e9ba497.js" defer></script>
+<script src="assets/app.4b63a5fd.js" defer></script>
 <div id="liupaiModal" class="liupai-panel-overlay" style="display:none;" onclick="if(event.target===this)closeLiupaiModal()">
   <div class="liupai-card">
     <div class="liupai-title"><span>🧩 流派参数面板</span><button class="liupai-close" onclick="window.closeLiupaiModal()">×</button></div>

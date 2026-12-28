@@ -2111,7 +2111,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.266.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.267.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2273,19 +2273,20 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
   <!-- 五格 -->
   <div class="section" id="sec-cn2">
     <div class="card"><div class="card-title">✎ 姓名五格 · 康熙笔画</div>
-      <p class="hint">按「康熙字典笔画」计算天格/人格/地格/外格/总格 + 81数理吉凶标签（仅供娱乐）</p>
-      <div class="form-row"><label>姓氏</label>
-        <div class="inputs inline-2">
-          <input type="text" id="wg-surname" placeholder="单字/复姓中文名，如：李" value="李">
-          <input type="number" id="wg-surname-bi" placeholder="康熙笔画(可选)" min="1" max="50">
-        </div>
+      <p class="hint">按逐字「康熙字典笔画」计算天格/人格/地格/外格/总格，并以完整格数查 81 数理（超过 81 减 80 循环）。</p>
+      <div class="form-row"><label>姓氏（1–4 个汉字，支持复姓）</label>
+        <input type="text" id="wg-surname" placeholder="如：李 或 欧阳" value="李" oninput="window._wugeRenderBiInputs()">
       </div>
-      <div class="form-row"><label>名字</label>
-        <div class="inputs inline-2">
-          <input type="text" id="wg-given" placeholder="名字，如：逍遥" value="逍遥">
-          <input type="number" id="wg-given-bi" placeholder="康熙笔画总和(可选)" min="1" max="60">
-        </div>
+      <div class="form-row"><label>姓氏各字笔画 <span style="font-size:11px;color:var(--text-hint);font-weight:400;">按字逐一对应，可手动修正</span></label>
+        <div id="wg-surname-bi-list" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
       </div>
+      <div class="form-row"><label>名字（1–4 个汉字）</label>
+        <input type="text" id="wg-given" placeholder="名字，如：逍遥" value="逍遥" oninput="window._wugeRenderBiInputs()">
+      </div>
+      <div class="form-row"><label>名字各字笔画 <span style="font-size:11px;color:var(--text-hint);font-weight:400;">未收录字需手填，不再按编码估算</span></label>
+        <div id="wg-given-bi-list" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+      </div>
+      <button type="button" class="btn-secondary" style="margin-bottom:8px;font-size:12px;" onclick="window._wugeRenderBiInputs(true)">↺ 按笔画表重置各字笔画</button>
       <button class="btn-primary" onclick="window.calcWuge()">算 五 格</button>
     </div>
     <div class="result" id="wg-result"></div>
@@ -2406,10 +2407,10 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
   <!-- 小六壬 -->
   <div class="section" id="sec-cn5">
     <div class="card"><div class="card-title">🎴 小六壬 · 诸葛孔明马前课</div>
-      <p class="hint">六宫（大安→留连→速喜→赤口→小吉→空亡）循环取象，从大安起顺数月、日、时辰，最终落宫即结果。</p>
-      <div class="form-row"><label>月数 / 日数</label><div class="inputs inline-2">
-        <input type="number" id="xlr-month" placeholder="月 (1-12)" min="1" max="12" value="6">
-        <input type="number" id="xlr-day" placeholder="日 (1-31)" min="1" max="31" value="15"></div></div>
+      <p class="hint">按农历月、农历日与时辰起课：六宫（大安→留连→速喜→赤口→小吉→空亡）循环，从大安起顺数月、日、时辰，最终落宫即结果。</p>
+      <div class="form-row"><label>农历月 / 农历日</label><div class="inputs inline-2">
+        <input type="number" id="xlr-month" placeholder="农历月 (1-12)" min="1" max="12" value="6">
+        <input type="number" id="xlr-day" placeholder="农历日 (1-30)" min="1" max="30" value="15"></div></div>
       <div class="form-row"><label>时辰</label>
         <select id="xlr-shichen"></select>
       </div>
@@ -2429,7 +2430,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
       <p class="hint">输入一个汉字，按康熙笔画→五行→81数理吉凶→字形结构综合取断（仅供娱乐）。</p>
       <div class="form-row"><label>所测之字 (一个汉字)</label>
         <div class="inputs"><input type="text" id="cz-char" maxlength="1" placeholder="如：安" value="安" style="text-align:center;font-size:18px;"></div>
-        <div class="inputs" style="margin-top:8px;"><input type="number" id="cz-stroke" min="1" max="48" placeholder="笔画数（笔画表查不到时填写）" style="text-align:center;font-size:14px;"></div>
+        <div class="inputs" style="margin-top:8px;"><input type="number" id="cz-stroke" min="1" max="64" placeholder="笔画数（笔画表查不到时填写）" style="text-align:center;font-size:14px;"></div>
       </div>
       <div class="form-row"><label>所问之事 (可选)</label>
         <textarea id="cz-question" placeholder="例如：问事业可成否？问感情走向？"></textarea>
@@ -3210,7 +3211,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.266.0-20261228'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.267.0-20261228'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -3980,8 +3981,8 @@ const TEXT = {
     wangshuaiBalanced:"日主中和，五行流转有情，格局较佳。"
   },
   wuge: {
-    tip:"五格公式：天格=姓笔画+1(单姓)/复姓笔画和; 人格=姓末字+名首字; 地格=名笔画和+1(单名)/名和; 外格=总格-人格+1(单姓单名=2); 总格=姓名总笔画; 超过10取个位。81数理吉凶：大吉/吉/半吉/凶/大凶。",
-    kbBi:{"李":7,"王":4,"张":11,"刘":15,"陈":16,"杨":13,"赵":14,"黄":12,"周":8,"吴":7,"徐":10,"孙":10,"马":10,"朱":6,"胡":11,"郭":15,"何":7,"林":8,"罗":20,"高":10,"郑":19,"梁":11,"谢":17,"宋":7,"唐":10,"许":11,"韩":17,"冯":12,"邓":19,"曹":11,"彭":12,"曾":12,"萧":18,"田":5,"董":15,"袁":10,"潘":16,"于":8,"蒋":17,"蔡":17,"余":7,"杜":7,"叶":15,"程":12,"苏":22,"魏":18,"吕":7,"沈":8,"任":6,"姚":9,"卢":16,"傅":12,"钟":20,"姜":9,"崔":11,"谭":19,"廖":14,"范":15,"汪":8,"陆":16,"金":8,"石":5,"戴":18,"贾":13,"韦":9,"夏":10,"邱":12,"方":4,"侯":9,"邹":17,"熊":14,"孟":8,"秦":10,"白":5,"江":7,"阎":16,"薛":19,"尹":4,"雷":13,"龙":16,"段":9,"郝":14,"孔":4,"邵":12,"史":5,"毛":4,"常":11,"万":15,"顾":21,"赖":16,"武":8,"康":11,"贺":12,"严":20,"钱":16,"汤":13,"易":8,"乔":12,"文":4,"一":1,"二":2,"三":3,"四":5,"五":4,"六":4,"七":2,"八":2,"九":2,"十":2,"大":3,"小":3,"中":4,"天":4,"子":3,"宇":6,"安":6,"明":8,"清":12,"华":14,"伟":11,"强":11,"军":9,"勇":9,"杰":12,"超":12,"磊":15,"浩":11,"轩":10,"博":12,"豪":14,"源":14,"洋":10,"梓":11,"晨":11,"睿":14,"瑞":14,"欣":8,"怡":9,"佳":8,"思":9,"诗":13,"雅":12,"静":16,"丽":19,"婷":12,"雪":11,"梦":14,"慧":15,"琳":13,"瑶":15,"琪":13,"萱":15,"雯":12,"宁":14,"悦":11,"钰":13,"逸":15,"凡":3,"辰":7,"峻":10,"朗":11,"尧":12,"舜":12,"禹":9,"弘":5,"光":6,"宗":8,"政":9,"启":11,"承":8,"哲":10,"彬":11,"斌":11,"凯":12,"翔":12,"峰":10,"逍":14,"遥":17,"若":11,"沐":8,"阳":17,"雨":8,"露":20,"晓":16,"紫":11,"子":3,"玲":10,"芳":10,"娜":10,"敏":11,"笑":10,"书":10,"珊":10,"玲":10,"枫":13,"君":7,"妮":8,"菲":14,"茹":12,"涵":12,"婉":11,"冰":6,"筱":13,"莉":13,"蓝":20,"若":11,"彤":7,"柔":9,"虹":9,"珊":10,"婕":11,"婧":11,"怡":9,"馨":20,"韵":19,"瑶":15,"翠":14,"萍":14,"菊":14,"兰":23,"竹":6,"松":8,"梅":11,"柳":9,"柏":9,"杏":7,"桃":10,"桂":10,"林":8,"森":12,"淼":12,"焱":12,"垚":9,"鑫":24,"森":12,"品":9,"众":11,"晶":12,"磊":15,"淼":12,"森":12,"众":11,"品":9}
+    tip:"五格公式：天格=姓笔画+1(单姓)/复姓笔画和; 人格=姓末字+名首字; 地格=名笔画和+1(单名)/名和; 外格=总格-人格+1(单姓单名=2); 总格=姓名总笔画; 按完整格数查81数理（超过81减80循环）。81数理吉凶：大吉/吉/半吉/凶/大凶。",
+    kbBi:{"李":7,"王":4,"张":11,"刘":15,"陈":16,"杨":13,"赵":14,"黄":12,"周":8,"吴":7,"徐":10,"孙":10,"马":10,"朱":6,"胡":11,"郭":15,"何":7,"林":8,"罗":20,"高":10,"郑":19,"梁":11,"谢":17,"宋":7,"唐":10,"许":11,"韩":17,"冯":12,"邓":19,"曹":11,"彭":12,"曾":12,"萧":18,"田":5,"董":15,"袁":10,"潘":16,"于":3,"蒋":17,"蔡":17,"余":7,"杜":7,"叶":15,"程":12,"苏":22,"魏":18,"吕":7,"沈":8,"任":6,"姚":9,"卢":16,"傅":12,"钟":17,"锺":17,"鍾":17,"姜":9,"崔":11,"谭":19,"廖":14,"范":15,"汪":8,"陆":16,"金":8,"石":5,"戴":18,"贾":13,"韦":9,"夏":10,"邱":12,"方":4,"侯":9,"邹":17,"熊":14,"孟":8,"秦":10,"白":5,"江":7,"阎":16,"薛":19,"尹":4,"雷":13,"龙":16,"段":9,"郝":14,"孔":4,"邵":12,"史":5,"毛":4,"常":11,"万":15,"顾":21,"赖":16,"武":8,"康":11,"贺":12,"严":20,"钱":16,"汤":13,"易":8,"乔":12,"文":4,"一":1,"二":2,"三":3,"四":5,"五":4,"六":4,"七":2,"八":2,"九":2,"十":2,"大":3,"小":3,"中":4,"天":4,"子":3,"宇":6,"安":6,"明":8,"清":12,"华":14,"伟":11,"强":11,"军":9,"勇":9,"杰":12,"超":12,"磊":15,"浩":11,"轩":10,"博":12,"豪":14,"源":14,"洋":10,"梓":11,"晨":11,"睿":14,"瑞":14,"欣":8,"怡":9,"佳":8,"思":9,"诗":13,"雅":12,"静":16,"丽":19,"婷":12,"雪":11,"梦":14,"慧":15,"琳":13,"瑶":15,"琪":13,"萱":15,"雯":12,"宁":14,"悦":11,"钰":13,"逸":15,"凡":3,"辰":7,"峻":10,"朗":11,"尧":12,"舜":12,"禹":9,"弘":5,"光":6,"宗":8,"政":9,"启":11,"承":8,"哲":10,"彬":11,"斌":11,"凯":12,"翔":12,"峰":10,"逍":14,"遥":17,"若":11,"沐":8,"阳":17,"雨":8,"露":20,"晓":16,"紫":11,"子":3,"玲":10,"芳":10,"娜":10,"敏":11,"笑":10,"书":10,"珊":10,"玲":10,"枫":13,"君":7,"妮":8,"菲":14,"茹":12,"涵":12,"婉":11,"冰":6,"筱":13,"莉":13,"蓝":20,"若":11,"彤":7,"柔":9,"虹":9,"珊":10,"婕":11,"婧":11,"怡":9,"馨":20,"韵":19,"瑶":15,"翠":14,"萍":14,"菊":14,"兰":23,"竹":6,"松":8,"梅":11,"柳":9,"柏":9,"杏":7,"桃":10,"桂":10,"林":8,"森":12,"淼":12,"焱":12,"垚":9,"鑫":24,"森":12,"品":9,"众":11,"晶":12,"磊":15,"淼":12,"森":12,"众":11,"品":9}
   },
   zhouyi:{ tip:"周易64卦：下卦<<3|上卦 索引 64条完整版",
     tri:["坤","震","坎","兑","艮","离","巽","乾"],
@@ -4546,17 +4547,18 @@ function baziCalc(p){
   Object.keys(shiShenCount).forEach(k => shiShenCount[k] = Math.round(shiShenCount[k]*10)/10);
   const missingTenGod = Object.keys(shiShenCount).filter(k => shiShenCount[k] <= 0.1);
   const topTenGod = Object.entries(shiShenCount).sort((a,b)=>b[1]-a[1])[0][0];
-  const bang = wxScore[dayWX] + wxScore[SHENG[KE[dayWX]]]; // 比劫 + 印
-  const hao  = wxScore[KE[dayWX]] + wxScore[SHENG[dayWX]] + wxScore[KE[SHENG[dayWX]]]; // 官杀 + 食伤 + 财
+  const yinWX = Object.keys(SHENG).find(k => SHENG[k] === dayWX); // 生我者为印（SHENG 是「我生」方向，不能写反）
+  const bang = wxScore[dayWX] + wxScore[yinWX]; // 比劫 + 印
+  const hao  = wxScore[KE[dayWX]] + wxScore[SHENG[dayWX]] + wxScore[KE[SHENG[dayWX]]]; // 财 + 食伤 + 官杀
   let wangshuai = "中和";
   if (bang > hao * 1.3) wangshuai = "偏旺";
   else if (hao > bang * 1.3) wangshuai = "偏弱";
   const lack = Object.keys(wxScore).filter(k=>wxScore[k]===0);
   let xiYong;
   if (wangshuai === "偏旺"){
-    xiYong = [KE[dayWX], SHENG[dayWX], KE[SHENG[dayWX]]]; // 官杀/食伤/财
+    xiYong = [KE[dayWX], SHENG[dayWX], KE[SHENG[dayWX]]]; // 财/食伤/官杀
   } else if (wangshuai === "偏弱"){
-    xiYong = [SHENG[KE[dayWX]], dayWX]; // 印/比劫
+    xiYong = [yinWX, dayWX]; // 印/比劫
   } else {
     xiYong = [dayWX, SHENG[dayWX]];
   }
@@ -6907,13 +6909,14 @@ function lyBuild(yaos, askType, gzIdx){
       var zhiMonth = (zhiIdx - 2 + 12) % 12 + 1;     /* 寅=正月 */
       var heZhi = heMap[zhiIdx];
       var heMonth = (heZhi - 2 + 12) % 12 + 1;
-      var chongKong = isKong ? ((kong[0]===zhiIdx ? kong[1] : kong[0]) + 6) % 12 : -1;
+      var chongKong = isKong ? (zhiIdx + 6) % 12 : -1; /* 冲空取「冲用神所落空亡地支」之支，如亥空取巳 */
       var chongKongMonth = chongKong >= 0 ? (chongKong - 2 + 12) % 12 + 1 : -1;
       timing = {
         zhi: ZHI[zhiIdx], zhiIdx: zhiIdx, isKong: isKong,
         kongNames: kong.map(function(k){ return ZHI[k]; }),
         zhiMonth: zhiMonth, heMonth: heMonth,
-        chongKongName: chongKong >= 0 ? ZHI[chongKong] : null,
+        chongKongZhi: chongKong >= 0 ? ZHI[chongKong] : null,
+        chongKongName: chongKong >= 0 ? ZHI[zhiIdx] : null,
         chongKongMonth: chongKongMonth
       };
     }
@@ -7126,7 +7129,7 @@ function lyRender(r, question){
     if (tm.isKong){
       th += '<div style="font-size:12px;line-height:1.8;margin-top:5px;">用神落<b>旬空</b>（'+tm.kongNames.join('、')+'空）——事在空中未实，不宜急进。</div>';
       if (tm.chongKongMonth > 0){
-        th += '<div style="font-size:12px;line-height:1.8;margin-top:3px;">传统口径取<b>冲空</b>为突破口：'+MNZ(tm.chongKongMonth)+'（冲'+tm.chongKongName+'）前后见分晓。</div>';
+        th += '<div style="font-size:12px;line-height:1.8;margin-top:3px;">传统口径取<b>冲空</b>为突破口：'+MNZ(tm.chongKongMonth)+'（'+tm.chongKongZhi+'冲'+tm.chongKongName+'）前后见分晓。</div>';
       }
     } else {
       th += '<div style="font-size:12px;line-height:1.8;margin-top:5px;">用神落'+tm.zhi+'支——按「值/合」口径，<b>'+MNZ(tm.zhiMonth)+'</b>（值月）与<b>'+MNZ(tm.heMonth)+'</b>（合月）最可能应。</div>';
@@ -10541,24 +10544,28 @@ let _lastWugeResult = null;
 function charStroke(c){
   const kb = TEXT.wuge.kbBi || {};
   if (kb[c]) return kb[c];
-  return 0; // 未收录 -> fallback 0; 会在 calcWuge 中按 fallback: 简体笔画近似 (取码点区段 估算)
+  return 0; // 未收录返回 0，由调用方请用户填写，绝不按 Unicode 编码估算
 }
-function strokeApprox(str){
-  let s = 0;
-  for (const ch of str){
-    const direct = charStroke(ch);
-    if (direct) s += direct;
-    else {
-      const code = ch.charCodeAt(0);
-      let v = 7;
-      if (code >= 0x4E00 && code <= 0x6000) v = 6;
-      else if (code >= 0x6000 && code <= 0x8000) v = 8;
-      else if (code >= 0x8000 && code <= 0x9FFF) v = 11;
-      else if (code >= 0x3400 && code <= 0x4DFF) v = 9;
-      s += v;
-    }
-  }
-  return Math.max(1, s);
+/* 五格查 81 数理必须用完整格数，超过 81 者每次减 80 循环（不再先取个位） */
+function wugeNum81(n){ var m = n; while (m > 81) m -= 80; return m; }
+function wugeCore(surnameBis, givenBis){
+  const sArr = surnameBis.slice(), gArr = givenBis.slice();
+  const isShuangXing = sArr.length > 1, isDanMing = gArr.length === 1;
+  const surnameBi = sArr.reduce((a,b)=>a+b,0), givenBi = gArr.reduce((a,b)=>a+b,0);
+  const tianGe = isShuangXing ? surnameBi : sArr[0] + 1;
+  const renGe = sArr[sArr.length-1] + gArr[0];
+  const diGe = isDanMing ? gArr[0] + 1 : givenBi;
+  const zongGe = surnameBi + givenBi;
+  const waiGe = (!isShuangXing && isDanMing) ? 2 : (zongGe - renGe + 1);
+  const mk = function(n, v, note){ return {n:n, v:v, m:wugeNum81(v), jx:WUGE_81_JX(wugeNum81(v)), note:note}; };
+  const geList = [
+    mk("天格", tianGe, isShuangXing?"复姓笔画之和":"单姓笔画+1"),
+    mk("人格", renGe, "姓末字+名首字"),
+    mk("地格", diGe, isDanMing?"单名笔画+1":"名笔画之和"),
+    mk("外格", waiGe, (!isShuangXing&&isDanMing)?"单姓单名=2":"总格-人格+1"),
+    mk("总格", zongGe, "姓名总笔画")
+  ];
+  return {surnameBi:surnameBi, givenBi:givenBi, surnameBis:sArr, givenBis:gArr, geList:geList};
 }
 const WUGE_81_JX = (function buildJX(){
   const good = new Set([1,3,5,6,7,8,11,13,15,16,17,18,21,23,24,25,29,31,32,33,35,37,39,41,45,47,48,52,57,61,63,65,67,68,73,81]);
@@ -10574,69 +10581,98 @@ const WUGE_81_JX = (function buildJX(){
     return {cls:"tag-bad",tag:"凶",text:"险阻较多，守正待时。"};
   };
 })();
+const WUGE_CJK_RE = /^[\u3400-\u4DBF\u4E00-\u9FFF\u{20000}-\u{2FA1F}]{1,4}$/u;
+function _wugeInputChars(id){ return Array.from(((document.getElementById(id)||{}).value || '').replace(/\s+/g,'')); }
+function _wugeRenderList(boxId, chars, reset){
+  const box = document.getElementById(boxId);
+  if (!box) return;
+  const prev = Array.from(box.querySelectorAll('.wg-bi-input')).map(function(inp){ return {ch:inp.getAttribute('data-ch'), val:inp.value}; });
+  box.innerHTML = chars.map(function(ch, i){
+    const kb = charStroke(ch);
+    let val = kb ? String(kb) : '';
+    if (!reset && prev[i] && prev[i].ch === ch) val = prev[i].val;
+    return `<label style="flex:1;min-width:72px;font-size:12px;color:var(--text-sub);"><span>${_esc(ch)}${kb?'':'（未收录）'}</span><input type="number" class="wg-bi-input" data-ch="${_esc(ch)}" min="1" max="64" step="1" inputmode="numeric" value="${_esc(val)}" placeholder="笔画" style="width:100%;margin-top:4px;"></label>`;
+  }).join('');
+}
+window._wugeRenderBiInputs = function(reset){
+  _wugeRenderList('wg-surname-bi-list', _wugeInputChars('wg-surname'), !!reset);
+  _wugeRenderList('wg-given-bi-list', _wugeInputChars('wg-given'), !!reset);
+};
+function _wugeCollectBis(boxId, chars){
+  let box = document.getElementById(boxId);
+  let inputs = box ? Array.from(box.querySelectorAll('.wg-bi-input')) : [];
+  const mismatch = inputs.length !== chars.length || chars.some(function(ch, i){ return inputs[i].getAttribute('data-ch') !== ch; });
+  if (mismatch){
+    _wugeRenderList(boxId, chars, false);
+    inputs = box ? Array.from(box.querySelectorAll('.wg-bi-input')) : [];
+  }
+  const bis = [];
+  for (let i = 0; i < chars.length; i++){
+    const raw = (inputs[i].value || '').trim();
+    const n = Number(raw);
+    if (raw === '' || !Number.isInteger(n) || n < 1 || n > 64){
+      return {err:'请填写「' + chars[i] + '」的康熙笔画（1–64 的整数；未收录字需自行查证填写）'};
+    }
+    bis.push(n);
+  }
+  return {bis:bis};
+}
 function calcWuge(){
-  const surname = (document.getElementById("wg-surname").value || "").trim();
-  const given = (document.getElementById("wg-given").value || "").trim();
-  if (!surname || !given) { _alert2("请填写姓氏与名字"); return; }
-  const sIn = +document.getElementById("wg-surname-bi").value;
-  const gIn = +document.getElementById("wg-given-bi").value;
-  const surnameBi = sIn>0 ? sIn : strokeApprox(surname);
-  const givenBi = gIn>0 ? gIn : strokeApprox(given);
-  const isShuangXing = surname.length >= 2;
-  const surnameArr = [...surname];
-  const givenArr = [...given];
-  const surnameBis = sIn>0 ? [sIn] : surnameArr.map(c=>charStroke(c)||strokeApprox(c));
-  const givenBis = gIn>0 ? givenArr.length===1 ? [gIn] : [Math.ceil(gIn/2), gIn - Math.ceil(gIn/2)] : givenArr.map(c=>charStroke(c)||strokeApprox(c));
-  const tianGe = isShuangXing ? surnameBis.reduce((a,b)=>a+b,0) : (surnameBis[0]||0) + 1;
-  const surnameLastBi = surnameBis[surnameBis.length-1] || 0;
-  const givenFirstBi = givenBis[0] || 0;
-  const renGe = surnameLastBi + givenFirstBi;
-  const diGe = (givenArr.length === 1) ? (givenBis[0]||0) + 1 : givenBis.reduce((a,b)=>a+b,0);
-  const zongGe = surnameBis.reduce((a,b)=>a+b,0) + givenBis.reduce((a,b)=>a+b,0);
-  const waiGe = (!isShuangXing && givenArr.length === 1) ? 2 : (zongGe - renGe + 1);
-  function ge(num){ const m = num % 10; return m===0? 10 : m; }
-  const tg = ge(tianGe), rg = ge(renGe), dg = ge(diGe), wg2 = ge(waiGe), zg = ge(zongGe);
-  const geList = [
-    {n:"天格",v:tianGe,m:tg,jx:WUGE_81_JX(tg),note:isShuangXing?"复姓笔画之和":"单姓笔画+1"},
-    {n:"人格",v:renGe,m:rg,jx:WUGE_81_JX(rg),note:"姓末字+名首字"},
-    {n:"地格",v:diGe,m:dg,jx:WUGE_81_JX(dg),note:givenArr.length===1?"单名笔画+1":"名笔画之和"},
-    {n:"外格",v:waiGe,m:wg2,jx:WUGE_81_JX(wg2),note:(!isShuangXing&&givenArr.length===1)?"单姓单名=2":"总格-人格+1"},
-    {n:"总格",v:zongGe,m:zg,jx:WUGE_81_JX(zg),note:"姓名总笔画"}
-  ];
+  const surname = (document.getElementById("wg-surname").value || "").replace(/\s+/g,'');
+  const given = (document.getElementById("wg-given").value || "").replace(/\s+/g,'');
+  const fail = function(msg){
+    _lastWugeResult = null; try{ window._lastWugeResult = null; }catch(_){}
+    const out = document.getElementById('wg-result'); if (out) out.innerHTML = '';
+    _alert2(msg); return null;
+  };
+  if (!WUGE_CJK_RE.test(surname) || !WUGE_CJK_RE.test(given)){
+    return fail('姓氏和名字请各填写 1–4 个汉字（不含字母、数字或符号）');
+  }
+  const surnameArr = Array.from(surname), givenArr = Array.from(given);
+  const sr = _wugeCollectBis('wg-surname-bi-list', surnameArr);
+  if (sr.err) return fail(sr.err);
+  const gr = _wugeCollectBis('wg-given-bi-list', givenArr);
+  if (gr.err) return fail(gr.err);
+  const core = wugeCore(sr.bis, gr.bis);
+  const surnameBis = core.surnameBis, givenBis = core.givenBis, surnameBi = core.surnameBi, givenBi = core.givenBi, geList = core.geList;
+  const isShuangXing = surnameBis.length > 1;
   const jiCount = geList.filter(x=>x.jx.cls==="tag-good").length;
-  const allCount = geList.length;
   const tip = (jiCount>=4)?"五格吉祥格居多，名字整体数理优秀。":(jiCount>=2?"五格吉凶参半，后天努力可补不足。":"五格凶数理偏多，建议酌情调整笔画搭配。");
+  const fmtChars = function(chars, bis){ return chars.map(function(c, i){ return c + '(' + bis[i] + ')'; }).join(' '); };
   const html = `
     <div class="card">
       <div class="card-title">笔画拆解</div>
-      <div class="kv"><span class="k">姓氏「${_esc(surname)}」</span><span class="v">${isShuangXing?"复姓":"单姓"} · 康熙笔画合计=${surnameBi}</span></div>
-      <div class="kv"><span class="k">名字「${_esc(given)}」</span><span class="v">${givenArr.length}字名 · 康熙笔画合计=${givenBi}</span></div>
-      <div class="hint">*笔画优先读取「康熙笔画表」，未收录字使用 Unicode 区段近似估算（偏差属正常）。</div>
+      <div class="kv"><span class="k">姓氏「${_esc(surname)}」</span><span class="v">${isShuangXing?"复姓":"单姓"} · 合计 ${surnameBi} 画</span></div>
+      <div class="kv"><span class="k">名字「${_esc(given)}」</span><span class="v">${givenArr.length}字名 · 合计 ${givenBi} 画</span></div>
+      <div class="hint">${fmtChars(surnameArr, surnameBis)}　｜　${fmtChars(givenArr, givenBis)}</div>
+      <div class="hint">*表内字预填康熙笔画表；未收录字按你填写的笔画计算，所有笔画均可手动修正。不再按字符编码估算。</div>
     </div>
     <div class="card">
       <div class="card-title">五格数理 · 81吉凶</div>
       <div class="wuge-pillars">
         ${geList.map(g=>`<div class="wuge-pillar">
           <div class="wp-n">${g.n}</div>
-          <div class="wp-v">${g.v}<div style="font-size:10px;color:var(--text-hint);font-weight:500;">个位 ${g.m}</div></div>
+          <div class="wp-v">${g.v}<div style="font-size:10px;color:var(--text-hint);font-weight:500;">81数理 ${g.m}</div></div>
           <div class="wp-jx"><span class="tag ${g.jx.cls}">${g.jx.tag}</span></div>
         </div>`).join("")}
       </div>
-      ${geList.map(g=>`<div class="kv" style="margin:4px 0;"><span class="k">${g.n}(${g.note})</span><span class="v"><span class="tag ${g.jx.cls}">${g.jx.tag}</span> ${g.jx.text}</span></div>`).join("")}
+      ${geList.map(g=>`<div class="kv" style="margin:4px 0;"><span class="k">${g.n} ${g.v}画 · 81数理${g.m}（${g.note}）</span><span class="v"><span class="tag ${g.jx.cls}">${g.jx.tag}</span> ${g.jx.text}</span></div>`).join("")}
       <div class="tst-info" style="margin-top:10px;">${tip}</div>
     </div>
   `;
   document.getElementById("wg-result").innerHTML = html;
   document.getElementById("copyBar").style.display = "flex";
-  _lastWugeResult = {surname, given, surnameBi, givenBi, geList};
+  _lastWugeResult = {surname, given, surnameBi, givenBi, surnameBis, givenBis, geList};
+  try{ window._lastWugeResult = _lastWugeResult; }catch(_){}
   addHistory("wuge", {surname, given, surnameBi, givenBi}, _lastWugeResult, "");
   try{showToast('✅ 排盘完成','success',1200);}catch(_){}
   setTimeout(()=>document.getElementById("wg-result").scrollIntoView({behavior:"smooth",block:"start"}),80);
+  return _lastWugeResult;
 }
 function buildWugeCopyText(r){
   if (!r) return "";
   const parts = [`【知命V2 姓名五格结果】`, `姓：${r.surname}(${r.surnameBi}画)　名：${r.given}(${r.givenBi}画)`];
-  r.geList.forEach(g=>parts.push(`${g.n} ${g.v}画(个位${g.m}) → [${g.jx.tag}] ${g.jx.text}`));
+  r.geList.forEach(g=>parts.push(`${g.n} ${g.v}画（81数理${g.m}）→ [${g.jx.tag}] ${g.jx.text}`));
   return parts.join("\n");
 }
 
@@ -10846,18 +10882,23 @@ const SHICHEN_RANGE = ["23-1时","1-3时","3-5时","5-7时","7-9时","9-11时","
 function buildXlrShichenSelect(){
   const sel = document.getElementById("xlr-shichen");
   if (!sel) return;
-  sel.innerHTML = SHICHEN_12.map((n,i)=>`<option value="${i}">${n}时（${SHICHEN_RANGE[i]}）</option>`).join("");
+  if (sel.options.length !== SHICHEN_12.length){
+    sel.innerHTML = SHICHEN_12.map((n,i)=>`<option value="${i}">${n}时（${SHICHEN_RANGE[i]}）</option>`).join("");
+    sel.value = String(window._shichenNow ? window._shichenNow() : 0);
+  }
 }
+try{ window.buildXlrShichenSelect = buildXlrShichenSelect; }catch(_ebs){}
 
 window._xlrNowFill=function(){
   try{
+    buildXlrShichenSelect();
     var d=new Date();
     var lu=window.solar2lunar?window.solar2lunar(d.getFullYear(),d.getMonth()+1,d.getDate()):null;
     if(lu){
       var mEl=document.getElementById('xlr-month'); var dEl=document.getElementById('xlr-day'); var sEl=document.getElementById('xlr-shichen');
       if(mEl) mEl.value=lu.month;
       if(dEl) dEl.value=lu.day;
-      if(sEl) sEl.value=(window._shichenNow?window._shichenNow():0);
+      if(sEl) sEl.value=String(window._shichenNow?window._shichenNow():0);
     }
     window.calcXiaoliuren();
   }catch(_e){ try{ _alert2("自动填失败，手动填吧"); }catch(_e2){} }
@@ -10923,20 +10964,29 @@ function calcXiaoliuren(){
     question = (a.question||'').toString().trim();
   }else{
     try{
-      mo = +document.getElementById("xlr-month").value;
-      da = +document.getElementById("xlr-day").value;
-      shiIdx = +document.getElementById("xlr-shichen").value;
+      buildXlrShichenSelect();
+      mo = Number(document.getElementById("xlr-month").value);
+      da = Number(document.getElementById("xlr-day").value);
+      const rawShi = document.getElementById("xlr-shichen").value;
+      shiIdx = rawShi === '' ? NaN : Number(rawShi);
       question = (document.getElementById("xlr-question").value||"").trim();
     }catch(_){}
   }
-  if (!mo || !da){ try{ _alert2("请填写月数与日数"); }catch(_){} return; }
-  if (mo<1||mo>12||da<1||da>31){ try{ _alert2("月数1-12、日数1-31"); }catch(_){} return; }
-  if (shiIdx<0||shiIdx>11) shiIdx = 0;
+  const failXlr = function(msg){
+    if (!isDirect){ _lastXiaoliurenResult = null; const out=document.getElementById('xlr-result'); if(out) out.innerHTML=''; }
+    try{ _alert2(msg); }catch(_){} return null;
+  };
+  if (!Number.isInteger(mo) || !Number.isInteger(da) || mo<1 || mo>12 || da<1 || da>30){
+    return failXlr("请填写农历月（1-12）与农历日（1-30）的整数");
+  }
+  if (!Number.isInteger(shiIdx) || shiIdx<0 || shiIdx>11){
+    return failXlr("请选择有效的时辰");
+  }
   const gongIdx = ((((mo-1)+(da-1)+shiIdx)%6)+6)%6;
   const g = XIAOLIUREN_DATA[gongIdx];
   const shiName = SHICHEN_12[shiIdx]+"时";
-  const route = `大安→留连→速喜→赤口→小吉→空亡 顺数 ${mo}月、${da}日、${shiName}`;
-  const resultObj = {daxian: g.name, gongIdx, shiName, shiIdx, month:mo, day:da, jx:g.jx, wx:g.wx, fang:g.fang, shou:g.shou, name:g.name, kw:g.kw, career:g.career, love:g.love, decision:g.decision, route};
+  const route = `大安→留连→速喜→赤口→小吉→空亡 顺数 农历${mo}月、${da}日、${shiName}`;
+  const resultObj = {daxian: g.name, gongIdx, cls:g.cls, shiName, shiIdx, month:mo, day:da, jx:g.jx, wx:g.wx, fang:g.fang, shou:g.shou, name:g.name, kw:g.kw, career:g.career, love:g.love, decision:g.decision, route};
   if(!isDirect){
     try{
       var _ha=[]; try{ _ha=JSON.parse(localStorage.getItem('zhiming_xlr_v1')||'[]'); }catch(_he1){}
@@ -10957,7 +11007,7 @@ function calcXiaoliuren(){
         <div class="xlr-pm">
           <span class="tag ${g.cls}">${g.jx}</span>
           <span class="tag tag-info">${g.wx}</span>
-          <span class="tag tag-info">${g.fang}方</span>
+          <span class="tag tag-info">${g.fang}</span>
           <span class="tag tag-info">${g.shou}</span>
         </div>
       </div>
@@ -10994,7 +11044,7 @@ function buildXiaoliurenCopyText(r){
   if (!r) return "";
   const parts = [`【知命V2 小六壬结果】`];
   parts.push(`月${r.month} 日${r.day} ${r.shiName}`);
-  parts.push(`落宫：${r.gong||r.name||r.daxian||""}（${r.jx}） 五行${r.wx} ${r.fang}方 ${r.shou}`);
+  parts.push(`落宫：${r.gong||r.name||r.daxian||""}（${r.jx}） 五行${r.wx} ${r.fang} ${r.shou}`);
   return parts.join("\n");
 }
 
@@ -11013,17 +11063,26 @@ let _lastCeziResult = null;
 function calcCezi(){
   const ch = (document.getElementById("cz-char").value || "").trim();
   const question = (document.getElementById("cz-question").value || "").trim();
-  if (!ch){ _alert2("请输入一个汉字"); return; }
-  const code = ch.charCodeAt(0);
-  const isCJK = (code >= 0x4E00 && code <= 0x9FFF) || (code >= 0x3400 && code <= 0x4DBF);
-  if (!isCJK){ _alert2("请输入一个规范汉字（暂不支持非汉字/生僻字）"); return; }
+  const failCezi = function(msg){
+    _lastCeziResult = null; try{ window._lastCeziResult = null; }catch(_){}
+    const out = document.getElementById('cz-result'); if (out) out.innerHTML = '';
+    _alert2(msg); return null;
+  };
+  if (!ch){ return failCezi("请输入一个汉字"); }
+  const code = ch.codePointAt(0);
+  const isCJK = Array.from(ch).length === 1 && ((code >= 0x4E00 && code <= 0x9FFF) || (code >= 0x3400 && code <= 0x4DBF) || (code >= 0x20000 && code <= 0x2FA1F));
+  if (!isCJK){ return failCezi("请输入一个规范汉字（暂不支持非汉字/生僻字）"); }
   const kb = (TEXT.wuge && TEXT.wuge.kbBi) ? TEXT.wuge.kbBi[ch] : 0;
-  /* v2.264.0：笔画表（目前只有 230 字）查不到时不再用编码估算——估出来的笔画会直接决定五行与数理，等于编造。
-     改为请用户自己填写笔画数；没填就提示并停止。 */
-  const _us = parseInt((document.getElementById("cz-stroke") || {}).value, 10);
+  /* 笔画表查不到时请用户填写；手填值必须是 1–64 整数，校验失败同时清掉旧结果，避免把上一字结果误当新结果 */
+  const rawStroke = String((document.getElementById("cz-stroke") || {}).value || '').trim();
+  let _us = 0;
+  if (rawStroke !== ''){
+    if (!/^\d+$/.test(rawStroke) || +rawStroke < 1 || +rawStroke > 64) return failCezi("笔画数请填写 1–64 的整数");
+    _us = +rawStroke;
+  }
   const stroke = kb || _us;
   const strokeSrc = kb ? "康熙笔画表" : "按你填写的笔画";
-  if (!stroke){ _alert2("笔画表里没有「" + ch + "」，请在下方填写它的笔画数（按《康熙字典》的写法数）再看结果"); return; }
+  if (!stroke){ return failCezi("笔画表里没有「" + ch + "」，请在下方填写它的笔画数（按《康熙字典》的写法数）再看结果"); }
   const wx = ceziWuxingByStroke(stroke);
   const num81 = stroke % 81;
   const jx = (num81 === 0) ? WUGE_81_JX(81) : WUGE_81_JX(num81);
@@ -11078,6 +11137,7 @@ function calcCezi(){
   document.getElementById("cz-result").innerHTML = enhanceResultHtml(html);
   document.getElementById("copyBar").style.display = "flex";
   _lastCeziResult = {char:ch, code, stroke, strokeSrc, wx, struct, jxTag, jxText:jx.text||""};
+  try{ window._lastCeziResult = _lastCeziResult; }catch(_){}
   addHistory("cezi", {char:ch, question}, _lastCeziResult, `${ch}(${stroke}画·${wx}·${jxTag})`);
   try{showToast('✅ 排盘完成','success',1200);}catch(_){}
   setTimeout(()=>document.getElementById("cz-result").scrollIntoView({behavior:"smooth",block:"start"}),80);
@@ -15526,7 +15586,6 @@ function dlrCalc(Y, M, D, h){
   var XING = {2:5, 5:8, 8:2, 1:10, 10:7, 7:1, 0:3, 3:0};                 /* 寅巳申、丑戌未、子卯 相刑；辰午酉亥自刑 */
   var SELF_XING = {4:1, 6:1, 9:1, 11:1};
   var MA = {0:2, 4:2, 8:2, 2:8, 6:8, 10:8, 5:11, 9:11, 1:11, 11:5, 3:5, 7:5};   /* 驿马：申子辰在寅、寅午戌在申、巳酉丑在亥、亥卯未在巳 */
-  var SANHE_MENG = {0:8, 4:8, 8:8, 2:2, 6:2, 10:2, 5:5, 9:5, 1:5, 11:11, 3:11, 7:11};
   var TJ = ['贵','螣','朱','六','勾','青','空','白','常','玄','阴','后'];
   var GUI = [[1,7],[0,8],[11,9],[11,9],[1,7],[0,8],[1,7],[6,2],[3,5],[3,5]];    /* 各日干的 [昼贵, 夜贵] */
   var JQ_TO_JIANG = {23:1, 1:0, 3:11, 5:10, 7:9, 9:8, 11:7, 13:6, 15:5, 17:4, 19:3, 21:2};
@@ -15613,9 +15672,8 @@ function dlrCalc(Y, M, D, h){
     note = '天地盘重合，取相刑者为中末传';
   } else if (o === 6){                /* 返吟：天地盘相冲 */
     var cands2 = zei.length ? zei : kk;
-    if (cands2.length){ var pk2 = pickKe(cands2, zei.length ? 'zei' : 'ke'); chu = pk2.x; zhong = (chu + 6) % 12; mo = chu; keti = '返吟（无依）'; }
-    else { chu = MA[riZhiIdx]; zhong = up3; mo = up1; keti = '返吟（无亲·井栏射）'; }
-    note = '天地盘相冲，以驿马、辰上神、日上神为三传';
+    if (cands2.length){ var pk2 = pickKe(cands2, zei.length ? 'zei' : 'ke'); chu = pk2.x; zhong = (chu + 6) % 12; mo = chu; keti = '返吟（无依）'; note = '天地盘相冲，有克取克发用，中末以相冲取传'; }
+    else { chu = MA[riZhiIdx]; zhong = up3; mo = up1; keti = '返吟（无亲·井栏射）'; note = '天地盘相冲，以驿马、辰上神、日上神为三传'; }
   } else {
     var cands3 = zei.length ? zei : kk;
     if (cands3.length){ var pk3 = pickKe(cands3, zei.length ? 'zei' : 'ke'); chu = pk3.x; keti = pk3.k; }
@@ -15623,16 +15681,16 @@ function dlrCalc(Y, M, D, h){
       var ups = uniq([up1, up2, up3, up4]);
       var yao1 = ups.filter(function(u){ return ke(WX[u], GAN_WX[g]); });      /* 神克日：蒿矢 */
       var yao2 = ups.filter(function(u){ return ke(GAN_WX[g], WX[u]); });      /* 日克神：弹射 */
-      if (yao1.length || yao2.length){
+      if (J === riZhiIdx){                                                     /* 八专：干支同位只有两课，无克则不复取遥 */
+        chu = yang ? (up1 + 2) % 12 : (up4 - 2 + 12) % 12; zhong = up1; mo = up1; keti = '八专';
+        note = '日干支同位只有两课，无上下克不再取遥克；阳日从干上顺数三神、阴日从支阴逆数三神（连本位），中末取干上神';
+      } else if (yao1.length || yao2.length){
         var yl = yao1.length ? yao1 : yao2, yb = biYong(yl);
         chu = (yb !== null) ? yb : yl[0]; keti = yao1.length ? '蒿矢' : '弹射';
         note = '四课上下无克，取上神与日干遥相克者发用';
-      } else if (J === riZhiIdx){                                              /* 八专：干支同位，只有两课 */
-        chu = yang ? (up1 + 2 * o) % 12 : (up4 - 2 + 12) % 12; zhong = up1; mo = up1; keti = '八专';
-        note = '日干支同位，只有两课；中末传都取干上神';
-      } else if (uniq(lessons.map(function(L){ return L.low + '-' + L.up; })).length < 4){   /* 不备：只有三课 */
-        chu = yang ? (JI_GONG[(g + 5) % 10] + o) % 12 : SANHE_MENG[riZhiIdx]; zhong = up1; mo = up1; keti = '别责';
-        note = '四课不全，借合神发用；中末传都取干上神';
+      } else if (uniq(lessons.map(function(L){ return L.low + '-' + L.up; })).length === 3){   /* 不备：只有三课 */
+        chu = yang ? (JI_GONG[(g + 5) % 10] + o) % 12 : (riZhiIdx + 4) % 12; zhong = up1; mo = up1; keti = '别责';
+        note = yang ? '四课不全三课备，阳日取干五合干寄宫之上神发用；中末取干上神' : '四课不全三课备，阴日取日支三合前一位（支前三合）发用；中末取干上神';
       } else {                                                                 /* 昴星 */
         if (yang){ chu = (9 + o) % 12; zhong = up3; mo = up1; keti = '昴星（虎视转蓬）'; }
         else { chu = (9 - o + 12) % 12; zhong = up1; mo = up3; keti = '昴星（冬蛇掩目）'; }
@@ -15671,14 +15729,17 @@ function dlrCalc(Y, M, D, h){
 try{ window.dlrCalc = dlrCalc; }catch(_e0){}
 
 function calcDaliuren(){
-  const Y = parseInt(document.getElementById('dlr-Y').value,10);
-  const M = parseInt(document.getElementById('dlr-M').value,10);
-  const D = parseInt(document.getElementById('dlr-D').value,10);
-  const h = parseInt(document.getElementById('dlr-h').value,10);
+  const rawY = (document.getElementById('dlr-Y').value || '').trim();
+  const rawM = (document.getElementById('dlr-M').value || '').trim();
+  const rawD = (document.getElementById('dlr-D').value || '').trim();
+  const rawH = (document.getElementById('dlr-h').value || '').trim();
+  const Y = Number(rawY), M = Number(rawM), D = Number(rawD), h = Number(rawH);
   const out = document.getElementById('result-cn7');
-  if(!Y||!M||!D||isNaN(h)||h<0||h>23){
-    out.innerHTML = '<div class="lingshu-tip">⚠️ 请输入完整的年月日时（0-23）。</div>';
-    return;
+  const validYmd = rawY!=='' && rawM!=='' && rawD!=='' && Number.isInteger(Y) && Number.isInteger(M) && Number.isInteger(D)
+    && Y>=1900 && Y<=2100 && M>=1 && M<=12 && D>=1 && new Date(Y, M-1, D).getDate()===D;
+  if(!validYmd || rawH==='' || !Number.isInteger(h) || h<0 || h>23){
+    out.innerHTML = '<div class="lingshu-tip">⚠️ 请输入有效的公历日期（1900–2100 年）与时辰（0–23 整数）。</div>';
+    return null;
   }
   const R = dlrCalc(Y, M, D, h);
   const jiangName = R.jiangName, shiZhi = R.shiZhi, tianpanOf = R.tianpanOf, riGan = R.riGan, riZhi = R.riZhi;
@@ -17606,6 +17667,8 @@ function init(){
   updateTopToday();
   initTarotUI();
   initZodiacUI();
+  try{ buildXlrShichenSelect(); }catch(_){}
+  try{ if(window._wugeRenderBiInputs) window._wugeRenderBiInputs(false); }catch(_){}
   loadProfiles();
   if (window._activeProfileId){
     try{ setActiveProfile(window._activeProfileId); }catch(e){}
@@ -20183,6 +20246,9 @@ window.renderZodiac = renderZodiac;
 window.initZodiacUI = initZodiacUI;
 window.buildZodiacCopyText = buildZodiacCopyText;
 window.calcWuge = calcWuge;
+window.wugeCore = wugeCore;
+window.wugeNum81 = wugeNum81;
+window.charStroke = charStroke;
 window.buildWugeCopyText = buildWugeCopyText;
 window.WUGE_81_JX = WUGE_81_JX;
 window.calcZhouyi = calcZhouyi;
@@ -21087,8 +21153,11 @@ function gameSpinXlr(){
   var now=new Date();
   var q=(document.getElementById('spinQ')||{value:''}).value.trim();
   var res=document.getElementById('spinResult');
-  var r=calcXiaoliuren({month:now.getMonth()+1,day:now.getDate(),hour:_getHourIdx(now.getHours()),question:q});
-  var idx=(r&&r.finalIdx!=null)?r.finalIdx:Math.floor(Math.random()*6);
+  var lu=null; try{ if(window.solar2lunar) lu=window.solar2lunar(now.getFullYear(),now.getMonth()+1,now.getDate()); }catch(_el){}
+  var lm=lu?lu.month:(now.getMonth()+1), ld=lu?lu.day:now.getDate();
+  var r=calcXiaoliuren({month:lm,day:ld,hour:(window._shichenNow?window._shichenNow():_getHourIdx(now.getHours())),question:q});
+  if(!r){ _spinBusy=false; return; }
+  var idx=r.gongIdx;
   var names=['大安','留连','速喜','赤口','小吉','空亡'];
   var wheel=document.getElementById('xlrWheel');
   var cur=parseInt(wheel.getAttribute('data-rot')||'0',10);
@@ -21097,11 +21166,11 @@ function gameSpinXlr(){
   wheel.setAttribute('data-rot',target);
   setTimeout(function(){
     if(r&&r.name){
-      res.innerHTML='<b style=\"color:var(--pri);font-size:16px;\">'+r.name+'</b> <span class=\"tag '+r.cls+'\">'+r.jx+'</span>'
-        +'<div style=\"font-size:12px;color:var(--text-sub);margin-top:4px;\">方位：'+r.fang+' · 守护：'+r.shou+' · 五行：'+r.wx+'</div>'
-        +'<div style=\"font-size:12px;color:var(--text-sub);margin-top:4px;\">关键词：'+r.kw.join(' / ')+'</div>'
-        +'<div style=\"font-size:12px;line-height:1.7;margin-top:6px;\">'+(q?'「'+q+'」——':'')+r.career+'</div>'
-        +'<div style=\"font-size:11px;color:var(--text-hint);margin-top:6px;\">想看感情/决策维度的完整详解 → 「🎴 小六壬」子区</div>';
+      res.innerHTML='<b style="color:var(--pri);font-size:16px;">'+r.name+'</b> <span class="tag '+r.cls+'">'+r.jx+'</span>'
+        +'<div style="font-size:12px;color:var(--text-sub);margin-top:4px;">方位：'+r.fang+' · 守护：'+r.shou+' · 五行：'+r.wx+'</div>'
+        +'<div style="font-size:12px;color:var(--text-sub);margin-top:4px;">关键词：'+r.kw.join(' / ')+'</div>'
+        +'<div style="font-size:12px;line-height:1.7;margin-top:6px;">'+(q?'「'+_esc(q)+'」——':'')+r.career+'</div>'
+        +'<div style="font-size:11px;color:var(--text-hint);margin-top:6px;">想看感情/决策维度的完整详解 → 「🎴 小六壬」子区</div>';
     }else{
       res.innerHTML='<b style=\"color:var(--pri);\">'+names[idx]+'</b>——欲知详解，去「🎴 小六壬」子区起一课。';
     }
@@ -21999,12 +22068,13 @@ try{window._shareCardBgSVG=_shareCardBgSVG;}catch(_){}
     title = "✎ 姓名五格";
     const geList = r.geList || [];
     const geHTML = geList.map(g=>{
-      const jxColor = g.jx==="吉"?"#27AE60":g.jx==="凶"?"#C0392B":"#B8860B";
+      const tag = (g.jx && typeof g.jx === 'object') ? g.jx.tag : (g.jx || '');
+      const jxColor = tag.indexOf("吉")>=0 && tag!=="半吉" ? "#27AE60" : tag==="半吉" ? "#B8860B" : "#C0392B";
       return `<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:${CARD_BG};border-radius:10px;border:1px solid ${IS_DARK?'#4a443c':'#ece3d6'};margin:4px 0;">
-        <span style="width:50px;font-size:14px;font-weight:700;color:${BRAND_DARK};">${g.name||""}</span>
-        <span style="width:40px;font-size:18px;font-weight:900;color:${TEXT_C};">${g.score||""}</span>
-        <div style="flex:1;font-size:11px;color:${SUB};line-height:1.5;">${g.desc||""}</div>
-        <span style="padding:3px 10px;border-radius:10px;background:${jxColor};color:#fff;font-weight:600;font-size:11px;">${g.jx||""}</span>
+        <span style="width:50px;font-size:14px;font-weight:700;color:${BRAND_DARK};">${g.n||g.name||""}</span>
+        <span style="width:40px;font-size:18px;font-weight:900;color:${TEXT_C};">${g.v||g.score||""}</span>
+        <div style="flex:1;font-size:11px;color:${SUB};line-height:1.5;">${g.jx && g.jx.text ? g.jx.text : (g.desc||"")}</div>
+        <span style="padding:3px 10px;border-radius:10px;background:${jxColor};color:#fff;font-weight:600;font-size:11px;">${tag}</span>
       </div>`;
     }).join("");
     bodyHTML = `

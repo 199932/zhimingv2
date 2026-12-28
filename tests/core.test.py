@@ -2120,36 +2120,136 @@ try:
           return {n:n, bad:bad, tai:hexNameByIndex(_yao6ToIndex([7,7,7,8,8,8])[0]), fu:hexNameByIndex(_yao6ToIndex([9,8,8,8,8,8])[0])}; }""")
         check('T133 金钱卦（64卦×7 共 448 种情况本卦名/变卦名全对；地天泰、地雷复不再颠倒）', zy['bad'] == 0 and zy['n'] == 448 and zy['tai'] == '地天泰' and zy['fu'] == '地雷复',
               '不一致=%d/%d 泰=%s 复=%s' % (zy['bad'], zy['n'], zy['tai'], zy['fu']))
-        # ---------- T134 测字（v2.264.0）：不再编造笔画与字形结构 ----------
+        # ---------- T134 测字（v2.264.0 / v2.267.0 补强）：不再编造笔画与字形结构，失败清空旧结果 ----------
         cz = pg.evaluate("""()=>{ window.switchTab('cn'); if(window.switchSec) window.switchSec('cn','cn6');
           var toasts=[], _t=window._alert2; window._alert2=function(m){ toasts.push(m); };
           function run(ch, st){ document.getElementById('cz-char').value=ch; document.getElementById('cz-stroke').value=st||''; toasts.length=0;
             try{ calcCezi(); }catch(e){ toasts.push('ERR '+e.message); }
             var r=(typeof _lastCeziResult!=='undefined')?_lastCeziResult:null; var box=document.getElementById('cz-result');
-            return {t:toasts.slice(), r:r?{s:r.stroke, src:r.strokeSrc, wx:r.wx, st:r.struct}:null, hasStruct:!!(box && box.innerText.indexOf('字形结构')>=0)}; }
-          var o={ming:run('明',''), none:run('好',''), six:run('好',6)}; window._alert2=_t; return o; }""")
+            return {t:toasts.slice(), r:r?{s:r.stroke, src:r.strokeSrc, wx:r.wx, st:r.struct}:null, boxLen:box?box.innerHTML.length:-1, hasStruct:!!(box && box.innerText.indexOf('字形结构')>=0)}; }
+          var o={ming:run('明',''), none:run('好',''), six:run('好',6), badFrac:(function(){ run('明',''); return run('好','1.5'); })()};
+          window._alert2=_t; return o; }""")
         cz_ok = (cz['ming']['r'] == {'s': 8, 'src': '康熙笔画表', 'wx': '金', 'st': ''}
                  and any('笔画表里没有' in x for x in cz['none']['t'])
+                 and cz['none']['r'] is None and cz['none']['boxLen'] == 0
                  and cz['six']['r'] == {'s': 6, 'src': '按你填写的笔画', 'wx': '土', 'st': ''}
+                 and cz['badFrac']['r'] is None and cz['badFrac']['boxLen'] == 0
                  and not cz['ming']['hasStruct'] and not cz['six']['hasStruct'])
-        check('T134 测字（表内字按康熙笔画表；表外字未填笔画则提示、填写后按所填计算；不再输出猜测的字形结构）', cz_ok,
-              '明=%s 好未填=%s 好填6=%s' % (cz['ming']['r'], cz['none']['t'][:1], cz['six']['r']))
-        # ---------- T135 大六壬排课（v2.266.0）：十道带答案的例题，覆盖九宗门各法 ----------
+        check('T134 测字（表内字按康熙笔画表；表外未填与小数笔画拒绝且清空旧结果；不猜字形结构）', cz_ok,
+              '明=%s 好未填r=%s len=%s 好填6=%s' % (cz['ming']['r'], cz['none']['r'], cz['none']['boxLen'], cz['six']['r']))
+        # ---------- T135 大六壬排课（v2.266.0 / v2.267.0 补强）：九宗门全部有例题，补日干支、天将、八专/别责/无依 ----------
         dlr = pg.evaluate("""()=>{ var C=[
-          [2021,3,17,6,'戌午寅','重审'], [2018,2,1,6,'午卯子','元首'], [2019,10,22,10,'戌酉申','知一'],
-          [2023,3,19,8,'子未寅','涉害'], [2021,1,20,12,'子未寅','涉害'], [2020,6,18,10,'戌丑辰','蒿矢'],
-          [2018,3,19,16,'寅巳申','弹射'], [2022,10,22,6,'戌酉午','昴星（虎视转蓬）'], [2018,2,22,22,'辰辰戌','伏吟'], [2018,3,10,10,'亥未辰','返吟（无亲·井栏射）']];
+          [2021,3,17,6], [2018,2,1,6], [2019,10,22,10], [2023,3,19,8], [2021,1,20,12],
+          [2020,6,18,10], [2018,3,19,16], [2022,10,22,6], [2018,2,22,22], [2018,3,10,10]];
           var out = C.map(function(c){ try{ var r=dlrCalc(c[0],c[1],c[2],c[3]); return [r.sanzhuan.map(function(s){return s.zhi;}).join(''), r.keti, r.riGan+r.riZhi]; }catch(e){ return ['ERR '+e.message,'','']; } });
-          var r = dlrCalc(2026,10,21,10);   /* 戊辰日：甲子旬空戌亥；辰日驿马在寅；三传卯寅丑遁干丁丙乙 */
+          var r = dlrCalc(2026,10,21,10);
           out.push([r.kongText, ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'][r.ma], r.dunText, r.jiangName]);
-          return out; }""")
-        dlr_bad = ['%s 应得 %s（%s）实得 %s（%s）' % (i, e[4], e[5], g[0], g[1]) for i, (g, e) in enumerate(zip(dlr[:10], [
-            [0,0,0,0,'戌午寅','重审'],[0,0,0,0,'午卯子','元首'],[0,0,0,0,'戌酉申','知一'],[0,0,0,0,'子未寅','涉害'],[0,0,0,0,'子未寅','涉害'],
-            [0,0,0,0,'戌丑辰','蒿矢'],[0,0,0,0,'寅巳申','弹射'],[0,0,0,0,'戌酉午','昴星（虎视转蓬）'],[0,0,0,0,'辰辰戌','伏吟'],[0,0,0,0,'亥未辰','返吟（无亲·井栏射）']]))
-            if not (g[0] == e[4] and g[1] == e[5])]
-        extra = dlr[10]
-        if not (extra[0] == '戌亥' and extra[1] == '寅' and extra[2] == '丁·丙·乙' and extra[3] == '辰'): dlr_bad.append('旬空/驿马/遁干/月将=%s' % (extra,))
-        check('T135 大六壬排课（十道例题覆盖九宗门各法：三传与课体全对；旬空、驿马、遁干、按中气换将正确）', not dlr_bad, '; '.join(dlr_bad[:3]) if dlr_bad else '十道例题全部一致')
+          function sz(x){ return x.sanzhuan.map(function(s){return s.zhi;}).join(''); }
+          function pair(x){ return [x.keti, sz(x)]; }
+          var bzYang=dlrCalc(2023,2,25,3), bzYin=dlrCalc(2023,5,1,13), bieYin=dlrCalc(2025,10,19,9), bieYang=dlrCalc(2024,8,20,9), wy=dlrCalc(2023,1,2,13), jl=dlrCalc(2018,3,10,10);
+          var tj=dlrCalc(2028,2,9,6), Z='子丑寅卯辰巳午未申酉戌亥'.split('');
+          var domOut=document.getElementById('result-cn7');
+          document.getElementById('dlr-Y').value='2026'; document.getElementById('dlr-M').value='13'; document.getElementById('dlr-D').value='1'; document.getElementById('dlr-h').value='12';
+          var domRet=calcDaliuren();
+          return {base:out,
+            bzYang:pair(bzYang), bzYin:pair(bzYin), bieYin:pair(bieYin), bieYang:pair(bieYang),
+            wyNoteHasMa:wy.ketiNote.indexOf('驿马')>=0, jlNoteHasMa:jl.ketiNote.indexOf('驿马')>=0,
+            tj:[tj.riGan+tj.riZhi, tj.jiangName, tj.shiZhi, ['午','卯','子','酉','申','亥'].map(function(z){return tj.jiangOfBranch(Z.indexOf(z));}).join('')],
+            badDateRejected:domRet===null && domOut.innerHTML.indexOf('请输入有效')>=0}; }""")
+        dlr_exp = [
+            ('戌午寅','重审','甲子'), ('午卯子','元首','甲子'), ('戌酉申','知一','壬辰'), ('子未寅','涉害','丙子'), ('子未寅','涉害','戊辰'),
+            ('戌丑辰','蒿矢','壬辰'), ('寅巳申','弹射','庚戌'), ('戌酉午','昴星（虎视转蓬）','戊申'), ('辰辰戌','伏吟','乙酉'), ('亥未辰','返吟（无亲·井栏射）','辛丑')]
+        dlr_bad = ['第%d例应%s实%s' % (i+1, e, g[:3]) for i, (g, e) in enumerate(zip(dlr['base'][:10], dlr_exp)) if tuple(g[:3]) != e]
+        extra = dlr['base'][10]
+        if list(extra) != ['戌亥', '寅', '丁·丙·乙', '辰']: dlr_bad.append('旬空/驿马/遁干/月将=%s' % (extra,))
+        for k, want in [('bzYang',['八专','丑亥亥']), ('bzYin',['八专','酉酉酉']), ('bieYin',['别责','丑酉酉']), ('bieYang',['别责','亥午午'])]:
+            if dlr[k] != want: dlr_bad.append('%s=%s应%s' % (k, dlr[k], want))
+        if dlr['wyNoteHasMa'] or not dlr['jlNoteHasMa']: dlr_bad.append('返吟说明文案有误')
+        if dlr['tj'] != ['甲子','子','卯','青朱后常白阴']: dlr_bad.append('天将向量=%s' % (dlr['tj'],))
+        if not dlr['badDateRejected']: dlr_bad.append('非法日期未拦截')
+        check('T135 大六壬排课（九宗门全部覆盖；日干支/三传/课体/天将一致；八专别责与无依说明修正）', not dlr_bad,
+              '; '.join(dlr_bad[:4]) if dlr_bad else '十道原例+八专阴阳+别责阴阳+返吟无依/井栏射+天将全对')
+        # ---------- T136 八字旺衰与喜用神（v2.267.0）：印=生我者，身弱喜印比而非官杀 ----------
+        bzxy = pg.evaluate("""()=>{ var a=baziCalc({year:1995,month:3,day:10,hour:6,minute:0,gender:'男',cityLng:120});
+          var b=baziCalc({year:2005,month:4,day:18,hour:10,minute:0,gender:'男',cityLng:120});
+          var SHENG={'金':'水','水':'木','木':'火','火':'土','土':'金'}, inv={}; Object.keys(SHENG).forEach(function(k){inv[SHENG[k]]=k;});
+          var weakBad=0, weakN=0, ds=[[1990,1,15,4],[1988,8,23,16],[1997,11,2,21],[2003,7,19,9],[1992,5,28,13],[1985,12,11,18],[2001,4,6,7],[1994,10,30,22],[1987,2,14,11],[1999,9,9,15]];
+          ds.forEach(function(d){ var r=baziCalc({year:d[0],month:d[1],day:d[2],hour:d[3],minute:0,gender:'女',cityLng:120}); if(r.wangshuai==='偏弱'){ weakN++; var dw=r.pillars[2].wx.split('/')[0]; if(r.xiYong[0]!==inv[dw] || r.xiYong[1]!==dw) weakBad++; } });
+          return {aP:a.pillars.map(function(p){return p.gz;}).join(' '), aW:a.wangshuai, aX:a.xiYong,
+                  bP:b.pillars.map(function(p){return p.gz;}).join(' '), bW:b.wangshuai, weakN:weakN, weakBad:weakBad}; }""")
+        check('T136 八字帮身与偏弱喜用（庚弱喜土金不再喜火；壬申例帮身=印金+比劫水；弱盘喜用均首取印）',
+              bzxy['aP']=='乙亥 己卯 庚子 己卯' and bzxy['aW']=='偏弱' and bzxy['aX']==['土','金']
+              and bzxy['bP']=='乙酉 庚辰 壬申 乙巳' and bzxy['bW']=='中和' and bzxy['weakBad']==0 and bzxy['weakN']>0,
+              'A=%s/%s/%s B=%s weak=%d 错=%d' % (bzxy['aP'], bzxy['aW'], bzxy['aX'], bzxy['bW'], bzxy['weakN'], bzxy['weakBad']))
+        # ---------- T137 姓名五格（v2.267.0）：完整81数理、逐字笔画、不估码点、手填不拆错、字表纠错 ----------
+        wg = pg.evaluate("""()=>{ window.switchTab('cn'); if(window.switchSec) window.switchSec('cn','cn2');
+          var toasts=[], _a=window._alert2; window._alert2=function(m){ toasts.push(m); };
+          function setName(s,g,reset){ document.getElementById('wg-surname').value=s; document.getElementById('wg-given').value=g; window._wugeRenderBiInputs(reset); }
+          function vals(r){ return r?r.geList.map(function(x){return x.v;}):null; }
+          function tags(r){ return r?r.geList.map(function(x){return x.jx.tag;}):null; }
+          setName('李','遥',true); var r1=calcWuge();
+          var liYao={v:vals(r1), t:tags(r1), winSync:window._lastWugeResult===r1, noGeWei:document.getElementById('wg-result').innerText.indexOf('个位')<0, copy:buildWugeCopyText(r1)};
+          setName('李','逍遥',true); var r1b=calcWuge();
+          setName('欧阳','明',true); var pre=Array.from(document.querySelectorAll('#wg-surname-bi-list .wg-bi-input')).map(function(x){return x.value;});
+          document.querySelectorAll('#wg-surname-bi-list .wg-bi-input')[0].value='15'; var r2=calcWuge();
+          setName('嘉','明',true); toasts.length=0; var rMiss=calcWuge();
+          var miss={ret:rMiss, len:document.getElementById('wg-result').innerHTML.length, winNull:window._lastWugeResult===null, toast:toasts.join('|')};
+          setName('李','明',true); document.querySelector('#wg-surname-bi-list .wg-bi-input').value='1.5'; toasts.length=0; var rFrac=calcWuge();
+          var frac={ret:rFrac, len:document.getElementById('wg-result').innerHTML.length};
+          setName('𠮷','明',true); document.querySelector('#wg-surname-bi-list .wg-bi-input').value='12'; var rSup=calcWuge();
+          window._alert2=_a;
+          window.switchSec('cn','cn6');
+          function czRun(ch){ document.getElementById('cz-char').value=ch; document.getElementById('cz-stroke').value=''; calcCezi(); return {s:_lastCeziResult.stroke, wx:_lastCeziResult.wx}; }
+          var czZhong=czRun('钟'), czYu=czRun('于');
+          return {liYao:liYao, liXY:{v:vals(r1b), t:tags(r1b)}, pre:pre, oy:{v:vals(r2), bis:r2.surnameBis},
+                  miss:miss, frac:frac, sup:{v:vals(rSup), note:rSup.geList[0].note},
+                  pure:[vals(window.wugeCore([15,17],[8])), window.wugeNum81(81), window.wugeNum81(82), window.wugeNum81(161), window.wugeNum81(162)],
+                  kb:[window.charStroke('钟'),window.charStroke('于'),window.charStroke('锺')], czZhong:czZhong, czYu:czYu}; }""")
+        wg_ok = (wg['liYao']['v']==[8,24,18,2,24] and wg['liYao']['t']==['吉','大吉','吉','大凶','大吉']
+                 and wg['liYao']['winSync'] and wg['liYao']['noGeWei'] and '个位' not in wg['liYao']['copy'] and '81数理' in wg['liYao']['copy']
+                 and wg['liXY']['v']==[8,21,31,18,38] and wg['liXY']['t']==['吉','大吉','大吉','吉','半吉']
+                 and wg['pre']==['','17'] and wg['oy']['v']==[32,25,9,16,40] and wg['oy']['bis']==[15,17]
+                 and wg['miss']['ret'] is None and wg['miss']['len']==0 and wg['miss']['winNull'] and '嘉' in wg['miss']['toast']
+                 and wg['frac']['ret'] is None and wg['frac']['len']==0
+                 and wg['sup']['v']==[13,20,9,2,20] and wg['sup']['note']=='单姓笔画+1'
+                 and wg['pure']==[[32,25,9,16,40],81,2,81,2]
+                 and wg['kb']==[17,3,17] and wg['czZhong']=={'s':17,'wx':'金'} and wg['czYu']=={'s':3,'wx':'火'})
+        check('T137 姓名五格（完整格数查81数理含半吉；逐字手填不误拆复姓双名；未收录不估算且清旧结果；钟17/于3纠错）', wg_ok,
+              '李遥=%s/%s 逍遥总格=%s 欧阳=%s 缺字清旧=%s' % (wg['liYao']['v'], wg['liYao']['t'], wg['liXY']['t'][-1], wg['oy']['v'], wg['miss']['toast'][:18]))
+        # ---------- T138 小六壬（v2.267.0）：时辰下拉初始化、当下时辰可填、农历口径、转盘停点与文字同源 ----------
+        xlr = pg.evaluate("""async ()=>{ window.switchTab('cn'); window.switchSec('cn','cn5');
+          var sel=document.getElementById('xlr-shichen'), initOpts=sel.options.length;
+          var toasts=[], _a=window._alert2; window._alert2=function(m){ toasts.push(m); };
+          document.getElementById('xlr-month').value='3'; document.getElementById('xlr-day').value='2'; sel.value='4';
+          var r=calcXiaoliuren(); var box=document.getElementById('xlr-result');
+          var stepOK=r && r.gongIdx===1 && r.shiName==='辰时' && box.querySelector('.xlr-pn').textContent==='留连' && box.innerText.indexOf('辰时')>=0 && box.innerText.indexOf('方方')<0;
+          sel.value=''; toasts.length=0; var rEmpty=calcXiaoliuren();
+          var emptyRejected=rEmpty===null && box.innerHTML.length===0;
+          window._xlrNowFill();
+          var nowFillOK=sel.value===String(window._shichenNow()) && sel.selectedIndex>=0;
+          window._alert2=_a;
+          window.switchSec('cn','cnGame'); document.getElementById('spinQ').value='推进<卦>';
+          var names=['大安','留连','速喜','赤口','小吉','空亡'];
+          window.gameSpinXlr();
+          var rot=Number(document.getElementById('xlrWheel').getAttribute('data-rot'));
+          await new Promise(function(res){ setTimeout(res, 2500); });
+          var html=document.getElementById('spinResult').innerHTML;
+          var bold=document.querySelector('#spinResult b'), nm=bold?bold.textContent:'', idx=names.indexOf(nm);
+          var tag=document.querySelector('#spinResult .tag');
+          return {initOpts:initOpts, stepOK:stepOK, emptyRejected:emptyRejected, nowFillOK:nowFillOK,
+                  rotMod:((rot%360)+360)%360, wantRotMod:idx>=0?(360-idx*60)%360:-1, idx:idx,
+                  tagOK:!!(tag && tag.className.indexOf('undefined')<0), escaped:html.indexOf('<卦>')<0}; }""")
+        xlr_ok = (xlr['initOpts']==12 and xlr['stepOK'] and xlr['emptyRejected'] and xlr['nowFillOK']
+                  and xlr['idx']>=0 and xlr['rotMod']==xlr['wantRotMod'] and xlr['tagOK'] and xlr['escaped'])
+        check('T138 小六壬（12时辰下拉已初始化；农历三月初二辰时落留连；空时辰不静默算子时；转盘停点=结果宫且不注错类名）', xlr_ok,
+              'opts=%s step=%s nowFill=%s 停点=%s/%s' % (xlr['initOpts'], xlr['stepOK'], xlr['nowFillOK'], xlr['rotMod'], xlr['wantRotMod']))
+        # ---------- T139 六爻冲空应期（v2.267.0）：冲用神所落空亡之支，不拿另一空支乱冲 ----------
+        lyck = pg.evaluate("""()=>{ var r=lyBuild([8,8,8,8,8,8],'wealth',0), t=r.timing, Z='子丑寅卯辰巳午未申酉戌亥'.split(''), bad=0, kn=0;
+          for(var g=0;g<60;g++){ var x=lyBuild([8,8,8,8,8,8],'wealth',g).timing; if(x.isKong){ kn++; var ci=(x.zhiIdx+6)%12, wm=(ci-2+12)%12+1; if(x.chongKongZhi!==Z[ci] || x.chongKongName!==x.zhi || x.chongKongMonth!==wm || x.chongKongZhi===x.chongKongName) bad++; } }
+          return {zhi:t.zhi, isKong:t.isKong, m:t.chongKongMonth, cz:t.chongKongZhi, cn:t.chongKongName, txtOK:lyRender(r,'').indexOf('四月（巳冲亥）')>=0, bad:bad, kn:kn}; }""")
+        check('T139 六爻冲空应期（坤为地五爻亥水空于甲子旬：四月巳冲亥；60日循环冲支与月份全部自洽）',
+              lyck['isKong'] and lyck['zhi']=='亥' and lyck['m']==4 and lyck['cz']=='巳' and lyck['cn']=='亥' and lyck['txtOK'] and lyck['bad']==0 and lyck['kn']>0,
+              'timing=%s bad=%s/%s' % ({k:lyck[k] for k in ('zhi','m','cz','cn')}, lyck['bad'], lyck['kn']))
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()
