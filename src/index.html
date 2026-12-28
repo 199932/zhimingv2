@@ -2111,7 +2111,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.268.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.268.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -3211,7 +3211,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.268.0-20261229'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.268.1-20261229'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -22554,17 +22554,8 @@ window._cpJumpGroup=function(btn){
   }catch(_e){}
 };
 try{ window.upgradeCityPickers=upgradeCityPickers; }catch(_){}
-/* SW版本自检:sw.js CACHE与页面引用的app hash不一致→强刷一次(防缓存窗口内用户一直跑旧版) */
-try{
-  if(navigator.serviceWorker&&!sessionStorage.getItem('__swReloaded')){
-    fetch('sw.js',{cache:'no-store'}).then(function(r2){ return r2.text(); }).then(function(t){
-      var m=(t.match(/zhiming_v2_([0-9a-f]+)/)||[])[1];
-      var links=document.querySelectorAll('script[src*="app."]');
-      var cur=links[0]?(links[0].src.match(/app\.([0-9a-f]+)\.js/)||[])[1]:null;
-      if(m&&cur&&m!==cur){ sessionStorage.setItem('__swReloaded','1'); setTimeout(function(){ location.reload(); },120); }
-    }).catch(function(_sw2){});
-  }
-}catch(_sw1){}
+/* SW 更新自检已并入 initPWA 统一流程（坑222）：旧实现把 sw.js 的 12 位 CACHE 哈希与 8 位 app.js 哈希硬比恒不等，
+   且 fetch('sw.js') 被旧 SW 缓存拦截，120ms 盲刷常落在旧缓存上导致长期停在旧版；现由 network-first HTML + controllerchange 可靠接管。 */
 setTimeout(function(){ try{ if(typeof CITIES!=="undefined"&&Object.keys(CITIES).length) upgradeCityPickers(); }catch(_e){} }, 0);
 const _HS='h5,.desc-title,.desc-sub-title,.card-title,.bz-five-title,.bz-wuxing-title,.bz-wx-result,.aspect-title';
 function makeLongResultCollapsible(I,R){const E=document.getElementById(I);if(!E)return;const H=Array.from(E.querySelectorAll(_HS)).filter(h=>h.closest('#'+I));if(!H.length)return;const T=h=>{const t=h.textContent.trim();return t.length>20?t.slice(0,20):t};H.forEach(h=>{const B=[];let n=h.nextSibling;while(n){if(n.nodeType===1&&n.matches(_HS))break;B.push(n);n=n.nextSibling}if(!B.length)return;const W=document.createElement('div');W.className='result-block collapsible';W.dataset.title=T(h);const d=document.createElement('div');d.className='rb-header';d.innerHTML=`<span class="rb-title">${T(h)}</span><span class="rb-arrow">\u25BE</span>`;d.onclick=()=>W.classList.toggle('collapsed');const b=document.createElement('div');b.className='rb-body';h.parentNode.insertBefore(W,h);W.appendChild(d);W.appendChild(b);b.appendChild(h);B.forEach(s=>b.appendChild(s));if(R&&R.defaultCollapsed&&R.defaultCollapsed(T(h)))W.classList.add('collapsed')})}
@@ -22710,8 +22701,47 @@ function initPWA(){
   }catch(e){}
   // 【PWA 修复】用真实 sw.js 文件注册，不再用 blob URL（移动端 Chrome 不允许 blob SW）
   if ('serviceWorker' in navigator) {
+    if(window.__pwaInited) return;
+    window.__pwaInited = true;
     try{
-      navigator.serviceWorker.register('./sw.js', {scope: './'}).then(()=>{}).catch(()=>{});
+      // 仅当本页此前已被旧 SW 控制时才在换新控制者后自动刷新；首次安装 clients.claim() 触发的首次 controllerchange 不刷新
+      window.__swHadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        try{
+          if(!window.__swHadController){ window.__swHadController = true; return; }
+          if(window.__swReloading) return;
+          window.__swReloading = true;
+          location.reload();
+        }catch(_cr){}
+      });
+      navigator.serviceWorker.register('./sw.js', {scope: './', updateViaCache: 'none'}).then(reg => {
+        window.__swReg = reg;
+        const checkUpdate = () => { try{ reg.update().catch(()=>{}); }catch(_u){} };
+        checkUpdate();
+        try{
+          reg.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            if(!nw) return;
+            nw.addEventListener('statechange', () => {
+              if(nw.state === 'installed' && navigator.serviceWorker.controller){
+                try{ if(typeof showToast==='function') showToast('发现新版本，正在自动更新…', 'info', 1800); }catch(_t){}
+              }
+            });
+          });
+        }catch(_uf){}
+        // 移动端常驻标签页切回前台 / 每 30 分钟主动查一次更新（默认仅冷启动导航检查会漏掉后台恢复）
+        try{
+          let _lastVisCheck = 0;
+          document.addEventListener('visibilitychange', () => {
+            if(document.visibilityState !== 'visible') return;
+            const now = Date.now();
+            if(now - _lastVisCheck < 60000) return;
+            _lastVisCheck = now;
+            checkUpdate();
+          });
+          setInterval(checkUpdate, 30 * 60 * 1000);
+        }catch(_vi){}
+      }).catch(()=>{});
     }catch(e){}
   }
 }

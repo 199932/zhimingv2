@@ -216,6 +216,120 @@ def _t37():
             leaky.append(tn)
     ok = len(leaky) == 0
     return ok, 'timers=%d clean=%s' % (len(set(timer_names)), ok) + (' leaky=%s' % ','.join(leaky[:6]) if leaky else '')
+# ---------- T144 SW 跨版本自动升级与离线回退（v2.268.1，坑222：用户卡 v2.265.0 三次发版不动） ----------
+# 复现条件：服务端 HTML/sw.js 带 Cache-Control: max-age=600（同 GitHub Pages），旧页面停留在内存，不手动清缓存/不手动刷新，
+# 只把磁盘部署换成 B 并触发 reg.update()，要求新 SW 预缓存完成后自动刷新到 B；且 sw.js 请求不被旧缓存拦截、断网仍可离线打开 B。
+def _t144(p):
+    import re as _re, threading, tempfile, shutil, functools, traceback
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+    src = (ROOT / 'src' / 'index.html').read_text(encoding='utf-8')
+    sw_orig = (ROOT / 'sw.js').read_text(encoding='utf-8')
+    static_ok = ('updateViaCache' in src and "updateViaCache: 'none'" in src and 'controllerchange' in src
+                 and '__swReloaded' not in src and "endsWith('/sw.js')) return;" in sw_orig
+                 and "cache: 'no-cache'" in sw_orig and "req.mode === 'navigate'" in sw_orig and "'default' : 'reload'" in sw_orig)
+    if not static_ok:
+        return False, 'SW 静态规则缺失（sw.js 拦截豁免/HTML no-cache/预缓存 reload/updateViaCache/controllerchange）'
+
+    html_orig = (ROOT / 'index.html').read_text(encoding='utf-8')
+    tmpd = Path(tempfile.mkdtemp(prefix='sw_t144_'))
+    httpd = None
+    last = []
+    try:
+        rels = set(['index.html', 'sw.js'])
+        for u in _re.findall(r"'(\./[^']*)'", sw_orig):
+            rel = u[2:] or 'index.html'
+            if rel != './':
+                rels.add(rel)
+        for rel in rels:
+            s = ROOT / rel
+            if s.exists():
+                d = tmpd / rel
+                d.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(s, d)
+
+        def write_deploy(ver_label, cache_hex):
+            h = _re.sub(r'(class="brand">知命 V2<span[^>]*>)v[0-9.]+', lambda m: m.group(1) + ver_label, html_orig, count=1)
+            assert ver_label in h, 'banner 替换失败'
+            s = _re.sub(r"const CACHE = 'zhiming_v2_[0-9a-f]+';", "const CACHE = 'zhiming_v2_" + cache_hex + "';", sw_orig, count=1)
+            assert cache_hex in s
+            # 原子替换，防请求读到半写文件
+            for name, content in (('index.html', h), ('sw.js', s)):
+                tp = tmpd / (name + '.tmp')
+                tp.write_text(content, encoding='utf-8')
+                import os as _os
+                _os.replace(str(tp), str(tmpd / name))
+
+        class H(SimpleHTTPRequestHandler):
+            def end_headers(self):
+                self.send_header('Cache-Control', 'max-age=600')
+                super().end_headers()
+            def log_message(self, *a):
+                pass
+
+        write_deploy('v9.9.1-testA', 'a00000000001')
+        httpd = ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=str(tmpd)))
+        port = httpd.server_address[1]
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        url = 'http://127.0.0.1:%d/' % port
+
+        if True:
+            b = p.chromium.launch()
+            ctx = b.new_context(service_workers='allow')
+            pg = ctx.new_page()
+            pageerrs = []
+            pg.on('pageerror', lambda e: pageerrs.append(str(e)))
+            try:
+                pg.goto(url, wait_until='domcontentloaded', timeout=30000)
+                pg.wait_for_function("document.querySelector('.brand') && document.querySelector('.brand').textContent.indexOf('v9.9.1-testA')>=0", timeout=15000)
+                controlled = pg.evaluate("""() => navigator.serviceWorker.ready.then(() => new Promise(res => {
+                    if (navigator.serviceWorker.controller) return res(true);
+                    const t = setTimeout(() => res(false), 10000);
+                    navigator.serviceWorker.addEventListener('controllerchange', () => { clearTimeout(t); res(true); });
+                }))""")
+                pg.wait_for_function("window.__swHadController === true && !!window.__swReg", timeout=10000)
+                pg.evaluate("window.__markerA = 'alive'")
+                # sw.js 请求必须不被 SW 缓存拦截返回旧版
+                sw_fetch_ok = pg.evaluate("fetch('sw.js',{cache:'no-store'}).then(r=>r.text()).then(t=>t.indexOf('zhiming_v2_a00000000001')>=0)")
+                # 关键：markerA 仍在（首次安装 clients.claim() 不应触发页面刷新）
+                no_first_reload = pg.evaluate("window.__markerA === 'alive'")
+
+                time.sleep(1.2)  # 避开 SimpleHTTPRequestHandler Last-Modified 1 秒精度导致的 304 假未变
+                write_deploy('v9.9.2-testB', 'b00000000002')
+                pg.evaluate("window.__swReg.update()")
+                pg.wait_for_function("document.querySelector('.brand') && document.querySelector('.brand').textContent.indexOf('v9.9.2-testB')>=0", timeout=25000)
+                time.sleep(0.8)
+                stable_and_cache = pg.evaluate("""(async () => {
+                    window.__stableB = 1;
+                    const keys = await caches.keys();
+                    return { ctl: !!navigator.serviceWorker.controller, oldGone: keys.indexOf('zhiming_v2_a00000000001') < 0,
+                             newThere: keys.indexOf('zhiming_v2_b00000000002') >= 0 };
+                })()""")
+                time.sleep(0.8)
+                no_loop = pg.evaluate("window.__stableB === 1 && document.querySelector('.brand').textContent.indexOf('v9.9.2-testB')>=0")
+
+                ctx.set_offline(True)
+                try:
+                    pg.reload(wait_until='domcontentloaded', timeout=20000)
+                    offline_ok = pg.evaluate("document.querySelector('.brand').textContent.indexOf('v9.9.2-testB')>=0")
+                finally:
+                    ctx.set_offline(False)
+
+                ok = bool(controlled and sw_fetch_ok and no_first_reload and stable_and_cache['ctl']
+                          and stable_and_cache['oldGone'] and stable_and_cache['newThere'] and no_loop and offline_ok and not pageerrs)
+                return ok, json.dumps({'controlled': controlled, 'swFetchFresh': sw_fetch_ok, 'noFirstReload': no_first_reload,
+                                      'toBAndCache': stable_and_cache, 'noLoop': no_loop, 'offlineB': offline_ok, 'errs': pageerrs}, ensure_ascii=False)
+            finally:
+                ctx.close()
+                b.close()
+    except Exception as e:
+        return False, 'EXC %s: %s' % (type(e).__name__, traceback.format_exc(limit=3))
+    finally:
+        if httpd is not None:
+            httpd.shutdown()
+            httpd.server_close()
+        shutil.rmtree(tmpd, ignore_errors=True)
+
+
 srv = ensure_server()
 try:
     t9ok, t9detail = _t9()
@@ -2366,6 +2480,8 @@ try:
         dlr_ui_ok = all(dlrUi[k] for k in ('rOK','hasCard','hasAll','copyHas','copyRouteOK','secActive','clearOK','footOK')) and dlrUi['lessonN']==4 and dlrUi['chuanN']==3
         check('T143 大六壬解读 UI 与链路（4课卡+3传卡渲染；复制走大六壬不被八字/黄历抢占；非法日期清空旧解读；页脚同步）', dlr_ui_ok,
               json.dumps(dlrUi, ensure_ascii=False))
+        t144ok, t144detail = _t144(p)
+        check('T144 SW 跨版本自动升级（max-age=600 下旧版 A 免清缓存自动更新到 B；sw.js 不被旧缓存拦截；首装不刷新；离线回退 B）', t144ok, t144detail)
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()

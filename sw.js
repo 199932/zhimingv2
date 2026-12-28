@@ -1,10 +1,11 @@
-const CACHE = 'zhiming_v2_e9aad1bcb3a5';
-const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './og-card.png', './assets/app.1c808f9f.js', './assets/mod-health.fb9307db.js', './assets/mod-chart.d61f2260.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.e214fb1f.js', './assets/mod-extra.55741309.js', './assets/style.6749a1c9.css'];
+const CACHE = 'zhiming_v2_0a099a4214ac';
+const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './og-card.png', './assets/app.2e327dc6.js', './assets/mod-health.fb9307db.js', './assets/mod-chart.d61f2260.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.e214fb1f.js', './assets/mod-extra.55741309.js', './assets/style.6749a1c9.css'];
 
 self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(CACHE)
-      .then(c => c.addAll(PRECACHE))
+      // 非 hash 资源（HTML/manifest 等）预缓存强制 cache:'reload'，防止把浏览器 HTTP 缓存里 max-age=600 的旧 HTML 装进新 CACHE（坑222）
+      .then(c => c.addAll(PRECACHE.map(u => new Request(u, { cache: /\/assets\/.*\.[0-9a-f]{8}\.(js|css)$/.test(u) ? 'default' : 'reload' }))))
       .catch(() => {})          // 预缓存失败不阻塞安装（网络首次访问时兜底缓存）
       .then(() => self.skipWaiting())
   );
@@ -23,12 +24,15 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // sw.js 绝不走 SW 缓存：让浏览器直接走网络检查更新（坑222）
+  if (url.pathname.endsWith('/sw.js')) return;
 
-  // 2026-11-09 重写（坑93）：旧实现缓存命中也 await 一次网络往返，弱网等满全程——注释与实现不一致。
-  // 现策略：哈希资源（URL即版本）cache-first 纯秒回；其余（页面/静态）SWR——缓存命中立即返回+后台刷新，离线兜底保留。
+  // 策略（坑222 修订）：HTML/导航 network-first（cache:'no-cache' 走 ETag 协商，秒回 304 或拿最新 200），离线/超时回退缓存；
+  // 哈希资源（URL 即版本）cache-first 纯秒回；其余静态只查当前 CACHE（不跨旧 CACHE 取残留条目）。
   const isHashed = /\/assets\/(app|mod-[a-z]+)\.[0-9a-f]{8}\.js$/.test(url.pathname) || /\/assets\/style\.[0-9a-f]{8}\.css$/.test(url.pathname); // v2.186.2: CSS 也 hash 化 → 一并 cache-first 秒回
   const isLegacyApp = url.pathname.endsWith('/assets/app.js'); // 坑96退场：旧缓存设备裸名请求 → 重定向到当前 hash 版
-  const isPage = url.pathname.endsWith('/') || url.pathname.endsWith('.html');
+  const isPage = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
+
   if (isLegacyApp) {
     e.respondWith((async () => {
       const all = await caches.open(CACHE);
@@ -42,29 +46,46 @@ self.addEventListener('fetch', e => {
     })());
     return;
   }
+
   e.respondWith((async () => {
-    const cached = await caches.match(req);
-    if (cached) {
-      if (!isHashed) {
-        fetch(req).then(res => {
-          if (res && res.ok) caches.open(CACHE).then(c => c.put(req, res.clone())).catch(() => {});
-        }).catch(() => {});
-      }
-      return cached;
+    const all = await caches.open(CACHE);
+
+    if (isPage) {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 6000);
+        let fresh = null;
+        try {
+          fresh = await fetch(new Request(req, { cache: 'no-cache', signal: ctrl.signal }));
+        } finally {
+          clearTimeout(timer);
+        }
+        if (fresh && fresh.ok) {
+          await all.put(req, fresh.clone()).catch(() => {});
+          return fresh;
+        }
+      } catch (_) { /* 网络慢/离线 → 走下方当前版本缓存兜底 */ }
+      const cached = await all.match(req);
+      if (cached) return cached;
+      const pageFallback = (await all.match('./index.html')) || (await all.match('./'));
+      if (pageFallback) return pageFallback;
+      return fetch(req);
     }
+
+    if (isHashed) {
+      const hit = await all.match(req);
+      if (hit) return hit;
+    }
+
     try {
-      const res = await fetch(req);
+      const res = await fetch(isHashed ? req : new Request(req, { cache: 'no-cache' }));
       if (res && res.ok) {
-        const clone = res.clone();
-        caches.open(CACHE).then(c => c.put(req, clone)).catch(() => {});
+        all.put(req, res.clone()).catch(() => {});
       }
       return res;
     } catch (err) {
-      if (isPage) {
-        const pageFallback = await caches.match('./index.html');
-        if (pageFallback) return pageFallback;
-      }
-      // 非页面资源离线且无缓存：让请求自然失败由浏览器处理
+      const hit = await all.match(req);
+      if (hit) return hit;
       throw err;
     }
   })());
