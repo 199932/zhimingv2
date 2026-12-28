@@ -2250,6 +2250,122 @@ try:
         check('T139 六爻冲空应期（坤为地五爻亥水空于甲子旬：四月巳冲亥；60日循环冲支与月份全部自洽）',
               lyck['isKong'] and lyck['zhi']=='亥' and lyck['m']==4 and lyck['cz']=='巳' and lyck['cn']=='亥' and lyck['txtOK'] and lyck['bad']==0 and lyck['kn']>0,
               'timing=%s bad=%s/%s' % ({k:lyck[k] for k in ('zhi','m','cz','cn')}, lyck['bad'], lyck['kn']))
+        # ---------- T140 大六壬六亲、五行关系与天将五行纯规则（v2.268.0 加强算命·第九项） ----------
+        dlrRule = pg.evaluate("""()=>{
+          var lqJia=['水','木','火','金','土'].map(function(w){ return dlrLiuQinOf('木',w); });
+          var lqGeng=['土','金','水','木','火'].map(function(w){ return dlrLiuQinOf('金',w); });
+          var pr=[dlrRdPair('木','火'),dlrRdPair('水','火'),dlrRdPair('木','金'),dlrRdPair('木','水'),dlrRdPair('土','土')];
+          function mock(ch, jMap){ return {riGanIdx:0,riZhiIdx:0,o:0,kong:[10,11],ma:2,keti:'测',jiangName:'子',isDay:true,shun:true,
+            lessons:[0,1,2,3].map(function(i){ return {name:'L',low:0,lowIsGan:false,up:i}; }),
+            chuan:ch, jiangOfBranch:function(b){ return (jMap&&jMap[b])||'贵'; }}; }
+          var j1=dlrBuildReading(mock([0,1,2],{0:'白',1:'玄',2:'青'})).chuan.map(function(c){ return c.jiangToDay; });
+          var j2=dlrBuildReading(mock([0,1,2],{0:'朱',1:'贵',2:'青'})).chuan.slice(0,2).map(function(c){ return c.jiangToDay; });
+          var TJWX={'贵':'土','螣':'火','朱':'火','六':'木','勾':'土','青':'木','空':'土','白':'金','常':'土','玄':'水','阴':'金','后':'水'}, seen={};
+          for(var k=0;k<120;k++){ var d=new Date(2023,0,1+k), r=dlrCalc(d.getFullYear(),d.getMonth()+1,d.getDate(),(k*5)%24), rd=dlrBuildReading(r);
+            rd.lessons.concat(rd.chuan).forEach(function(it){ seen[it.jiangKey]=it.jiangWx; if(TJWX[it.jiangKey]!==it.jiangWx || !it.jiangName || !it.jiangMeaning) seen.BAD=true; }); }
+          return {lqJia:lqJia, lqGeng:lqGeng, codes:pr.map(function(p){return p.code+':'+p.text;}), j1:j1, j2:j2,
+                  tjKeys:Object.keys(seen).filter(function(k){return k!=='BAD';}).sort().join(''), tjBad:!!seen.BAD}; }""")
+        # 12 个天将简称顺序无关，排序后应为固定集合
+        t140_ok = (dlrRule['lqJia']==['父母','兄弟','子孙','官鬼','妻财'] and dlrRule['lqGeng']==['父母','兄弟','子孙','妻财','官鬼']
+                   and dlrRule['codes']==['aShengB:木生火','aKeB:水克火','bKeA:金克木','bShengA:水生木','same:土与土比和']
+                   and dlrRule['j1']==['将克干','将生干','将干比和'] and dlrRule['j2']==['干生将','干克将']
+                   and sorted(dlrRule['tjKeys'])==sorted(list('贵螣朱六勾青空白常玄阴后')) and not dlrRule['tjBad'])
+        check('T140 六壬六亲/五行/天将纯规则（生克定名五类全对；上下作用五向全对；12天将五行与将干关系正确）', t140_ok,
+              '六亲=%s 将干=%s/%s 见将=%s' % (dlrRule['lqJia'], dlrRule['j1'], dlrRule['j2'], dlrRule['tjKeys']))
+        # ---------- T141 大六壬古书锚点与 200 盘全量交叉不变量 ----------
+        dlrA = pg.evaluate("""()=>{
+          var R=dlrCalc(2028,2,9,6), rd=dlrBuildReading(R);   /* 古例：甲子日子将卯时元首课，三传午卯子遁庚丁甲 */
+          var pick=function(a,f){ return a.map(function(x){ return x[f]; }); };
+          var gold={gz:rd.riGan+rd.riZhi, jq:rd.jiangName, shizhi:'卯', keti:rd.keti, lUps:pick(rd.lessons,'zhi'),
+            lLq:pick(rd.lessons,'liuqin'), lUd:pick(rd.lessons,'upDownCode'), lJ:pick(rd.lessons,'jiangKey'),
+            l1:{zk:rd.lessons[0].zhiKong,dk:rd.lessons[0].diKong,kl:rd.lessons[0].kongLabel},
+            l2:{zk:rd.lessons[1].zhiKong,dk:rd.lessons[1].diKong,kl:rd.lessons[1].kongLabel},
+            cZhi:pick(rd.chuan,'zhi'), cLq:pick(rd.chuan,'liuqin'), cJ:pick(rd.chuan,'jiangKey'), cDun:pick(rd.chuan,'dun'),
+            cVoid:pick(rd.chuan,'isVoid'), lqCnt:rd.lqCnt, clTxt:rd.chuanLines.join('|'), klTxt:rd.kongLines.join('|')};
+          var bad=[], Z='子丑寅卯辰巳午未申酉戌亥'.split('');
+          for(var i=0;i<200;i++){
+            var d=new Date(2020,0,1+i), r=dlrCalc(d.getFullYear(),d.getMonth()+1,d.getDate(),(i*7)%24), x=dlrBuildReading(r);
+            try{ var s=JSON.stringify(x); if(!s || s.indexOf('null')>=0) bad.push(i+':序列化含null'); }catch(e){ bad.push(i+':不可序列化'); }
+            if(x.chuan.map(function(c){return c.dun;}).join('·')!==r.dunText) bad.push(i+':遁干不一致');
+            x.chuan.forEach(function(c,ci){ var b=r.chuan[ci], dg=(b-r.o+12)%12;
+              if(c.up!==b || c.jiangKey!==r.jiangOfBranch(b) || c.jiangKey!==r.tianjiangOf(dg)) bad.push(i+':三传天将域错');
+              if(r.tianpanOf(c.diGongIdx)!==c.zhi) bad.push(i+':坐空宫位换算错');
+              if(c.zhiKong!==(r.kong.indexOf(b)>=0) || c.diKong!==(r.kong.indexOf(dg)>=0)) bad.push(i+':空判定错');
+              if(!c.jiangMeaning || !c.liuqin || !c.dunLabel) bad.push(i+':字段缺失'); });
+            r.lessons.forEach(function(L,li){ var l=x.lessons[li];
+              if(l.upDownCode==='lowKeUp' && L.rel!=='zei') bad.push(i+':下贼上与rel不符');
+              if(l.upDownCode==='upKeLow' && L.rel!=='ke') bad.push(i+':上克下与rel不符');
+              if((l.upDownCode==='upKeLow'||l.upDownCode==='lowKeUp') && !L.rel) bad.push(i+':无克误标贼克');
+              if(r.tianpanOf(l.diGongIdx)!==l.zhi) bad.push(i+':课空宫位错'); });
+          }
+          return {gold:gold, bad:bad.slice(0,6), badN:bad.length}; }""")
+        g = dlrA['gold']
+        gold_ok = (g['gz']=='甲子' and g['jq']=='子' and g['keti']=='元首' and g['lUps']==['亥','申','酉','午']
+                   and g['lLq']==['父母','官鬼','官鬼','子孙'] and g['lUd']==['upShengLow','upShengLow','upShengLow','upKeLow']
+                   and g['lJ']==['阴','白','常','青']
+                   and g['l1']=={'zk':True,'dk':False,'kl':'值旬空 · 干上空古名「无依空」'}
+                   and g['l2']['zk']==False and g['l2']['dk']==True and '坐空临亥宫' in g['l2']['kl']
+                   and g['cZhi']==['午','卯','子'] and g['cLq']==['子孙','兄弟','父母'] and g['cJ']==['青','朱','后'] and g['cDun']==['庚','丁','甲']
+                   and g['cVoid']==[False,False,False] and g['lqCnt']=={'父母':1,'兄弟':1,'子孙':1,'妻财':0,'官鬼':0}
+                   and '中传卯木生初传午火' in g['clTxt'] and '末传子水生中传卯木' in g['clTxt'] and '末传子水克初传午火' in g['clTxt']
+                   and '父母（生我）1、兄弟（比和）1、子孙（我生）1' in g['clTxt']
+                   and '三传（初、中、末）均未值旬空或坐空' in g['klTxt'] and '古名「无依空」' in g['klTxt'] and '初传空，末传实' not in g['klTxt'])
+        check('T141a 六壬古书标准锚点（甲子日子将卯时元首：四课亥申酉午、三传午卯子遁庚丁甲乘青朱后、六亲子孙兄弟父母）', gold_ok, 'gold=%s' % (gold_ok and '全对' or g))
+        check('T141b 六壬解读 200 盘交叉不变量（纯数据可序列化；遁干与引擎一致；天将按天盘支域且两接口吻合；坐空宫恒等式；课上下与rel吻合）',
+              dlrA['badN']==0, 'bad=%s n=%s' % (dlrA['bad'], dlrA['badN']))
+        # ---------- T142 旬空/坐空/乘天空分列与位置、六亲空法 ----------
+        dlrK = pg.evaluate("""()=>{
+          function ktxt(r){ return dlrBuildReading(r).kongLines.join('|'); }
+          var bR=dlrBuildReading(dlrCalc(2024,1,1,5)), b=ktxt(dlrCalc(2024,1,1,5));
+          var cR=dlrBuildReading(dlrCalc(2024,1,2,13)), c=ktxt(dlrCalc(2024,1,2,13));
+          function mock(ch, kong, r, g, jMap){ return {riGanIdx:g,riZhiIdx:r,o:0,kong:kong,ma:2,keti:'测',jiangName:'子',isDay:true,shun:true,
+            lessons:[0,1,2,3].map(function(i){ return {name:'L',low:0,lowIsGan:false,up:i}; }),
+            chuan:ch, jiangOfBranch:function(z){ return (jMap&&jMap[z])||'贵'; }}; }
+          var mMo=dlrBuildReading(mock([0,1,10],[10,11],0,0)).kongLines.join('|');
+          var mFuR=dlrBuildReading(mock([0,6,8],[0,1],2,0));
+          var mFu=mFuR.kongLines.join('|');
+          var mSkyR=dlrBuildReading(mock([0,1,2],[10,11],0,0,{1:'空'}));
+          return {
+            bMid:{zk:bR.chuan[1].zhiKong,dk:bR.chuan[1].diKong}, bHasL3NoHome:bR.lessons[2].kongLabel,
+            bTxt:b, cMid:{zk:cR.chuan[1].zhiKong,dk:cR.chuan[1].diKong}, cAllVoid:cR.chuan.every(function(x){return x.isVoid;}), cTxt:c,
+            mMo:mMo, mFu:mFu, mXun:mFuR.xunName, mSky:{v:mSkyR.chuan[1].isVoid, sk:mSkyR.chuan[1].skyKong, jn:mSkyR.chuan[1].jiangName, t:mSkyR.kongLines.join('|')}}; }""")
+        m_mo_ok = ('末传空，事终无结果' in dlrK['mMo'] and '初传空，末传实' not in dlrK['mMo'] and '中传空，事将成而中止' not in dlrK['mMo'] and '三传全部逢空' not in dlrK['mMo'])
+        m_fu_ok = ('甲寅旬' in dlrK['mXun'] and '三传父母爻逢空（初传）' in dlrK['mFu'] and '三传官鬼爻逢空' not in dlrK['mFu'] and '三传妻财爻逢空' not in dlrK['mFu'])
+        b_ok = (dlrK['bMid']=={'zk':False,'dk':True} and '无家空' in dlrK['bHasL3NoHome']
+                and '初传空，末传实，先虽无着，后却有成' in dlrK['bTxt'] and '中传空，事将成而中止' in dlrK['bTxt']
+                and '末传空，事终无结果' not in dlrK['bTxt'] and '三传全部逢空' not in dlrK['bTxt'] and '三传官鬼爻逢空（中传）' in dlrK['bTxt'])
+        c_ok = (dlrK['cMid']=={'zk':False,'dk':True} and dlrK['cAllVoid']
+                and '三传全部逢空' in dlrK['cTxt'] and '末传空，事终无结果' in dlrK['cTxt']
+                and '三传妻财爻逢空（初传、中传、末传）' in dlrK['cTxt'] and '官鬼爻逢空' not in dlrK['cTxt'] and '父母爻逢空' not in dlrK['cTxt'])
+        sky_ok = (dlrK['mSky']['v']==False and dlrK['mSky']['sk']==True and dlrK['mSky']['jn']=='天空'
+                  and '三传乘天空天将（中传）' in dlrK['mSky']['t'] and '三传（初、中、末）均未值旬空或坐空' in dlrK['mSky']['t'])
+        check('T142 旬空三层分列与断法规则（坐空非值空；初空末实/中空中止/末空无果/三传全空；官父母财空分支隔离；乘天空不计空传）',
+              b_ok and c_ok and m_mo_ok and m_fu_ok and sky_ok,
+              'B=%s C=%s 末空=%s 父空=%s 天空=%s' % (b_ok, c_ok, m_mo_ok, m_fu_ok, sky_ok))
+        # ---------- T143 大六壬解读页面渲染、一键复制路由与失败清旧 ----------
+        dlrUi = pg.evaluate("""()=>{
+          window.switchTab('cn'); window.switchSec('cn','cn7d');
+          var setF=function(y,m,d,h){ document.getElementById('dlr-Y').value=String(y); document.getElementById('dlr-M').value=String(m); document.getElementById('dlr-D').value=String(d); document.getElementById('dlr-h').value=String(h); };
+          setF(2028,2,9,6); var r1=calcDaliuren();
+          var box=document.getElementById('result-cn7'), card=document.getElementById('dlrReadingCard');
+          var txt=box.innerText;
+          var lessonN=box.querySelectorAll('.dlr-rd-lesson').length, chuanN=box.querySelectorAll('.dlr-rd-chuan').length;
+          var hasAll=['四课细参','三传生克与六亲','旬空、坐空与天将虚象参考','无依空','坐空临亥宫','青龙','太阴','父母','官鬼','子孙'].every(function(k){ return txt.indexOf(k)>=0; });
+          var copyHas=window._lastDaliurenCopyText.indexOf('【知命V2 大六壬排盘与解读参考】')===0 && window._lastDaliurenCopyText.indexOf('■ 三传生克与六亲')>=0;
+          var cap='', created=null, origCE=document.createElement, origExec=document.execCommand;
+          document.createElement=function(t){ var el=origCE.call(document,t); if(String(t).toLowerCase()==='textarea') created=el; return el; };
+          document.execCommand=function(){ cap=created?created.value:''; return true; };
+          try{ window.copyResult(); }finally{ document.createElement=origCE; document.execCommand=origExec; }
+          var copyRouteOK=cap.indexOf('【知命V2 大六壬排盘与解读参考】')===0 && cap.indexOf('【知命V2 黄历】')<0 && cap.indexOf('【知命V2 八字排盘结果】')<0;
+          var visP=Array.from(document.querySelectorAll('.page')).filter(function(p){return getComputedStyle(p).display!=='none';})[0];
+          var secActive=!!visP && visP.querySelector('.section.active') && visP.querySelector('.section.active').id==='sec-cn7d';
+          setF(2026,13,1,12); var badRet=calcDaliuren();
+          var clearOK=badRet===null && window._lastDaliurenCopyText==='' && window._lastDaliurenReading===null && box.innerText.indexOf('四课细参')<0 && box.innerText.indexOf('请输入有效')>=0;
+          var footOK=document.querySelector('#sec-cn7d .foot-disclaimer').innerText.indexOf('尚未加入')<0;
+          return {rOK:!!r1, hasCard:!!card, lessonN:lessonN, chuanN:chuanN, hasAll:hasAll, copyHas:copyHas, copyRouteOK:copyRouteOK, secActive:secActive, clearOK:clearOK, footOK:footOK}; }""")
+        dlr_ui_ok = all(dlrUi[k] for k in ('rOK','hasCard','hasAll','copyHas','copyRouteOK','secActive','clearOK','footOK')) and dlrUi['lessonN']==4 and dlrUi['chuanN']==3
+        check('T143 大六壬解读 UI 与链路（4课卡+3传卡渲染；复制走大六壬不被八字/黄历抢占；非法日期清空旧解读；页脚同步）', dlr_ui_ok,
+              json.dumps(dlrUi, ensure_ascii=False))
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()

@@ -2111,7 +2111,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.267.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.268.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2504,7 +2504,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
       <button class="btn-primary" onclick="window.calcDaliuren()">📐 排大六壬课</button>
     </div>
     <div class="result" id="result-cn7" aria-live="polite"></div>
-    <div class="foot-disclaimer">※ 大六壬已按九宗门口诀完整排课（天地盘、四课、三传、天将、旬空、驿马、遁干）；逐课的断法解读尚未加入，仅供娱乐参考</div>
+    <div class="foot-disclaimer">※ 大六壬按九宗门口诀排课，并附四课/三传生克六亲、天将与旬空（含坐空）规则解读参考；未含月令旺衰、本命行年与类神，仅供娱乐参考</div>
   </div>
   <div class="section" id="sec-cn9">
     <div class="card" id="mengCard">
@@ -3211,7 +3211,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.267.0-20261228'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.268.0-20261229'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -9506,7 +9506,9 @@ h += `<div style="font-size:10px;color:var(--text-hint);margin-top:8px;">※ 神
 let _copyTextBuf = "";
 function copyResult(){
   const parts = [];
-  const activeSec = document.querySelector(".section.active");
+  /* 隐藏的 .page 下子区块仍带 .active，全局 querySelector('.section.active') 会误取首个隐藏页（常为 sec-today1） */
+  const activePage = Array.prototype.slice.call(document.querySelectorAll('.page')).find(function(p){ return getComputedStyle(p).display !== 'none'; });
+  const activeSec = activePage ? (activePage.querySelector('.section.active') || activePage.querySelector('.section')) : null;
   const isTarotActive = activeSec && activeSec.id === "sec-wu1";
   if (isTarotActive && _lastTarotResult){
     const text = (typeof _tarotCopyBuf !== "undefined" && _tarotCopyBuf)
@@ -9532,7 +9534,9 @@ function copyResult(){
       return;
     }
   }
-  if (_lastBaziResult && !isTarotActive){
+  if (activeSec && activeSec.id === "sec-cn7d" && window._lastDaliurenCopyText){
+    parts.push(window._lastDaliurenCopyText);
+  } else if (_lastBaziResult && !isTarotActive){
     const r = _lastBaziResult;
     parts.push("【知命V2 八字排盘结果】");
     parts.push("四柱:");
@@ -15728,6 +15732,255 @@ function dlrCalc(Y, M, D, h){
 }
 try{ window.dlrCalc = dlrCalc; }catch(_e0){}
 
+/* ===== v2.268.0 大六壬解读参考（加强算命·第九项）=====
+   规则口径（已对照《六壬指南》《大六壬秘本》《御定六壬直指》《大六壬探原》等公开文本）：
+   1) 六亲以日干五行为太极：生我父母、我生子孙、克我官鬼、我克妻财、比和兄弟。
+      注意 lessons[i].rel 是「本课上下贼克」而非对日干六亲；天将 jiangOfBranch(b) 收天盘支序号，
+      tianjiangOf(d) 收地盘宫序号，二者不可混用（四课上神与三传支一律用 jiangOfBranch）。
+   2) 四课：一二课属干（我/人/主），三四课属支（彼/事/宅/客体）；一课干上为干阳、二课为干阴，
+      三课支上为支阳、四课支阴。每课「上下生克」与「上神对日干六亲」分开计算。
+   3) 三传：初传发端（事之始）、中传移易（事之中）、末传归计（事之终）；论前后传五行生克与对日干六亲分布。
+   4) 旬空分三层且分列标注：值旬空（本支即旬空支）、坐空/陷空（非旬空支的天盘支加临地盘空亡宫）、
+      乘天空（天将虚象，不混入值空/坐空计数）。一课天盘值空古名「无依空」、三课天盘值空古名「无家空」。
+      位置空法取《秘本》：初空末实「先虽无着，后却有成」、中传空「事将成而中止」、末传空「事终无结果」。 */
+var DLR_RD_TJ = {
+  '贵': {name:'天乙贵人', wx:'土', text:'尊长贵人、上司权贵、提拔相助；古书称百神之主'},
+  '螣': {name:'螣蛇', wx:'火', text:'惊疑忧恐、缠绕多梦、虚惊怪异与变化'},
+  '朱': {name:'朱雀', wx:'火', text:'文书消息、书信考试，亦主口舌词讼'},
+  '六': {name:'六合', wx:'木', text:'和合合作、婚姻媒约、交易相会与成就'},
+  '勾': {name:'勾陈', wx:'土', text:'勾连迟滞、牵绊阻力，亦主争讼田土'},
+  '青': {name:'青龙', wx:'木', text:'财帛财喜、吉庆亨通、生发进取'},
+  '空': {name:'天空', wx:'土', text:'虚浮不实、空诺虚言，事易有名无实'},
+  '白': {name:'白虎', wx:'金', text:'道路行人、刚毅威权，亦主疾病刑伤与肃杀'},
+  '常': {name:'太常', wx:'土', text:'衣食俸禄、酒食筵会、衣冠印绶与常礼'},
+  '玄': {name:'玄武', wx:'水', text:'暗昧隐情、失脱盗遗、小人或暗中之事'},
+  '阴': {name:'太阴', wx:'金', text:'阴私蔽匿与隐藏之事，亦有暗中助成之象'},
+  '后': {name:'天后', wx:'水', text:'恩泽护佑、妇女阴私、慈爱包容与滋养'}
+};
+function dlrRdPair(a, b){
+  var SH = {金:'水',水:'木',木:'火',火:'土',土:'金'}, KE = {金:'木',木:'土',土:'水',水:'火',火:'金'};
+  if (a === b) return {code:'same', text:a+'与'+b+'比和'};
+  if (SH[a] === b) return {code:'aShengB', text:a+'生'+b};
+  if (KE[a] === b) return {code:'aKeB', text:a+'克'+b};
+  if (SH[b] === a) return {code:'bShengA', text:b+'生'+a};
+  return {code:'bKeA', text:b+'克'+a};
+}
+function dlrLiuQinOf(dayWx, targetWx){
+  var SH = {金:'水',水:'木',木:'火',火:'土',土:'金'}, KE = {金:'木',木:'土',土:'水',水:'火',火:'金'};
+  if (dayWx === targetWx) return '兄弟';
+  if (SH[targetWx] === dayWx) return '父母';
+  if (SH[dayWx] === targetWx) return '子孙';
+  if (KE[targetWx] === dayWx) return '官鬼';
+  return '妻财';
+}
+function dlrBuildReading(R){
+  if (!R || !R.lessons || R.lessons.length !== 4 || !R.chuan || R.chuan.length !== 3) return null;
+  var Z = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+  var WX = ['水','土','木','木','土','火','火','土','金','金','土','水'];
+  var GAN_WX = ['木','木','火','火','土','土','金','金','水','水'];
+  var SH = {金:'水',水:'木',木:'火',火:'土',土:'金'};
+  var g = R.riGanIdx, dayWx = GAN_WX[g];
+  var xunShouZhi = (R.riZhiIdx - (g % 10) + 12) % 12;
+  var xunName = '甲' + Z[xunShouZhi] + '旬';
+  var kong = R.kong.slice();
+  var dunOf = function(b){ var off = (b - xunShouZhi + 12) % 12; return off < 10 ? '甲乙丙丁戊己庚辛壬癸'[off] : '空'; };
+  var toDayMap = {'父母':'生我','子孙':'我生','官鬼':'克我','妻财':'我克','兄弟':'比和（同我）'};
+  var mkCore = function(b){
+    var wx = WX[b], lq = dlrLiuQinOf(dayWx, wx), jk = R.jiangOfBranch(b), tj = DLR_RD_TJ[jk];
+    var zhiKong = kong.indexOf(b) >= 0;
+    var diGongIdx = (b - R.o + 12) % 12, diKong = kong.indexOf(diGongIdx) >= 0;
+    var skyKong = (jk === '空');
+    var maTbl = {0:2,4:2,8:2,2:8,6:8,10:8,5:11,9:11,1:11,11:5,3:5,7:5};
+    var isMa = (b === (R.ma != null ? R.ma : maTbl[R.riZhiIdx]));
+    var flags = [];
+    if (zhiKong) flags.push('旬空');
+    if (diKong) flags.push('坐空');
+    if (isMa) flags.push('驿马');
+    var kp = [];
+    if (zhiKong) kp.push('值旬空');
+    if (diKong) kp.push('坐空临'+Z[diGongIdx]+'宫');
+    var jwPair = dlrRdPair(tj.wx, dayWx);
+    var jtMap = {same:'将干比和', aShengB:'将生干', bShengA:'干生将', aKeB:'将克干', bKeA:'干克将'};
+    return {
+      up:b, zhi:Z[b], wuxing:wx, dun:dunOf(b), dunLabel:(dunOf(b)==='空' ? '无（旬空支）' : dunOf(b)),
+      liuqin:lq, toDay:toDayMap[lq],
+      jiangKey:jk, jiangName:tj.name, jiangWx:tj.wx, jiangToDay:jtMap[jwPair.code], jiangMeaning:tj.text,
+      zhiKong:zhiKong, diKong:diKong, diGongIdx:diGongIdx, diZhi:Z[diGongIdx], isVoid:(zhiKong||diKong),
+      skyKong:skyKong, isMa:isMa, flags:flags, kongLabel:(kp.length ? kp.join(' · ') : '未值旬空、未坐空')
+    };
+  };
+  var axes = [
+    {axis:'干阳', group:'干', title:'第一课 · 干阳（干上神）', role:'属干（我方/主体）之阳神，取我方外在表现、当前显象'},
+    {axis:'干阴', group:'干', title:'第二课 · 干阴（干之阴神）', role:'属干之阴神，取我方内在心思、隐情与后续动向'},
+    {axis:'支阳', group:'支', title:'第三课 · 支阳（支上神）', role:'属支（彼方/事情/宅）之阳神，取对方或事体外在显象'},
+    {axis:'支阴', group:'支', title:'第四课 · 支阴（支之阴神）', role:'属支之阴神，取彼方/事情内在隐情与后续变化'}
+  ];
+  var lessons = R.lessons.map(function(L, i){
+    var lowWx = L.lowIsGan ? dayWx : WX[L.low];
+    var lowDisp = L.lowIsGan ? (R.riGan ? R.riGan : '甲乙丙丁戊己庚辛壬癸'[g]) + '（寄'+Z[L.low]+'）' : Z[L.low];
+    var p = dlrRdPair(R.lessons[i] ? WX[L.up] : '', lowWx);
+    var udCode, udText;
+    if (p.code === 'same'){ udCode = 'bi'; udText = '上下比和（同属'+lowWx+'）'; }
+    else if (p.code === 'aShengB'){ udCode = 'upShengLow'; udText = '上生下（'+p.text+'）'; }
+    else if (p.code === 'bShengA'){ udCode = 'lowShengUp'; udText = '下生上（'+p.text+'）'; }
+    else if (p.code === 'aKeB'){ udCode = 'upKeLow'; udText = '上克下（'+p.text+'）'; }
+    else { udCode = 'lowKeUp'; udText = '下贼上（'+p.text+'）'; }
+    var c = mkCore(L.up);
+    if (c.zhiKong && i === 0) c.kongLabel += ' · 干上空古名「无依空」';
+    if (c.zhiKong && i === 2) c.kongLabel += ' · 支上空古名「无家空」';
+    return Object.assign({}, c, {n:i+1, axis:axes[i].axis, group:axes[i].group, title:axes[i].title, role:axes[i].role,
+      lowLabel:lowDisp, lowWx:lowWx, upDownCode:udCode, upDownText:udText});
+  });
+  var cnt = {zei:0, ke:0, sheng:0, bi:0};
+  lessons.forEach(function(L){ if(L.upDownCode==='lowKeUp') cnt.zei++; else if(L.upDownCode==='upKeLow') cnt.ke++; else if(L.upDownCode==='bi') cnt.bi++; else cnt.sheng++; });
+  var L1 = lessons[0], L3 = lessons[2], gzPair = dlrRdPair(L1.wuxing, L3.wuxing);
+  var gzShangMap = {
+    aShengB:'干上生支上（我方生扶彼方，有付出/滋助事情之象）',
+    aKeB:'干上克支上（我方制彼方，有主动驾驭对方或事情之象）',
+    bShengA:'支上生干上（彼方生扶我方，有外助、环境助我之象）',
+    bKeA:'支上克干上（彼方克我方，有受外部或事情牵制之象）',
+    same:'干上与支上比和（同属'+L1.wuxing+'，彼我同气）'
+  };
+  var lessonSummary = [
+    '干支主客：前两课属干（我/人/主体），后两课属支（彼/事/宅）。每课「上下生克」按本课下神与上神论，「六亲」统一对日干论，二者口径不同。',
+    '四课上下关系统计：下贼上 '+cnt.zei+' 课、上克下 '+cnt.ke+' 课、相生 '+cnt.sheng+' 课、比和 '+cnt.bi+' 课。',
+    '干上与支上：干上'+L1.zhi+L1.wuxing+'、支上'+L3.zhi+L3.wuxing+'——'+gzShangMap[gzPair.code]
+  ];
+  var stages = [
+    {pos:'初传', stage:'发端', stageText:'事之始，事机发动与开端'},
+    {pos:'中传', stage:'移易', stageText:'事之中途，变化与转折'},
+    {pos:'末传', stage:'归计', stageText:'事之最终，结果与归着'}
+  ];
+  var chuan = R.chuan.map(function(b, i){
+    return Object.assign({}, mkCore(b), {pos:stages[i].pos, stage:stages[i].stage, stageText:stages[i].stageText});
+  });
+  var step = function(aName, a, bName, b, withTag){
+    var pr = dlrRdPair(WX[a], WX[b]), tag = '';
+    var txt = (pr.code==='bShengA' || pr.code==='bKeA')
+      ? (bName + Z[b] + WX[b] + (pr.code==='bShengA' ? '生' : '克') + aName + Z[a] + WX[a])
+      : (pr.code==='same'
+          ? (aName + Z[a] + WX[a] + '与' + bName + Z[b] + WX[b] + '比和')
+          : (aName + Z[a] + WX[a] + (pr.code==='aShengB' ? '生' : '克') + bName + Z[b] + WX[b]));
+    if (withTag){
+      if (withTag==='FM') tag = {aShengB:'初生中，递生',bShengA:'中生初，后传生初',aKeB:'初克中',bKeA:'中克初，后克前',same:'同属'+WX[a]}[pr.code];
+      else tag = {aShengB:'中生末，递生',bShengA:'末生中',aKeB:'中克末',bKeA:'末克中，后克前',same:'同属'+WX[a]}[pr.code];
+    }
+    return {code:pr.code, text:txt, tag:tag};
+  };
+  var pFM = step('初传', chuan[0].up, '中传', chuan[1].up, 'FM');
+  var pML = step('中传', chuan[1].up, '末传', chuan[2].up, 'ML');
+  var pFL = step('初传', chuan[0].up, '末传', chuan[2].up, null);
+  var lqCnt = {'父母':0,'兄弟':0,'子孙':0,'妻财':0,'官鬼':0};
+  chuan.forEach(function(c){ lqCnt[c.liuqin]++; });
+  var chuanLines = [
+    '三传角色：初传为发端（事之始）、中传为移易（事之中）、末传为归计（事之终）。',
+    '初—中关系：'+pFM.text+(pFM.tag ? '（'+pFM.tag+'）' : '')+'。',
+    '中—末关系：'+pML.text+(pML.tag ? '（'+pML.tag+'）' : '')+'。',
+    '初—末首尾对照：'+pFL.text+'。'
+  ];
+  if (pFM.code==='aShengB' && pML.code==='aShengB') chuanLines.push('三传连续顺生：初生中、中生末（三传递生），前后流通；古书取递生为顺，仍须看生干与否及空陷轻重。');
+  else if (pFM.code==='aKeB' && pML.code==='aKeB') chuanLines.push('三传连续相克：初克中、中克末，前后制化；古书亦重中末制鬼救干，不可只见一克即断凶。');
+  chuanLines.push('三传对日干六亲分布：父母（生我）'+lqCnt['父母']+'、兄弟（比和）'+lqCnt['兄弟']+'、子孙（我生）'+lqCnt['子孙']+'、妻财（我克）'+lqCnt['妻财']+'、官鬼（克我）'+lqCnt['官鬼']+'。');
+  var posOf = function(pred){ var a=[]; chuan.forEach(function(c,i){ if(pred(c)) a.push(c.pos); }); return a.join('、'); };
+  var chuV = chuan[0].isVoid, zhongV = chuan[1].isVoid, moV = chuan[2].isVoid;
+  var kongLines = ['旬空「'+Z[kong[0]]+Z[kong[1]]+'」（'+xunName+'）：本支即旬空二支叫「值旬空」；天盘支非旬空支但加临地盘旬空宫叫「坐空（陷空）」；乘天空是天将虚象，三者分列不混算。'];
+  var lVoid = lessons.filter(function(l){ return l.isVoid; });
+  kongLines.push(lVoid.length
+    ? ('四课逢空分布：'+lVoid.map(function(l){ return '第'+l.n+'课'+l.zhi+'（'+l.kongLabel+'）'; }).join('；')+'——所属课位所主的一层条件或依凭偏虚、未落实。')
+    : '四课上神均未值旬空或坐空。');
+  if (chuV && zhongV && moV) kongLines.push('三传全部逢空（值空或坐空）——古书「三传皆空」之象，多取虚而不实、有始难终；唯忧患官非鬼事逢空另有「空反解祸」之说，须分占类。');
+  if (chuV && !moV) kongLines.push('初传逢空而末传不空——《大六壬秘本》「初传空，末传实，先虽无着，后却有成」之象（规则参考，非必然结论）。');
+  if (zhongV) kongLines.push('中传逢空——《大六壬秘本》「中传空，事将成而中止」之象，提示过程或中段易有变数、停顿。');
+  if (moV) kongLines.push('末传逢空——《大六壬秘本》「末传空，事终无结果」之象，提示结果落地或收尾环节未实。');
+  var gkPos = posOf(function(c){ return c.liuqin==='官鬼' && c.isVoid; });
+  if (gkPos) kongLines.push('三传官鬼爻逢空（'+gkPos+'）——古书谓日鬼空则克我力弱：求官功名者官星难凭，忧患官非者反有鬼空解祸之说。');
+  var fqPos = posOf(function(c){ return c.liuqin==='父母' && c.isVoid; });
+  if (fqPos) kongLines.push('三传父母爻逢空（'+fqPos+'）——古书谓「生我救我者不宜空」，传统取生扶、印绶或文书助力未实之象。');
+  var cwPos = posOf(function(c){ return c.liuqin==='妻财' && c.isVoid; });
+  if (cwPos) kongLines.push('三传妻财爻逢空（'+cwPos+'）——传统「财神空亡财力虚」之象，提示财未落实或成色打折，不作必破财断语。');
+  var skPos = posOf(function(c){ return c.skyKong; });
+  if (skPos) kongLines.push('三传乘天空天将（'+skPos+'）——天空主虚浮不实、空诺虚言；古书有传空又值天空更重虚象之说，此处与旬空、坐空分开标注。');
+  if (!chuV && !zhongV && !moV) kongLines.push('三传（初、中、末）均未值旬空或坐空，传链不落空陷。');
+  return {
+    keti:R.keti || '', riGan:'甲乙丙丁戊己庚辛壬癸'[g], riGanIdx:g, dayWx:dayWx, riZhi:Z[R.riZhiIdx], riZhiIdx:R.riZhiIdx,
+    jiangName:R.jiangName || '', kong:kong.slice(), kongText:Z[kong[0]]+Z[kong[1]], xunName:xunName, maIdx:R.ma != null ? R.ma : null,
+    isDay:!!R.isDay, shun:!!R.shun, lessons:lessons, lessonSummary:lessonSummary, chuan:chuan, chuanLines:chuanLines,
+    kongLines:kongLines, lqCnt:lqCnt,
+    disclaimer:'规则参考边界：以上只按五行生克、六亲、天将象意与空陷结构推演，未纳入月令旺衰、十二长生、神煞、本命行年与占问类神；天将也不直接以「吉将/凶将」断吉凶（古书谓将虽良克我则忧、煞虽恶生我则喜）。仅供娱乐与自我观察。'
+  };
+}
+function buildDaliurenCopyText(out){
+  if (!out || !out.reading) return '';
+  var r = out.reading, lines = [];
+  lines.push('【知命V2 大六壬排盘与解读参考】');
+  lines.push('占问：'+out.Y+'-'+out.M+'-'+out.D+' '+out.h+'时｜日干支：'+r.riGan+r.riZhi+'｜课体：'+r.keti+'｜月将：'+r.jiangName+'｜旬空：'+r.kongText);
+  lines.push('■ 四课细参');
+  r.lessons.forEach(function(l){
+    lines.push(l.title+'：下 '+l.lowLabel+'（'+l.lowWx+'）→ 上 '+l.zhi+'（'+l.wuxing+'）｜'+l.upDownText+'｜对日干 '+l.liuqin+'（'+l.toDay+'）｜乘'+l.jiangName+'（'+l.jiangWx+'·'+l.jiangToDay+'）｜'+l.kongLabel+'｜遁干 '+l.dunLabel);
+    lines.push('  天将象意：'+l.jiangMeaning+'；课位取象：'+l.role);
+  });
+  r.lessonSummary.forEach(function(t){ lines.push(t); });
+  lines.push('■ 三传生克与六亲');
+  r.chuan.forEach(function(c){
+    lines.push(c.pos+'（'+c.stage+'）：'+c.zhi+c.wuxing+'｜遁干 '+c.dunLabel+'｜'+c.liuqin+'（'+c.toDay+'）｜乘'+c.jiangName+'（'+c.jiangWx+'·'+c.jiangToDay+'）｜'+c.kongLabel+(c.isMa?'｜驿马':''));
+    lines.push('  天将象意：'+c.jiangMeaning+'；'+c.stageText);
+  });
+  r.chuanLines.forEach(function(t){ lines.push(t); });
+  lines.push('■ 旬空与空陷参考');
+  r.kongLines.forEach(function(t){ lines.push(t); });
+  lines.push(r.disclaimer);
+  return lines.join('\n');
+}
+function dlrRenderReadingHtml(r){
+  if (!r) return '';
+  var esc = function(s){ return (typeof _esc === 'function') ? _esc(String(s)) : String(s); };
+  var badges = function(it){
+    var h = '<span class="tag tag-info">'+esc(it.liuqin)+'</span> ';
+    if (it.zhiKong) h += '<span class="tag tag-warn">旬空</span> ';
+    if (it.diKong) h += '<span class="tag tag-warn">坐空</span> ';
+    if (it.isMa) h += '<span class="tag tag-info">驿马</span>';
+    return h;
+  };
+  var tjLine = function(it){ return '乘'+esc(it.jiangName)+'（'+esc(it.jiangWx)+'·'+esc(it.jiangToDay)+'）：'+esc(it.jiangMeaning); };
+  var h = '<div class="card" id="dlrReadingCard" style="margin-top:12px;">';
+  h += '<div class="card-title">🧭 大六壬解读参考 · 规则结构版</div>';
+  h += '<div class="hint" style="margin-bottom:8px;">四课看上下与主客，三传看事之始中末与六亲乘将，旬空区分值旬空、坐空与乘天空。古名/口诀均标明规则来源。</div>';
+  h += '<details open style="margin-bottom:8px;"><summary style="cursor:pointer;font-weight:700;font-size:13px;padding:4px 0;">📚 四课细参（上下生克 · 对干六亲 · 天将 · 空陷）</summary>';
+  r.lessons.forEach(function(l){
+    h += '<div class="dlr-rd-lesson" style="margin-top:8px;padding:9px 10px;border:1px solid var(--card-border);border-radius:10px;">';
+    h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--text);"><span>'+esc(l.title)+'</span><span>'+badges(l)+'</span></div>';
+    h += '<div style="font-size:12px;line-height:1.75;margin-top:4px;color:var(--text);">下 '+esc(l.lowLabel)+'（'+esc(l.lowWx)+'）→ 上 <b>'+esc(l.zhi)+esc(l.wuxing)+'</b>｜'+esc(l.upDownText)+'</div>';
+    h += '<div style="font-size:12px;line-height:1.75;color:var(--text);">上神对日干：<b>'+esc(l.liuqin)+'</b>（'+esc(l.toDay)+'）｜遁干：'+esc(l.dunLabel)+'｜'+esc(l.kongLabel)+'</div>';
+    h += '<div style="font-size:12px;line-height:1.7;color:var(--text-sub);">'+tjLine(l)+'</div>';
+    h += '<div style="font-size:11px;line-height:1.6;color:var(--text-hint);">课位取象：'+esc(l.role)+'</div></div>';
+  });
+  r.lessonSummary.forEach(function(t){ h += '<div class="hint" style="margin-top:6px;color:var(--text-sub);">'+esc(t)+'</div>'; });
+  h += '</details>';
+  h += '<details open style="margin-bottom:8px;"><summary style="cursor:pointer;font-weight:700;font-size:13px;padding:4px 0;">🎯 三传生克与六亲（事始中末 · 遁干 · 乘将 · 空马）</summary>';
+  r.chuan.forEach(function(c){
+    h += '<div class="dlr-rd-chuan" style="margin-top:8px;padding:9px 10px;border:1px solid var(--card-border);border-radius:10px;">';
+    h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--text);"><span>'+esc(c.pos)+' · '+esc(c.stage)+'（'+esc(c.zhi)+esc(c.wuxing)+'）</span><span>'+badges(c)+'</span></div>';
+    h += '<div style="font-size:12px;line-height:1.75;margin-top:4px;color:var(--text);">六亲：<b>'+esc(c.liuqin)+'</b>（'+esc(c.toDay)+'）｜遁干：'+esc(c.dunLabel)+'｜'+esc(c.kongLabel)+(c.isMa?'｜临驿马（主动、变动、疾行之象）':'')+'</div>';
+    h += '<div style="font-size:12px;line-height:1.7;color:var(--text-sub);">'+tjLine(c)+'</div>';
+    h += '<div style="font-size:11px;line-height:1.6;color:var(--text-hint);">三传位置：'+esc(c.stageText)+'</div></div>';
+  });
+  h += '<div style="margin-top:8px;font-size:12.5px;font-weight:700;color:var(--text);">三传生克脉络与六亲分布</div>';
+  r.chuanLines.forEach(function(t){ h += '<div style="font-size:12px;line-height:1.75;color:var(--text-sub);">· '+esc(t)+'</div>'; });
+  h += '</details>';
+  h += '<details open style="margin-bottom:6px;"><summary style="cursor:pointer;font-weight:700;font-size:13px;padding:4px 0;">🕳 旬空、坐空与天将虚象参考</summary>';
+  r.kongLines.forEach(function(t){ h += '<div style="font-size:12px;line-height:1.8;color:var(--text-sub);margin-top:2px;">· '+esc(t)+'</div>'; });
+  h += '</details>';
+  h += '<div class="hint" style="margin-top:6px;color:var(--text-hint);">'+esc(r.disclaimer)+'</div></div>';
+  return h;
+}
+try{
+  window.dlrBuildReading = dlrBuildReading;
+  window.dlrLiuQinOf = dlrLiuQinOf;
+  window.dlrRdPair = dlrRdPair;
+  window.buildDaliurenCopyText = buildDaliurenCopyText;
+  window.dlrRenderReadingHtml = dlrRenderReadingHtml;
+}catch(_eExp){}
+
 function calcDaliuren(){
   const rawY = (document.getElementById('dlr-Y').value || '').trim();
   const rawM = (document.getElementById('dlr-M').value || '').trim();
@@ -15739,6 +15992,7 @@ function calcDaliuren(){
     && Y>=1900 && Y<=2100 && M>=1 && M<=12 && D>=1 && new Date(Y, M-1, D).getDate()===D;
   if(!validYmd || rawH==='' || !Number.isInteger(h) || h<0 || h>23){
     out.innerHTML = '<div class="lingshu-tip">⚠️ 请输入有效的公历日期（1900–2100 年）与时辰（0–23 整数）。</div>';
+    try{ window._lastDaliurenCopyText = ''; window._lastDaliurenReading = null; }catch(_){}
     return null;
   }
   const R = dlrCalc(Y, M, D, h);
@@ -15780,6 +16034,10 @@ function calcDaliuren(){
   sanzhuan.forEach(s=>{ html += '<td style="padding:8px;border:1px solid var(--line);text-align:center;font-size:18px;font-weight:800;color:var(--pri);">'+s.zhi+'<br><span style="font-size:10px;color:var(--text-hint);">['+R.jiangOfBranch(DLR_ZHIS.indexOf(s.zhi))+']</span></td>'; });
   html += '</tr></tbody></table></div>';
   html += '<div class="lingshu-tip" style="margin-top:10px;">🔔 <b>说明</b>：三传按九宗门取用（贼克、比用、涉害、遥克、昴星、别责、八专、伏吟、返吟），天将按昼夜贵人顺逆排布。' + (R.ketiNote ? '——' + R.ketiNote : '') + '</div>';
+  const reading = dlrBuildReading(R);
+  const copyText = buildDaliurenCopyText({Y:Y, M:M, D:D, h:h, reading:reading});
+  try{ window._lastDaliurenReading = reading; window._lastDaliurenCopyText = copyText; }catch(_){}
+  html += dlrRenderReadingHtml(reading);
   // 保存历史
   try{
     if(typeof addHistory === 'function'){
@@ -15787,6 +16045,7 @@ function calcDaliuren(){
     }
   }catch(_){}
   out.innerHTML = html;
+  return reading;
 }
 try{ window.calcDaliuren = calcDaliuren; }catch(_){}
 
