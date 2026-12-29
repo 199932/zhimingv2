@@ -2234,23 +2234,25 @@ try:
           return {n:n, bad:bad, tai:hexNameByIndex(_yao6ToIndex([7,7,7,8,8,8])[0]), fu:hexNameByIndex(_yao6ToIndex([9,8,8,8,8,8])[0])}; }""")
         check('T133 金钱卦（64卦×7 共 448 种情况本卦名/变卦名全对；地天泰、地雷复不再颠倒）', zy['bad'] == 0 and zy['n'] == 448 and zy['tai'] == '地天泰' and zy['fu'] == '地雷复',
               '不一致=%d/%d 泰=%s 复=%s' % (zy['bad'], zy['n'], zy['tai'], zy['fu']))
-        # ---------- T134 测字（v2.264.0 / v2.267.0 补强）：不再编造笔画与字形结构，失败清空旧结果 ----------
-        cz = pg.evaluate("""()=>{ window.switchTab('cn'); if(window.switchSec) window.switchSec('cn','cn6');
+        # ---------- T134 测字（v2.264.0 / v2.269.0 补强）：康熙笔画表两万余字，表外字提示手填，非法输入清空旧结果 ----------
+        cz = pg.evaluate("""async()=>{ window.switchTab('cn'); if(window.switchSec) window.switchSec('cn','cn6');
+          try{ await window.__ensureMod('strokes'); }catch(e){}
           var toasts=[], _t=window._alert2; window._alert2=function(m){ toasts.push(m); };
           function run(ch, st){ document.getElementById('cz-char').value=ch; document.getElementById('cz-stroke').value=st||''; toasts.length=0;
             try{ calcCezi(); }catch(e){ toasts.push('ERR '+e.message); }
             var r=(typeof _lastCeziResult!=='undefined')?_lastCeziResult:null; var box=document.getElementById('cz-result');
             return {t:toasts.slice(), r:r?{s:r.stroke, src:r.strokeSrc, wx:r.wx, st:r.struct}:null, boxLen:box?box.innerHTML.length:-1, hasStruct:!!(box && box.innerText.indexOf('字形结构')>=0)}; }
-          var o={ming:run('明',''), none:run('好',''), six:run('好',6), badFrac:(function(){ run('明',''); return run('好','1.5'); })()};
+          var o={ming:run('明',''), none:run('㵘',''), six:run('㵘',6), long:run('龙',''), n:Object.keys(window.KX_STROKES||{}).length, badFrac:(function(){ run('明',''); return run('㵘','1.5'); })()};
           window._alert2=_t; return o; }""")
         cz_ok = (cz['ming']['r'] == {'s': 8, 'src': '康熙笔画表', 'wx': '金', 'st': ''}
                  and any('笔画表里没有' in x for x in cz['none']['t'])
                  and cz['none']['r'] is None and cz['none']['boxLen'] == 0
                  and cz['six']['r'] == {'s': 6, 'src': '按你填写的笔画', 'wx': '土', 'st': ''}
+                 and cz['long']['r'] == {'s': 16, 'src': '康熙笔画表', 'wx': '土', 'st': ''} and cz['n'] > 20000
                  and cz['badFrac']['r'] is None and cz['badFrac']['boxLen'] == 0
                  and not cz['ming']['hasStruct'] and not cz['six']['hasStruct'])
-        check('T134 测字（表内字按康熙笔画表；表外未填与小数笔画拒绝且清空旧结果；不猜字形结构）', cz_ok,
-              '明=%s 好未填r=%s len=%s 好填6=%s' % (cz['ming']['r'], cz['none']['r'], cz['none']['boxLen'], cz['six']['r']))
+        check('T134 测字（康熙笔画表两万余字：明 8、龙 16 自动得出；表外字未填提示、手填按所填、小数拒绝并清空旧结果；不猜字形结构）', cz_ok,
+              '明=%s 表外未填len=%s 表外填6=%s 龙=%s 字数=%s' % (cz['ming']['r'], cz['none']['boxLen'], cz['six']['r'], cz['long']['r'], cz['n']))
         # ---------- T135 大六壬排课（v2.266.0 / v2.267.0 补强）：九宗门全部有例题，补日干支、天将、八专/别责/无依 ----------
         dlr = pg.evaluate("""()=>{ var C=[
           [2021,3,17,6], [2018,2,1,6], [2019,10,22,10], [2023,3,19,8], [2021,1,20,12],
@@ -2306,7 +2308,7 @@ try:
           setName('李','逍遥',true); var r1b=calcWuge();
           setName('欧阳','明',true); var pre=Array.from(document.querySelectorAll('#wg-surname-bi-list .wg-bi-input')).map(function(x){return x.value;});
           document.querySelectorAll('#wg-surname-bi-list .wg-bi-input')[0].value='15'; var r2=calcWuge();
-          setName('嘉','明',true); toasts.length=0; var rMiss=calcWuge();
+          setName('㵘','明',true); toasts.length=0; var rMiss=calcWuge();   /* v2.269.0：康熙笔画表两万字后，「嘉」已可查（14 画），改用表外字「㵘」测提示流程 */
           var miss={ret:rMiss, len:document.getElementById('wg-result').innerHTML.length, winNull:window._lastWugeResult===null, toast:toasts.join('|')};
           setName('李','明',true); document.querySelector('#wg-surname-bi-list .wg-bi-input').value='1.5'; toasts.length=0; var rFrac=calcWuge();
           var frac={ret:rFrac, len:document.getElementById('wg-result').innerHTML.length};
@@ -2322,8 +2324,8 @@ try:
         wg_ok = (wg['liYao']['v']==[8,24,18,2,24] and wg['liYao']['t']==['吉','大吉','吉','大凶','大吉']
                  and wg['liYao']['winSync'] and wg['liYao']['noGeWei'] and '个位' not in wg['liYao']['copy'] and '81数理' in wg['liYao']['copy']
                  and wg['liXY']['v']==[8,21,31,18,38] and wg['liXY']['t']==['吉','大吉','大吉','吉','半吉']
-                 and wg['pre']==['','17'] and wg['oy']['v']==[32,25,9,16,40] and wg['oy']['bis']==[15,17]
-                 and wg['miss']['ret'] is None and wg['miss']['len']==0 and wg['miss']['winNull'] and '嘉' in wg['miss']['toast']
+                 and wg['pre']==['15','17'] and wg['oy']['v']==[32,25,9,16,40] and wg['oy']['bis']==[15,17]
+                 and wg['miss']['ret'] is None and wg['miss']['len']==0 and wg['miss']['winNull'] and '㵘' in wg['miss']['toast']
                  and wg['frac']['ret'] is None and wg['frac']['len']==0
                  and wg['sup']['v']==[13,20,9,2,20] and wg['sup']['note']=='单姓笔画+1'
                  and wg['pure']==[[32,25,9,16,40],81,2,81,2]
