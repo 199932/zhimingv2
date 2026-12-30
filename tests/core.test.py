@@ -2498,7 +2498,7 @@ try:
         check('T146 运势卡口径一致（综合分=其余维度平均；最弱维度低于60时综合卡提示「稳着来」而非「大胆出手」）',
               ft['allConsistent'] and ft['weakDay'] and ft['hasCaveat'] and ft['noBold'],
               '一致=%s 短板日=%s 提示=%s 无旧文案=%s' % (ft['allConsistent'], ft['weakDay'] and ft['weakDay']['min'], ft['hasCaveat'], ft['noBold']))
-        # ---------- T147 新春皮肤（v2.272.0）：徽标即开关（工具栏无新按钮）；档期（腊八2027-1-15～元宵2027-2-22）判断正确；黄历页春节倒计时；红金两套对比度达标 ----------
+        # ---------- T147 新春皮肤（v2.273.0）：徽标即开关（工具栏无新按钮）；档期（腊八2027-1-15～元宵2027-2-20）判断正确；黄历页春节倒计时；红金两套对比度达标 ----------
         skin = pg.evaluate("""()=>{
           var c=window.__skinCtl; if(!c) return {err:'no __skinCtl'};
           function lum(h){ var x=h.replace('#',''); var v=[0,1,2].map(function(i){ var t=parseInt(x.substr(i*2,2),16)/255; return t<=0.03928? t/12.92 : Math.pow((t+0.055)/1.055,2.4); }); return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]; }
@@ -2506,7 +2506,7 @@ try:
           var r={};
           r.noSkinBtn=!document.getElementById('skinBtn');
           r.def=c.state(); r.on=c.effective(); r.badgeOn=!!(document.getElementById('cnyBadge')&&document.getElementById('cnyBadge').className==='cny-tag');
-          r.win=[c.inWindow(2027,1,14),c.inWindow(2027,1,15),c.inWindow(2027,2,22),c.inWindow(2027,2,23)];
+          r.win=[c.inWindow(2027,1,14),c.inWindow(2027,1,15),c.inWindow(2027,2,20),c.inWindow(2027,2,21)];
           c.setState('auto'); r.autoEffToday=c.effective();
           c.setState('off'); r.offCls=document.body.classList.contains('skin-cny'); r.offBadge=document.getElementById('cnyBadge')&&document.getElementById('cnyBadge').className;
           c.setState('on'); r.onCls=document.body.classList.contains('skin-cny');
@@ -2526,6 +2526,45 @@ try:
                    and skin['contrast'][0]>=4.5 and skin['contrast'][1]>=4.5)
         check('T147 新春皮肤（徽标即开关且工具栏无新按钮；档期腊八～元宵判断正确；黄历页春节倒计时；浅色/深色红金对比度≥4.5）', skin_ok,
               '默认=%s 档期=%s 自动今天=%s 关闭徽标=%s 倒计时=%s 对比度=%s' % (skin.get('def'), skin.get('win'), skin.get('autoEffToday'), skin.get('offBadge'), (skin.get('cd') or '')[:18], skin.get('contrast')))
+        # ---------- T148 新春皮肤·完整版装饰（v2.273.0）：灯笼挂饰×2/纸纹底/窗花水印/元宝角标/卡片金线；国风页隐藏；关闭即移除 ----------
+        deco = pg.evaluate("""()=>{
+          var c=window.__skinCtl; if(!c) return {err:'no __skinCtl'};
+          var r={}, prev=window.__getSavedTheme();
+          c.setState('off'); c.apply(); window.setTheme('light');
+          r.borderOff=(getComputedStyle(document.body).getPropertyValue('--card-border')||'').trim();
+          c.setState('on'); c.apply();
+          r.hang=document.querySelectorAll('.cny-hang').length;
+          r.bg=!!document.querySelector('.cny-bg'); r.wm=!!document.querySelector('.cny-wm'); r.tag=!!document.querySelector('.cny-tag');
+          window.setTheme('light');
+          var cs=getComputedStyle(document.body);
+          r.gold=(cs.getPropertyValue('--cny-gold')||'').trim();
+          r.border=(cs.getPropertyValue('--card-border')||'').trim();
+          var probe=document.createElement('div'); probe.className='card-title'; probe.textContent='探针'; document.body.appendChild(probe);
+          var pcs=getComputedStyle(probe,'::after'); r.titleBg=pcs.backgroundImage||'';
+          document.body.removeChild(probe);
+          window.setTheme('dark');
+          r.goldDark=(getComputedStyle(document.body).getPropertyValue('--cny-gold')||'').trim();
+          window.setTheme(prev||'auto');
+          try{ window.switchTab('cn'); }catch(e){}
+          var h=document.querySelector('.cny-hang'), b=document.querySelector('.cny-bg');
+          r.hangDispCn=h?getComputedStyle(h).display:'none';
+          r.bgDispCn=b?getComputedStyle(b).display:'none';
+          try{ window.switchTab('today'); }catch(e2){}
+          c.setState('off'); c.apply();
+          r.offHang=document.querySelectorAll('.cny-hang').length; r.offBg=!!document.querySelector('.cny-bg'); r.offWm=!!document.querySelector('.cny-wm');
+          c.setState('on'); c.apply();
+          r.onHang=document.querySelectorAll('.cny-hang').length;
+          return r; }""")
+        deco_ok = (deco.get('err') is None and deco['hang']==2 and deco['bg'] and deco['wm'] and deco['tag']
+                   and deco['gold'] and deco['goldDark'] and deco['border'] and deco['border']!=deco['borderOff']
+                   and '184' in deco['border'] and 'url(' in (deco.get('titleBg') or '')
+                   and deco['hangDispCn']=='none' and deco['bgDispCn']=='none'
+                   and deco['offHang']==0 and not deco['offBg'] and not deco['offWm'] and deco['onHang']==2)
+        check('T148 新春皮肤完整版装饰（灯笼挂饰×2/纸纹底/窗花水印/元宝角标/卡片金线；国风页隐藏；关闭即移除）', deco_ok,
+              '挂饰=%s 纸纹底=%s 窗花=%s 金=%s/%s 卡片边=%s(原%s) 元宝=%s 国风隐藏=%s/%s 关闭后=%s/%s/%s' % (
+                  deco.get('hang'), deco.get('bg'), deco.get('wm'), deco.get('gold'), deco.get('goldDark'),
+                  deco.get('border'), deco.get('borderOff'), 'url' in (deco.get('titleBg') or ''),
+                  deco.get('hangDispCn'), deco.get('bgDispCn'), deco.get('offHang'), deco.get('offBg'), deco.get('offWm')))
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()
