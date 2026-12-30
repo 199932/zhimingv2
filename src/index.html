@@ -2111,7 +2111,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.269.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.270.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -3211,7 +3211,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.269.0-20261229'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.270.0-20261230'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -21153,8 +21153,16 @@ function buildFortuneData(date){
     const sb = _getGoodBadShichen(D.key, date, score, ps);
     out.push({D,score,cls,sb});
   });
+  /* v2.270.0：综合不再独立算，取其余维度的平均——否则综合 95「大胆出手」与事业 45「谨慎」会同屏打架 */
+  if(out.length>1){
+    const avg = Math.round(out.slice(1).reduce((a,f)=>a+f.score,0)/(out.length-1));
+    out[0].score = avg;
+    out[0].cls = _scoreClass(avg);
+    out[0].sb = _getGoodBadShichen('overall', date, avg, ps);
+  }
   return out;
 }
+try{ window.buildFortuneData = buildFortuneData; }catch(_){}
 /* ================= 每日一签（确定性：同日同档案同签） ================= */
 const FORTUNE_STICKS = [
   {g:"上上签",lvl:3,poem:"春山可望，舟行顺风",line:"该出手时就出手，犹豫的成本比试错高。",d:"推进搁置已久的计划",j:"三心二意"},
@@ -21829,7 +21837,9 @@ function renderWidget_fortuneGrid(r){
     const cards = FDs.map((f,i)=>{
       const isTop = i===topI && f.score>=75;
       const isBad = i===lowI && f.score<55;
-      const tagline = f.D.taglines[f.cls.grade] || f.D.short;
+      let tagline = f.D.taglines[f.cls.grade] || f.D.short;
+      /* v2.270.0：综合卡在有明显短板时主动提示，不再无条件喊「大胆出手」 */
+      if(i===0 && lowI>0 && FDs[lowI].score<60){ tagline = '整体顺，但【'+FDs[lowI].D.title+'】只 '+FDs[lowI].score+' 分——这方向稳着来'; }
       return `<div class="ft-card ${isTop?'ft-top':''} ${isBad?'ft-bad':''}" onclick="window.openFortuneDetail('${f.D.key}')">
         <div class="ft-bg-glow" style="background:${f.D.color};"></div>
         <div class="ft-head">
@@ -21878,6 +21888,7 @@ function renderWidget_fortuneGrid(r){
     </div>`;
   }catch(e){try{console&&console.error(e);}catch(_){}return '';}
 }
+try{ window.renderWidget_fortuneGrid = renderWidget_fortuneGrid; }catch(_){}
 try{window.renderWidget_fortuneGrid=renderWidget_fortuneGrid;}catch(_){}
 
 function openFortuneDetail(key){

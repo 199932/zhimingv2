@@ -2484,6 +2484,20 @@ try:
               json.dumps(dlrUi, ensure_ascii=False))
         t144ok, t144detail = _t144(p)
         check('T144 SW 跨版本自动升级（max-age=600 下旧版 A 免清缓存自动更新到 B；sw.js 不被旧缓存拦截；首装不刷新；离线回退 B）', t144ok, t144detail)
+        # ---------- T146 运势卡口径一致（v2.270.0）：综合=各维度平均；有短板时综合卡主动提示，不再喊「大胆出手」 ----------
+        ft = pg.evaluate("""async()=>{ try{ await window.__ensureMod('strokes'); }catch(e){}
+          var allConsistent=true, weakDay=null;
+          for(var t=0;t<30;t++){ var d=new Date(2026,11,30); d.setDate(d.getDate()-t);
+            var f=window.buildFortuneData(d);
+            var avg=Math.round(f.slice(1).reduce(function(a,x){return x.score+a;},0)/(f.length-1));
+            if(f[0].score!==avg) allConsistent=false;
+            if(!weakDay){ var mi=1; for(var i=1;i<f.length;i++){ if(f[i].score<f[mi].score) mi=i; }
+              if(f[mi].score<60) weakDay={d:d, min:f[mi].D.title+' '+f[mi].score}; } }
+          var html=weakDay?window.renderWidget_fortuneGrid({today:weakDay.d}):'';
+          return {allConsistent:allConsistent, weakDay:weakDay, hasCaveat:html.indexOf('稳着来')>=0, noBold:html.indexOf('大胆出手')<0}; }""")
+        check('T146 运势卡口径一致（综合分=其余维度平均；最弱维度低于60时综合卡提示「稳着来」而非「大胆出手」）',
+              ft['allConsistent'] and ft['weakDay'] and ft['hasCaveat'] and ft['noBold'],
+              '一致=%s 短板日=%s 提示=%s 无旧文案=%s' % (ft['allConsistent'], ft['weakDay'] and ft['weakDay']['min'], ft['hasCaveat'], ft['noBold']))
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()
