@@ -2498,29 +2498,34 @@ try:
         check('T146 运势卡口径一致（综合分=其余维度平均；最弱维度低于60时综合卡提示「稳着来」而非「大胆出手」）',
               ft['allConsistent'] and ft['weakDay'] and ft['hasCaveat'] and ft['noBold'],
               '一致=%s 短板日=%s 提示=%s 无旧文案=%s' % (ft['allConsistent'], ft['weakDay'] and ft['weakDay']['min'], ft['hasCaveat'], ft['noBold']))
-        # ---------- T147 新春皮肤（v2.271.0）：默认常开；档期（腊八2027-1-15～元宵2027-2-22）判断正确；切换循环与徽标；红金两套对比度达标 ----------
+        # ---------- T147 新春皮肤（v2.272.0）：徽标即开关（工具栏无新按钮）；档期（腊八2027-1-15～元宵2027-2-22）判断正确；黄历页春节倒计时；红金两套对比度达标 ----------
         skin = pg.evaluate("""()=>{
           var c=window.__skinCtl; if(!c) return {err:'no __skinCtl'};
           function lum(h){ var x=h.replace('#',''); var v=[0,1,2].map(function(i){ var t=parseInt(x.substr(i*2,2),16)/255; return t<=0.03928? t/12.92 : Math.pow((t+0.055)/1.055,2.4); }); return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]; }
           function ratio(a,b){ var l1=lum(a), l2=lum(b); return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05); }
           var r={};
-          r.def=c.state(); r.on=c.effective(); r.tag=!!document.querySelector('.cny-tag');
+          r.noSkinBtn=!document.getElementById('skinBtn');
+          r.def=c.state(); r.on=c.effective(); r.badgeOn=!!(document.getElementById('cnyBadge')&&document.getElementById('cnyBadge').className==='cny-tag');
           r.win=[c.inWindow(2027,1,14),c.inWindow(2027,1,15),c.inWindow(2027,2,22),c.inWindow(2027,2,23)];
           c.setState('auto'); r.autoEffToday=c.effective();
-          c.setState('off'); r.offCls=document.body.classList.contains('skin-cny'); r.offTag=!!document.querySelector('.cny-tag');
+          c.setState('off'); r.offCls=document.body.classList.contains('skin-cny'); r.offBadge=document.getElementById('cnyBadge')&&document.getElementById('cnyBadge').className;
           c.setState('on'); r.onCls=document.body.classList.contains('skin-cny');
+          window.switchTab('al');
+          var cd=document.getElementById('cnyCountdown');
+          r.cd=(cd&&cd.style.display!=='none')?(cd.textContent||''):'';
           var prev=window.__getSavedTheme();
           window.setTheme('light'); var cs=getComputedStyle(document.body), lightPri=cs.getPropertyValue('--pri').trim(), bgL=cs.getPropertyValue('--paper').trim();
           window.setTheme('dark'); var cs2=getComputedStyle(document.body), darkPri=cs2.getPropertyValue('--pri').trim(), bgD=cs2.getPropertyValue('--bg').trim();
           window.setTheme(prev||'auto');
           r.contrast=[Math.round(ratio(lightPri,bgL)*100)/100, Math.round(ratio(darkPri,bgD)*100)/100];
           return r; }""")
-        skin_ok = (skin.get('err') is None and skin['def']=='on' and skin['on'] and skin['tag']
+        skin_ok = (skin.get('err') is None and skin['noSkinBtn'] and skin['def']=='on' and skin['on'] and skin['badgeOn']
                    and skin['win']==[False,True,True,False] and skin['autoEffToday']==False
-                   and skin['offCls']==False and skin['offTag']==False and skin['onCls']==True
+                   and skin['offCls']==False and skin['offBadge']=='cny-tag-off' and skin['onCls']==True
+                   and ('距春节' in skin['cd'] or '今日' in skin['cd'])
                    and skin['contrast'][0]>=4.5 and skin['contrast'][1]>=4.5)
-        check('T147 新春皮肤（默认常开；档期腊八～元宵判断正确；自动/关闭/常开循环与徽标增删；浅色/深色红金主色对比度≥4.5）', skin_ok,
-              '默认=%s 档期=%s 自动今天=%s 关闭类=%s 对比度=%s' % (skin.get('def'), skin.get('win'), skin.get('autoEffToday'), skin.get('offCls'), skin.get('contrast')))
+        check('T147 新春皮肤（徽标即开关且工具栏无新按钮；档期腊八～元宵判断正确；黄历页春节倒计时；浅色/深色红金对比度≥4.5）', skin_ok,
+              '默认=%s 档期=%s 自动今天=%s 关闭徽标=%s 倒计时=%s 对比度=%s' % (skin.get('def'), skin.get('win'), skin.get('autoEffToday'), skin.get('offBadge'), (skin.get('cd') or '')[:18], skin.get('contrast')))
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()
