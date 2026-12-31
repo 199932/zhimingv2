@@ -2584,6 +2584,37 @@ try:
         check('T148 顶栏与挂饰布局（按钮不压品牌行；灯笼挂饰不与「此刻最该做」标题行重叠）',
               lay['noBtnOnBrand'] and lay['hangs']>=2 and lay['hangClear'],
               '按钮最小左缘=%s 品牌右缘=%s 不压=%s 挂饰=%s 不压标题=%s 标题顶=%s' % (lay['minL'], lay['brand']['r'], lay['noBtnOnBrand'], lay['hangs'], lay['hangClear'], lay['heroTop']))
+        # ---------- T150 新春加浓（v2.275.0）：恭贺新禧横幅置顶在场/国风页隐藏/关闭即移除；双窗花；挂饰24px、元宝16px ----------
+        deco2 = pg.evaluate("""()=>{
+          var c=window.__skinCtl; if(!c) return {err:'no __skinCtl'};
+          var r={};
+          c.setState('on'); c.apply();
+          var bn=document.getElementById('cnyBanner'), hero=document.getElementById('heroNowSlot');
+          r.banner=!!bn; r.bannerText=bn?(bn.textContent||''):'';
+          r.bannerTop=!!(bn&&hero&&bn.parentNode===hero.parentNode&&bn.nextElementSibling===hero);
+          r.bannerBg=bn?getComputedStyle(bn).backgroundImage:'';
+          r.wmCount=document.querySelectorAll('.cny-wm').length;
+          var h=document.querySelector('.cny-hang');
+          r.hangW=h?getComputedStyle(h).width:'';
+          var probe=document.createElement('div'); probe.className='card-title'; document.body.appendChild(probe);
+          r.ybW=getComputedStyle(probe,'::after').width||'';
+          document.body.removeChild(probe);
+          try{ window.switchTab('cn'); }catch(e3){}
+          r.bannerDispCn=bn?getComputedStyle(bn).display:'none';
+          try{ window.switchTab('today'); }catch(e4){}
+          c.setState('off'); c.apply();
+          r.offBanner=!!document.getElementById('cnyBanner');
+          r.offWmCount=document.querySelectorAll('.cny-wm').length;
+          c.setState('on'); c.apply();
+          return r; }""")
+        deco2_ok = (deco2.get('err') is None and deco2['banner'] and deco2['bannerTop'] and '恭贺新禧' in deco2['bannerText']
+                    and 'gradient' in (deco2.get('bannerBg') or '') and deco2['bannerDispCn']=='none'
+                    and deco2['wmCount']==2 and deco2['hangW']=='24px' and deco2['ybW']=='16px'
+                    and not deco2['offBanner'] and deco2['offWmCount']==0)
+        check('T150 新春加浓（恭贺新禧横幅置顶在场/国风页隐藏/关闭即移除；双窗花；挂饰24px、元宝16px）', deco2_ok,
+              '横幅=%s 置顶=%s 文案=%s 国风隐藏=%s 窗花=%s 挂饰宽=%s 元宝宽=%s 关闭后横幅=%s 窗花=%s' % (
+                  deco2.get('banner'), deco2.get('bannerTop'), (deco2.get('bannerText') or '')[:24], deco2.get('bannerDispCn'),
+                  deco2.get('wmCount'), deco2.get('hangW'), deco2.get('ybW'), deco2.get('offBanner'), deco2.get('offWmCount')))
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()
