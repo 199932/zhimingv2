@@ -1274,17 +1274,20 @@ try:
         vs = pg.evaluate("""() => {
           const qs = s => document.querySelector(s);
           const hasSvg = el => !!(el && el.querySelector('svg'));
-          const ids = ['themeBtn','profileBtn','glossBtn','histBtn','btBtn','diaryBtn','btn-liupai','donateBtn'];
+          const ids = ['themeBtn','profileBtn','glossBtn','histBtn','btBtn'];
           const topIcons = ids.map(id=>hasSvg(qs('#'+id)));
+          const topCount = Array.from(document.querySelectorAll('.topbar .icon-btn')).filter(function(b){return b.getBoundingClientRect().width>0;}).length;   /* 只数可见按钮（installBtn 隐藏不数） */
           const pabs = [...document.querySelectorAll('.primary-action .pab .emj')];
           const pabIcons = pabs.map(e=>hasSvg(e));
           const hero = hasSvg(qs('#heroNowSlot'));
           // 切换主题后主题按钮仍保留 svg（回归防护）
           let afterToggleSvg = null;
           try{ if(typeof window.toggleTheme==='function'){ window.toggleTheme(); afterToggleSvg = hasSvg(qs('#themeBtn')); } }catch(e){ afterToggleSvg = 'ERR:'+e.message; }
-          return {topIcons, pabIcons, pabCount:pabs.length, hero, afterToggleSvg};
+          return {topIcons, topCount, pabIcons, pabCount:pabs.length, hero, afterToggleSvg,
+                  reach: (typeof window.openDonate==='function' && typeof window.openDiary==='function' && typeof window.openLiupaiModal==='function')};
         }""")
-        check('T25 顶栏8按钮SVG图标', len(vs.get('topIcons',[]))==8 and all(vs['topIcons']), str(vs.get('topIcons')))
+        check('T25 顶栏5按钮SVG图标（v2.274.0 瘦身：日记/流派/打赏撤出顶栏，走命令面板）', len(vs.get('topIcons',[]))==5 and all(vs['topIcons']) and vs.get('topCount')==5, str(vs.get('topIcons'))+' count=%s' % vs.get('topCount'))
+        check('T25 撤出的功能仍可达（打赏/日记/流派面板入口）', vs.get('reach')==True, '可达=%s' % vs.get('reach'))
         check('T25 功能入口SVG图标', vs.get('pabCount',0)>=5 and all(vs.get('pabIcons',[])), 'count=%s icons=%s' % (vs.get('pabCount'), vs.get('pabIcons')))
         check('T25 主张卡靶心SVG', vs.get('hero')==True, 'hero=%s' % vs.get('hero'))
         check('T25 切主题后SVG未被覆盖', vs.get('afterToggleSvg')==True, 'afterToggle=%s' % vs.get('afterToggleSvg'))
@@ -2565,6 +2568,22 @@ try:
                   deco.get('hang'), deco.get('bg'), deco.get('wm'), deco.get('gold'), deco.get('goldDark'),
                   deco.get('border'), deco.get('borderOff'), 'url' in (deco.get('titleBg') or ''),
                   deco.get('hangDispCn'), deco.get('bgDispCn'), deco.get('offHang'), deco.get('offBg'), deco.get('offWm')))
+        # ---------- T148 顶栏与挂饰布局（v2.274.0）：5按钮不压品牌行；挂饰荡在呼吸带里不压正文标题 ----------
+        lay = pg.evaluate("""()=>{
+          function rect(el){ if(!el) return null; var r=el.getBoundingClientRect(); return {t:Math.round(r.top),b:Math.round(r.bottom),l:Math.round(r.left),r:Math.round(r.right)}; }
+          var brand=rect(document.querySelector('.brand'));
+          var btns=Array.from(document.querySelectorAll('.topbar .icon-btn')).map(rect).filter(function(r){return r && r.r>r.l;});
+          var minL=Math.min.apply(null, btns.map(function(r){return r.l;}));
+          var noBtnOnBrand = btns.every(function(r){ return r.l >= brand.r - 2; });
+          var hangs=Array.from(document.querySelectorAll('.cny-hang')).map(rect);
+          var hero=null;
+          var all=document.querySelectorAll('div,span,p');
+          for(var i=0;i<all.length;i++){ var t=all[i].textContent||''; if(t.indexOf('此刻最该做')===0 && all[i].children.length<4){ hero=rect(all[i]); break; } }
+          var hangClear = hangs.every(function(h){ return !hero || h.b <= hero.t + 2; });
+          return {brand:brand, minL:minL, noBtnOnBrand:noBtnOnBrand, hangs:hangs.length, hangClear:hangClear, heroTop:hero?hero.t:null}; }""")
+        check('T148 顶栏与挂饰布局（按钮不压品牌行；灯笼挂饰不与「此刻最该做」标题行重叠）',
+              lay['noBtnOnBrand'] and lay['hangs']>=2 and lay['hangClear'],
+              '按钮最小左缘=%s 品牌右缘=%s 不压=%s 挂饰=%s 不压标题=%s 标题顶=%s' % (lay['minL'], lay['brand']['r'], lay['noBtnOnBrand'], lay['hangs'], lay['hangClear'], lay['heroTop']))
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()

@@ -220,6 +220,8 @@ body.theme-dark.skin-cny{--pri:#DF6A57;--pri-light:#3A2420;--pri-dark:#F0B9A8;--
 body.theme-dark .cny-tag{background:#B4432F;}
 .cny-strip{margin:0 0 10px;padding:8px 12px;border-radius:10px;border:1px solid var(--pri);color:var(--pri);font-size:12px;background:var(--pri-light);display:flex;align-items:center;gap:7px;line-height:1.5;}
 body.theme-dark .cny-strip{color:var(--pri-dark);}
+@media (max-width:400px){.cny-tag span{display:none;}   /* 窄屏徽标只留灯笼图标，给按钮行让位 */
+.cny-tag{padding:2px 6px;}}
 .cny-lan{display:block;}
 /* 顶部喜庆条：顶栏下沿一条红金渐变细线（伪元素，不占布局、不挡点击） */
 body.theme-light.skin-cny .topbar::after,body.theme-dark.skin-cny .topbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent 0,var(--cny-red) 18%,var(--cny-gold) 50%,var(--cny-red) 82%,transparent 100%);opacity:.5;pointer-events:none;}
@@ -235,6 +237,7 @@ body.theme-light.skin-cny .topbar::after,body.theme-dark.skin-cny .topbar::after
 .cny-hang svg{display:block;}
 @keyframes cnySway{from{transform:rotate(-2.4deg);}to{transform:rotate(2.4deg);}}
 @media (prefers-reduced-motion:reduce){.cny-hang{animation:none;}}
+body.theme-light.skin-cny .topbar,body.theme-dark.skin-cny .topbar{margin-bottom:36px;}   /* 顶栏下沿留 36px 呼吸带：灯笼挂饰荡在带子里，不压正文标题（TA 截图反馈重叠） */
 /* 元宝角标：卡片标题后的金色小元宝（内联排布，不遮挡内容） */
 body.theme-light.skin-cny .card-title::after{content:"";display:inline-block;flex:none;width:13px;height:13px;opacity:.5;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B8892E' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.6 11.2c2.5-.3 4.2 1 5 2.7.9-1.7 2.6-2.9 5.4-2.9 2.7 0 4.7 1.5 5.4 3.5-.5 3.1-3.6 5.2-7.4 5.2s-6.9-2.1-7.4-5.2c.4-1.7 1.3-2.9 2.6-3.3z'/%3E%3Cpath d='M9 9.2c.8-1.5 1.8-2.2 3-2.2s2.2.7 3 2.2'/%3E%3C/svg%3E") no-repeat center/contain;}
 body.theme-dark.skin-cny .card-title::after{content:"";display:inline-block;flex:none;width:13px;height:13px;opacity:.5;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D9B05A' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.6 11.2c2.5-.3 4.2 1 5 2.7.9-1.7 2.6-2.9 5.4-2.9 2.7 0 4.7 1.5 5.4 3.5-.5 3.1-3.6 5.2-7.4 5.2s-6.9-2.1-7.4-5.2c.4-1.7 1.3-2.9 2.6-3.3z'/%3E%3Cpath d='M9 9.2c.8-1.5 1.8-2.2 3-2.2s2.2.7 3 2.2'/%3E%3C/svg%3E") no-repeat center/contain;}
@@ -2139,7 +2142,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.273.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.274.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2152,9 +2155,9 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
     <button class="icon-btn" id="histBtn" aria-label="历史记录" title="历史记录" onclick="window.openHistory()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4.5v5h5"/><path d="M12 7.5V12l3 2"/></svg><i class="ib-lbl">历史</i></button>
     <button class="icon-btn" id="btBtn" aria-label="回测" title="回测" onclick="window.goBacktest()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><path d="M12 3v18M5 7h14"/><path d="M5 7 2.5 13a2.6 2.6 0 0 0 5 0z"/><path d="M19 7l-2.5 6a2.6 2.6 0 0 0 5 0z"/><path d="M8 21h8"/></svg><i class="ib-lbl">回测</i></button>
     <button class="icon-btn" id="installBtn" aria-label="安装到桌面" title="安装到桌面" onclick="window.onInstallBtnClick()" style="display:none;"><i class="ib-emoji">⬇</i><i class="ib-lbl">安装</i></button>
-    <button class="icon-btn" id="diaryBtn" aria-label="占卜日记" title="占卜日记" onclick="window.openDiaryModal()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><path d="M6 3h10a2 2 0 0 1 2 2v16H8a2 2 0 0 1-2-2z"/><path d="M10 8h5M10 12h5M10 16h3"/></svg><i class="ib-lbl">日记</i></button>
-    <button id="btn-liupai" class="icon-btn" aria-label="流派参数" onclick="window.openLiupaiModal()" title="🧩流派参数"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M7.6 7.8l3.2 8M16.4 7.8l-3.2 8"/></svg><i class="ib-lbl">流派</i></button>
-    <button class="icon-btn" id="donateBtn" aria-label="支持作者" title="支持作者" onclick="window.openDonateModal()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><path d="M12 20.5S3.5 15.4 3.5 9.6A4.6 4.6 0 0 1 12 6.9a4.6 4.6 0 0 1 8.5 2.7c0 5.8-8.5 10.9-8.5 10.9z"/></svg><i class="ib-lbl">支持</i></button>
+
+
+
   </div>
 </div>
 
@@ -3240,7 +3243,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.273.0-20261231'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.274.0-20261231'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -7548,8 +7551,8 @@ const QC_CMDS = [
   {cmd:"历史",   label:"打开占卜历史",  sub:"顶栏 → 历史", k:"📚", run(){ try{ window.openHistory&&window.openHistory(); }catch(_){} }},
   {cmd:"档案",   label:"切换人物档案",  sub:"顶栏 → 档案", k:"👤", run(){ try{ window.openProfileModal&&window.openProfileModal(); }catch(_){} }},
   {cmd:"回测",   label:"八字回测案例",  sub:"中式命理 / 回测Tab", k:"⚖", run(){ try{ window.switchTab&&window.switchTab('cn'); window.switchSec&&window.switchSec('cn1b'); }catch(_){} }},
-  {cmd:"流派",   label:"设置流派参数（拆补/置闰/飞盘）", sub:"顶栏 → 流派", k:"🧩", run(){ try{ window.openLiupaiModal&&window.openLiupaiModal(); }catch(_){} }},
-  {cmd:"日记",   label:"占卜日记签到",  sub:"顶栏 → 日记", k:"📓", run(){ try{ window.openDiaryModal&&window.openDiaryModal(); }catch(_){} }},
+  {cmd:"流派",   label:"设置流派参数（拆补/置闰/飞盘）", sub:"面板直达", k:"🧩", run(){ try{ window.openLiupaiModal&&window.openLiupaiModal(); }catch(_){} }},
+  {cmd:"日记",   label:"占卜日记签到",  sub:"面板直达", k:"📓", run(){ try{ window.openDiaryModal&&window.openDiaryModal(); }catch(_){} }},
   {cmd:"节气日历", label:"打开节气日历", sub:"中式命理 / 节气日历Tab", k:"📅", run(){ try{ window.switchTab&&window.switchTab('cn'); window.switchSec&&window.switchSec('cn1c'); if(!window.switchSec) window.switchTab&&window.switchTab('today'); }catch(_){} }},
   {cmd:"今日",   label:"回到今日Tab",   sub:"底部Tab → 今日", k:"🏠", run(){ try{ window.switchTab&&window.switchTab('today'); window.scrollTo&&window.scrollTo({top:0,behavior:'smooth'}); }catch(_){} }},
   {cmd:"今日我想算", label:"回到顶部初级行动区", sub:"（新手引导）", k:"👆", run(){ try{ var z=document.getElementById('primaryActionZone'); if(z){z.scrollIntoView({behavior:'smooth',block:'start'});}else{window.scrollTo&&window.scrollTo({top:0,behavior:'smooth'});} }catch(_){} }},
@@ -7562,6 +7565,7 @@ const QC_CMDS = [
   {cmd:"那一天", label:"拆开过去某一天的记录", sub:"随机时间胶囊", k:"🕰", run(){ try{ window.showDayArchaeology&&window.showDayArchaeology(); }catch(_){} }},
   {cmd:"知命回应", label:"和我聊聊你记下的数据", sub:"本地对话·不联网", k:"💬", run(){ try{ window.openZhiMingChat&&window.openZhiMingChat(); }catch(_){} }},
   {cmd:"塔罗牌魂", label:"生成塔罗牌魂长图", sub:"本命牌×共鸣牌×元素偏好", k:"🃏", run(){ try{ window.showTarotSoulPoster&&window.showTarotSoulPoster(); }catch(_){} }},
+  {cmd:"支持作者", label:"支持作者（请我喝杯茶）", sub:"面板直达", k:"❤️", run(){ try{ window.openDonate(); }catch(e){} }},
   {cmd:"心情年轮", label:"生成心情年轮长图", sub:"全年日记×情绪曲线×睡眠", k:"📈", run(){ try{ window.showMoodYearPoster&&window.showMoodYearPoster(); }catch(_){} }},
   {cmd:"占卜生物钟", label:"生成占卜生物钟长图", sub:"24小时×星期节律×黄金时刻", k:"⏰", run(){ try{ window.showBioClockPoster&&window.showBioClockPoster(); }catch(_){} }},
   {cmd:"沉默与归来", label:"生成沉默与归来长图", sub:"记录间隔×停顿×归来", k:"🌊", run(){ try{ window.showSilencePoster&&window.showSilencePoster(); }catch(_){} }},
@@ -26675,6 +26679,9 @@ function _lenormandAIEnhance(cards, spreadType){
     applyThemeClass(currentTheme);
   });
 })();
+
+/* v2.274.0：日记/打赏旧名桥接（v2.273 顶栏按钮调用的 openDiary/openDonate 实际函数名是 openDiaryModal/openDonateModal，按钮此前点了无反应） */
+try{ window.openDiary = window.openDiary || openDiaryModal; window.openDonate = window.openDonate || openDonateModal; }catch(_eB){}
 
 /* ---------- 5b. 新春皮肤控制器（v2.273.0）：默认常开；徽标即开关（常开→自动→关闭）；装饰层随皮肤显隐 ---------- */
 window.__skinCtl={};
