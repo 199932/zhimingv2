@@ -2677,6 +2677,8 @@ try:
             var narBefore=document.querySelectorAll('#hbdStream .hbd-nar').length;
             document.querySelector('#hbdTools [data-hba="tool-almanac"]').click();
             out.almInserted=(document.querySelectorAll('#hbdStream .hbd-nar').length===narBefore+1);
+            var lastNarTxt=(H.currentEntry().items.filter(function(x){return x.type==='nar';}).slice(-1)[0]||{}).text||'';
+            out.almNoBool=lastNarTxt.indexOf('（true）')<0 && lastNarTxt.indexOf('（false）')<0 && lastNarTxt.length>10;
             document.querySelector('#hbdTools [data-hba="tool-shishen"]').click();
             var bnames=H.currentBook().roles.map(function(r){return r.name;});
             out.shishenOk=bnames.indexOf('正官')>=0 && bnames.indexOf('伤官')>=0 && bnames.indexOf('食神')>=0;
@@ -2718,7 +2720,7 @@ try:
         hb_ok = (hb151.get('bridgeFn') and hb151.get('opened') and hb151.get('rowsRight')==1 and hb151.get('rowsLeft')==2
                  and hb151.get('narCount')==1 and hb151.get('xssSafe') and hb151.get('lsSaved') and hb151.get('words',0)>20
                  and hb151.get('draftAuto') and hb151.get('undoRedo') and hb151.get('actBarShown') and hb151.get('roleChanged')
-                 and hb151.get('almInserted') and hb151.get('shishenOk') and hb151.get('readingEntered') and hb151.get('readBubbles')
+                 and hb151.get('almInserted') and hb151.get('almNoBool') and hb151.get('shishenOk') and hb151.get('readingEntered') and hb151.get('readBubbles')
                  and hb151.get('proseShown') and hb151.get('nightPaper') and hb151.get('backToWrite') and hb151.get('streamRestored') and hb151.get('drawerOpen')
                  and hb151.get('calDays') and hb151.get('txtOk') and hb151.get('streakOk') and hb151.get('closed') and hb151.get('stackClean'))
         check('T151 话本式对话体日记（懒加载打开/左右气泡+旁白/落盘/草稿自动存/撤回恢复/换角色/黄历旁白/十神角色/阅读成稿三纸色/目录日历/导出/streak/XSS/关闭栈清理）',

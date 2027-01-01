@@ -2405,7 +2405,7 @@ body.theme-dark #hbdModal .hbd-heat i.hlv4,body.theme-cn #hbdModal .hbd-heat i.h
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.277.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.277.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -3511,7 +3511,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.277.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.277.1-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -7821,8 +7821,8 @@ const QC_CMDS = [
   {cmd:"回测",   label:"八字回测案例",  sub:"中式命理 / 回测Tab", k:"⚖", run(){ try{ window.switchTab&&window.switchTab('cn'); window.switchSec&&window.switchSec('cn1b'); }catch(_){} }},
   {cmd:"流派",   label:"设置流派参数（拆补/置闰/飞盘）", sub:"面板直达", k:"🧩", run(){ try{ window.openLiupaiModal&&window.openLiupaiModal(); }catch(_){} }},
   {cmd:"日记",   label:"占卜日记签到",  sub:"面板直达", k:"📓", run(){ try{ window.openDiaryModal&&window.openDiaryModal(); }catch(_){} }},
-  {cmd:"话本日记", label:"话本日记 · 对话体写作", sub:"角色气泡·旁白·像聊天一样写日记", k:"✎", run(){ try{ window.openStoryDiary&&window.openStoryDiary(); }catch(_){} }},
-  {cmd:"写日记", label:"写日记（话本对话体）", sub:"和自己/树洞/十神角色聊一聊", k:"✎", run(){ try{ window.openStoryDiary&&window.openStoryDiary(); }catch(_){} }},
+  {cmd:"话本日记", label:"话本日记 · 对话体写作", sub:"角色气泡 · 旁白 · 阅读成稿", k:"✎", run(){ try{ window.openStoryDiary&&window.openStoryDiary(); }catch(_){} }},
+  {cmd:"写日记", label:"写日记（话本对话体）", sub:"和自己/树洞聊一聊", k:"✎", run(){ try{ window.openStoryDiary&&window.openStoryDiary(); }catch(_){} }},
   {cmd:"节气日历", label:"打开节气日历", sub:"中式命理 / 节气日历Tab", k:"📅", run(){ try{ window.switchTab&&window.switchTab('cn'); window.switchSec&&window.switchSec('cn1c'); if(!window.switchSec) window.switchTab&&window.switchTab('today'); }catch(_){} }},
   {cmd:"今日",   label:"回到今日Tab",   sub:"底部Tab → 今日", k:"🏠", run(){ try{ window.switchTab&&window.switchTab('today'); window.scrollTo&&window.scrollTo({top:0,behavior:'smooth'}); }catch(_){} }},
   {cmd:"今日我想算", label:"回到顶部初级行动区", sub:"（新手引导）", k:"👆", run(){ try{ var z=document.getElementById('primaryActionZone'); if(z){z.scrollIntoView({behavior:'smooth',block:'start'});}else{window.scrollTo&&window.scrollTo({top:0,behavior:'smooth'});} }catch(_){} }},
@@ -37843,7 +37843,10 @@ function _minorInnerSVG(suit, num) {
     var d = parseDate(ds), a = almanacOf(ds);
     if (!a) return '今天是' + (d.getMonth() + 1) + '月' + d.getDate() + '日，星期' + weekCn(ds) + '。窗外天色如常，适合把心里的话慢慢写下来。';
     var s = '今日农历' + lunarMonthCn(a.lunar.month, a.lunar.isLeap) + lunarDayCn(a.lunar.day) + '，' + a.yearGZ + '年 ' + a.dayGZ + '日';
-    if (a.huangdao) s += '（' + a.huangdao + '）';
+    var jc = (typeof a.jianchu === 'string' && a.jianchu) ? a.jianchu : '';
+    var hd = (a.huangdao === true) ? '黄道吉日' : (a.huangdao === false ? '黑道日' : '');
+    var tag = jc + (jc && hd ? ' · ' : '') + hd;
+    if (tag) s += '（' + tag + '）';
     s += '。';
     if (a.yi && a.yi.length) s += '黄历宜：' + a.yi.slice(0, 4).join('、') + '；';
     if (a.ji && a.ji.length) s += '忌：' + a.ji.slice(0, 3).join('、') + '。';
