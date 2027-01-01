@@ -3017,7 +3017,7 @@ body[data-skin] #dailyStickCard .card-title{white-space:nowrap;flex-shrink:0;}
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.289.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.289.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -4127,7 +4127,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.289.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.289.1-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -41897,7 +41897,6 @@ try{window.__KX_OK=1;}catch(_e){}
 </script>
 <script>
 /* @BUILD:tarot */
-/* v2.287.0 */
 /* ═══════════════════════════════════════════════════════════════════════════
    星穹牌殿 · 沉浸式 3D 塔罗（懒加载模块，勿手改）
    - 全屏沉浸舞台：Canvas 星空 + CSS 星云 + 旋转黄道环
@@ -41939,7 +41938,7 @@ var CSS = [
 /* 星空与星云 */
 '.ts-sky{position:absolute;inset:0;width:100%;height:100%;display:block;}',
 '.ts-neb{position:absolute;inset:-20%;pointer-events:none;filter:blur(0);}',
-'.ts-neb i{position:absolute;border-radius:50%;display:block;opacity:.55;mix-blend-mode:screen;}',
+'.ts-neb i{position:absolute;border-radius:50%;display:block;opacity:.5;}',
 '.ts-neb i:nth-child(1){left:8%;top:6%;width:46%;height:52%;background:radial-gradient(closest-side,rgba(124,92,214,.55),rgba(124,92,214,0));animation:tsDrift1 34s ease-in-out infinite alternate;}',
 '.ts-neb i:nth-child(2){right:4%;top:22%;width:50%;height:56%;background:radial-gradient(closest-side,rgba(46,120,190,.5),rgba(46,120,190,0));animation:tsDrift2 41s ease-in-out infinite alternate;}',
 '.ts-neb i:nth-child(3){left:26%;bottom:-6%;width:56%;height:50%;background:radial-gradient(closest-side,rgba(196,72,140,.4),rgba(196,72,140,0));animation:tsDrift3 37s ease-in-out infinite alternate;}',
@@ -41948,10 +41947,9 @@ var CSS = [
 '@keyframes tsDrift2{from{transform:translate3d(0,0,0) scale(1.08)}to{transform:translate3d(-7%,6%,0) scale(.94)}}',
 '@keyframes tsDrift3{from{transform:translate3d(0,0,0) scale(.96)}to{transform:translate3d(5%,-6%,0) scale(1.16)}}',
 /* 黄道环 */
-'.ts-wheel{position:absolute;left:50%;top:50%;width:150vmin;height:150vmin;margin:-75vmin 0 0 -75vmin;pointer-events:none;opacity:.34;',
-  'animation:tsSpin 220s linear infinite;transition:opacity .8s ease,transform .9s cubic-bezier(.2,.8,.2,1);}',
+'.ts-wheel{position:absolute;left:50%;top:50%;width:118vmin;height:118vmin;margin:-59vmin 0 0 -59vmin;pointer-events:none;opacity:.34;',
+  'transition:opacity .8s ease,transform .9s cubic-bezier(.2,.8,.2,1);}',
 '.ts-root[data-phase="deal"] .ts-wheel,.ts-root[data-phase="reveal"] .ts-wheel,.ts-root[data-phase="read"] .ts-wheel{opacity:.2;transform:scale(1.25);}',
-'@keyframes tsSpin{to{transform:rotate(360deg)}}',
 '.ts-wheel .ts-wg{fill:none;stroke:#D9B968;stroke-width:.35;opacity:.75;}',
 '.ts-wheel .ts-wt{fill:none;stroke:#D9B968;stroke-width:.2;opacity:.5;stroke-dasharray:.6 1.4;}',
 '.ts-wheel text{fill:#E8C878;font-size:9px;text-anchor:middle;dominant-baseline:middle;opacity:.85;}',
@@ -41978,9 +41976,10 @@ var CSS = [
 '.ts-root[data-phase="intro"] .ts-fan,.ts-root[data-phase="read"] .ts-fan{opacity:0;transform:translateY(40%) scale(.9);pointer-events:none;}',
 '.ts-root[data-phase="deal"] .ts-fan,.ts-root[data-phase="reveal"] .ts-fan{opacity:0;transform:translateY(60%);pointer-events:none;}',
 '.ts-fanc{position:absolute;left:50%;bottom:14%;width:var(--cw,72px);height:calc(var(--cw,72px)*1.667);margin-left:calc(var(--cw,72px)/-2);',
-  'transform-style:preserve-3d;will-change:transform;transition:transform .5s cubic-bezier(.3,.85,.3,1),opacity .4s ease;',
-  'box-shadow:0 10px 26px rgba(0,0,0,.55);border-radius:6px;}',
-'.ts-fanc.noanim{transition:none;}',
+  'transform-style:preserve-3d;transition:transform .5s cubic-bezier(.3,.85,.3,1),opacity .4s ease;border-radius:6px;}',
+'.ts-fanc.noanim,.ts-fan.drag .ts-fanc{transition:none;}',
+'.ts-fan.drag .ts-fanc.mid::after{transition:none;}',
+'.ts-fanc.off{display:none;}',
 '.ts-fanc svg{width:100%;height:100%;display:block;border-radius:6px;}',
 '.ts-fanc.sel{opacity:0!important;}',
 '.ts-fanc::after{content:"";position:absolute;inset:0;border-radius:6px;pointer-events:none;',
@@ -41994,9 +41993,8 @@ var CSS = [
 '.ts-slots{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:50% 30%;transition:transform .7s cubic-bezier(.2,.8,.2,1);}',
 '.ts-root[data-phase="read"] .ts-slots{transform:translateY(-10%) scale(.46);}',
 '.ts-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;}',
-'.ts-lines path{fill:none;stroke:#E8C878;stroke-width:1.2;stroke-dasharray:5 6;opacity:.5;animation:tsDash 2.6s linear infinite;}',
+'.ts-lines path{fill:none;stroke:#E8C878;stroke-width:1.2;stroke-dasharray:5 6;opacity:.45;}',
 '.ts-lines circle{fill:#F3DC9C;opacity:.8;}',
-'@keyframes tsDash{to{stroke-dashoffset:-22}}',
 '.ts-root[data-phase="read"] .ts-lines{opacity:.0;transition:opacity .4s;}',
 '.ts-slot{position:absolute;border-radius:8px;border:1px dashed rgba(217,185,104,.42);',
   'background:radial-gradient(closest-side,rgba(217,185,104,.10),rgba(217,185,104,.02));',
@@ -42035,9 +42033,7 @@ var CSS = [
 '.ts-card.up.sheen .ts-sheen{animation:tsSheen 1.15s cubic-bezier(.3,.7,.3,1) .12s both;}',
 '@keyframes tsSheen{0%{transform:translateX(-190%) skewX(-18deg);opacity:0}18%{opacity:1}100%{transform:translateX(280%) skewX(-18deg);opacity:0}}',
 '.ts-card.up::before{content:"";position:absolute;inset:-14%;border-radius:16px;pointer-events:none;z-index:-1;',
-  'background:radial-gradient(closest-side,var(--gc,#A99BE6),rgba(255,255,255,0));opacity:.34;',
-  'animation:tsBreath 4.2s ease-in-out infinite;}',
-'@keyframes tsBreath{0%,100%{opacity:.2;transform:scale(.96)}50%{opacity:.42;transform:scale(1.05)}}',
+  'background:radial-gradient(closest-side,var(--gc,#A99BE6),rgba(255,255,255,0));opacity:.3;}',
 '.ts-card.touch .ts-face.ts-front::before,.ts-card.touch .ts-face.ts-front::after{opacity:.62;}',
 /* 翻牌光爆 */
 '.ts-burst{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:4;}',
@@ -42265,18 +42261,20 @@ function sfx(kind, a, b){
   }catch(_e){}
 }
 
-/* ───────────────────────── 4. 星空 Canvas ───────────────────────── */
+/* ───────────────────────── 4. 星空 Canvas（低开销版：30fps / 低 dpr / 批量上色） ───────────────────────── */
+var SKY_COL = ['#FFFFFF', '#FFE9B8', '#BFD8FF'];
 var Sky = {
-  cv:null, ctx:null, w:0, h:0, dpr:1, stars:[], metes:[], raf:0, live:false, t0:0, nextMete:0,
+  cv:null, ctx:null, w:0, h:0, dpr:1, stars:[], groups:[[],[],[]], metes:[], raf:0, live:false, t0:0, nextMete:0, last:0,
   init:function(cv){
     this.cv = cv; this.ctx = cv.getContext('2d');
     this.resize();
     var self = this;
-    window.addEventListener('resize', this._rs = function(){ self.resize(); });
+    this._rs = function(){ self.resize(); };
+    window.addEventListener('resize', this._rs);
   },
   resize:function(){
     if(!this.cv) return;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.w = this.cv.clientWidth || window.innerWidth;
     this.h = this.cv.clientHeight || window.innerHeight;
     this.cv.width = Math.round(this.w * this.dpr);
@@ -42284,28 +42282,28 @@ var Sky = {
     this.seed();
   },
   seed:function(){
-    var n = Math.round(clamp(this.w * this.h / 5200, 110, 340));
-    this.stars = [];
+    var n = Math.round(clamp(this.w * this.h / 9000, 60, 190));
+    this.stars = []; this.groups = [[],[],[]];
     for(var i = 0; i < n; i++){
       var depth = Math.random();
-      this.stars.push({
+      var g = Math.random() < 0.18 ? (Math.random() < 0.5 ? 1 : 2) : 0;
+      var st = {
         x: Math.random() * this.w, y: Math.random() * this.h,
-        r: 0.35 + depth * depth * 1.5,
-        a: 0.25 + Math.random() * 0.65,
-        sp: 0.4 + Math.random() * 2.2,
-        ph: Math.random() * 6.283,
-        hue: Math.random() < 0.18 ? (Math.random() < 0.5 ? '#FFE9B8' : '#BFD8FF') : '#FFFFFF'
-      });
+        r: 0.4 + depth * depth * 1.4, a: 0.25 + Math.random() * 0.6,
+        sp: 0.4 + Math.random() * 2.0, ph: Math.random() * 6.283
+      };
+      this.stars.push(st); this.groups[g].push(st);
     }
     this.metes = [];
   },
   start:function(){
     if(this.live) return;
-    this.live = true; this.t0 = performance.now(); this.nextMete = this.t0 + 1400;
+    this.live = true; this.last = 0;
+    this.t0 = performance.now(); this.nextMete = this.t0 + 1400;
     var self = this;
-    var loop = function(){
+    var loop = function(now){
       if(!self.live) return;
-      self.draw(performance.now());
+      if(now - self.last >= 32 && !document.hidden){ self.last = now; self.draw(now); }
       self.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);
@@ -42319,21 +42317,19 @@ var Sky = {
     var c = this.ctx, w = this.w, h = this.h, t = (now - this.t0) / 1000;
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     c.clearRect(0, 0, w, h);
-    /* 星点 */
-    for(var i = 0; i < this.stars.length; i++){
-      var s = this.stars[i];
-      var tw = 0.55 + 0.45 * Math.sin(t * s.sp + s.ph);
-      c.globalAlpha = s.a * tw;
-      c.fillStyle = s.hue;
-      c.beginPath();
-      c.arc(s.x, (s.y + t * s.r * 1.6) % h, s.r, 0, 6.283);
-      c.fill();
-      if(s.r > 1.5){
-        c.globalAlpha = s.a * tw * 0.35;
-        c.beginPath(); c.arc(s.x, (s.y + t * s.r * 1.6) % h, s.r * 3.2, 0, 6.283); c.fill();
+    for(var g = 0; g < 3; g++){
+      var arr = this.groups[g];
+      if(!arr.length) continue;
+      c.fillStyle = SKY_COL[g];
+      for(var i = 0; i < arr.length; i++){
+        var s = arr[i];
+        var tw = 0.55 + 0.45 * Math.sin(t * s.sp + s.ph);
+        var y = (s.y + t * s.r * 1.6) % h;
+        c.globalAlpha = s.a * tw;
+        if(s.r < 1.05){ c.fillRect(s.x - s.r, y - s.r, s.r * 2, s.r * 2); }
+        else { c.beginPath(); c.arc(s.x, y, s.r, 0, 6.283); c.fill(); }
       }
     }
-    /* 流星 */
     if(now > this.nextMete){
       this.nextMete = now + 2600 + Math.random() * 5200;
       var ang = 0.42 + Math.random() * 0.34;
@@ -42351,10 +42347,10 @@ var Sky = {
       if(k >= 1){ this.metes.splice(m, 1); continue; }
       var sp = Math.sqrt(me.vx * me.vx + me.vy * me.vy);
       var tx = me.x - me.vx / sp * me.len, ty = me.y - me.vy / sp * me.len;
-      var g = c.createLinearGradient(me.x, me.y, tx, ty);
-      g.addColorStop(0, 'rgba(255,248,224,' + (0.95 * (1 - k)).toFixed(3) + ')');
-      g.addColorStop(1, 'rgba(255,248,224,0)');
-      c.globalAlpha = 1; c.strokeStyle = g; c.lineWidth = 1.6;
+      var lg = c.createLinearGradient(me.x, me.y, tx, ty);
+      lg.addColorStop(0, 'rgba(255,248,224,' + (0.95 * (1 - k)).toFixed(3) + ')');
+      lg.addColorStop(1, 'rgba(255,248,224,0)');
+      c.globalAlpha = 1; c.strokeStyle = lg; c.lineWidth = 1.6;
       c.beginPath(); c.moveTo(me.x, me.y); c.lineTo(tx, ty); c.stroke();
     }
     c.globalAlpha = 1;
@@ -42367,11 +42363,11 @@ var Fx = {
   init:function(cv){
     this.cv = cv; this.ctx = cv.getContext('2d');
     this.w = cv.clientWidth || window.innerWidth; this.h = cv.clientHeight || window.innerHeight;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = 1;   /* 粒子层是柔光，1x 足够，省 4 倍填充 */
     cv.width = Math.round(this.w * this.dpr); cv.height = Math.round(this.h * this.dpr);
   },
   burst:function(x, y, color, n){
-    n = n || 46;
+    n = n || 24;
     for(var i = 0; i < n; i++){
       var a = Math.random() * 6.283, v = 60 + Math.random() * 260;
       this.ps.push({
@@ -42381,7 +42377,7 @@ var Fx = {
         star: Math.random() < 0.25
       });
     }
-    if(this.ps.length > 520) this.ps.splice(0, this.ps.length - 520);
+    if(this.ps.length > 200) this.ps.splice(0, this.ps.length - 200);
     this.start();
   },
   start:function(){
@@ -42510,29 +42506,38 @@ function maxScroll(){
 }
 function layoutFan(animate){
   var m = metrics();
-  if(S.fanEl) S.fanEl.style.setProperty('--cw', m.cw + 'px');
+  if(S.fanEl){
+    S.fanEl.style.setProperty('--cw', m.cw + 'px');
+    S.fanEl.classList.toggle('drag', !animate);
+  }
   var n = S.fanCards.length;
   for(var i = 0; i < n; i++){
     var el = S.fanCards[i];
     var x = i * m.gap - S.scroll;
     var d = x / (m.vw * 0.62);
     var ad = Math.abs(d);
+    if(ad > 2.6){                       /* 视野外：直接摘出渲染树，78 张只需画视野内 12 张左右 */
+      if(!el._off){ el._off = 1; el.classList.add('off'); }
+      continue;
+    }
+    if(el._off){ el._off = 0; el.classList.remove('off'); }
     var rot = clamp(d, -1.7, 1.7) * 21;
     var y = d * d * 30;
     var sc = (1 - Math.min(ad, 1.5) * 0.19) * (ad < 0.3 ? 1.13 - ad * 0.43 : 1);
-    var z = -Math.min(ad, 1.6) * 140;
-    var op = 1 - Math.min(ad, 1.8) * 0.3;
-    el.classList.toggle('noanim', !animate);
-    el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,' + z.toFixed(1) + 'px) rotate(' + rot.toFixed(2) + 'deg) scale(' + sc.toFixed(3) + ')';
-    el.style.opacity = op.toFixed(3);
-    el.style.zIndex = String(1000 - Math.round(ad * 100));
-    el.classList.toggle('mid', ad < 0.3);
+    var z = -Math.min(ad, 1.6) * 130;
+    var op = clamp(1 - Math.min(ad, 1.8) * 0.3, 0, 1);
+    el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,' + z.toFixed(0) + 'px) rotate(' + rot.toFixed(1) + 'deg) scale(' + sc.toFixed(2) + ')';
+    el.style.opacity = op.toFixed(2);
+    var zi = 1000 - Math.round(ad * 100);
+    if(el._z !== zi){ el._z = zi; el.style.zIndex = String(zi); }
+    var isMid = ad < 0.3;
+    if(el._mid !== isMid){ el._mid = isMid; el.classList.toggle('mid', isMid); }
   }
-  if(!animate){
-    /* 强制回流后再恢复过渡 */
-    void S.fanEl.offsetWidth;
-    for(var k = 0; k < n; k++) S.fanCards[k].classList.remove('noanim');
-  }
+}
+function scheduleFan(){           /* 拖拽：一帧只算一次 */
+  if(S._pend) return;
+  S._pend = true;
+  requestAnimationFrame(function(){ S._pend = false; layoutFan(false); });
 }
 function fanTick(){
   S.rafFan = 0;
@@ -42595,6 +42600,7 @@ function shuffleRitual(done){
     els[i].style.transform = 'translate3d(0,' + (-i * 0.55) + 'px,' + (-i * 0.6) + 'px) rotate(0deg) scale(1)';
     els[i].style.opacity = '1';
     els[i].style.zIndex = String(i);
+    els[i]._z = -1; els[i]._mid = null;
   }
   var half = n >> 1;
   T(function(){
@@ -42782,7 +42788,7 @@ function flipCard(el){
   /* 粒子 */
   var st = S.root.querySelector('.ts-stage').getBoundingClientRect();
   var er = el.getBoundingClientRect();
-  Fx.burst(er.left + er.width / 2 - st.left, er.top + er.height / 2 - st.top, glow, rarity === 5 ? 78 : (rarity === 4 ? 56 : 40));
+  Fx.burst(er.left + er.width / 2 - st.left, er.top + er.height / 2 - st.top, glow, rarity === 5 ? 42 : (rarity === 4 ? 32 : 24));
   renderHint();
   renderCta();
   if(S.cardsEls.every(function(x){ return x.classList.contains('up'); })){
@@ -43022,7 +43028,7 @@ function bind(){
     var now = performance.now(), dt = Math.max(1, now - drag.t);
     S.vel = -(e.clientX - drag.lx) / dt * 16;
     drag.lx = e.clientX; drag.t = now;
-    layoutFan(false);
+    scheduleFan();
   });
   var end = function(){
     if(!drag) return;
