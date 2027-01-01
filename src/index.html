@@ -2177,6 +2177,61 @@ body.theme-dark .nw-writer,body.theme-cn .nw-writer,body.theme-wu .nw-writer,bod
 .nw-writer[data-mode="embed"]{height:auto;min-height:480px;border:1px solid var(--nw-line);border-radius:14px;overflow:hidden;}
 .nw-writer[data-mode="embed"] .nw-ta{height:54vh;min-height:360px;flex:none;}
 .nw-writer[data-mode="embed"] .nw-shelf-body{max-height:62vh;min-height:360px;}
+.lnv-card{scroll-margin-top:64px;}
+.lnv-card .card-title{color:var(--text);}
+.lnv-pill{font-size:11px;font-weight:600;color:var(--text-sub);background:var(--bg);border:1px solid var(--card-border);border-radius:12px;padding:2px 9px;}
+.lnv-headline{font-size:13px;line-height:1.8;color:var(--text);margin:6px 0 4px;font-weight:600;}
+.lnv-sub{font-size:12.5px;font-weight:800;color:var(--pri-dark);margin:10px 0 8px;}
+.lnv-dy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+.lnv-dy-box{background:var(--bg);border:1px solid var(--card-border);border-radius:3px;padding:8px 7px;min-width:0;}
+.lnv-k{font-size:10.5px;color:var(--text-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.lnv-v{font-size:14px;font-weight:800;color:var(--text);margin:3px 0 2px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.lnv-god{font-size:10.5px;font-weight:600;color:var(--pri-dark);}
+.lnv-m{font-size:10px;color:var(--text-sub);line-height:1.45;}
+.lnv-note{font-size:12px;line-height:1.8;color:var(--text);margin-top:8px;padding:8px 10px;background:var(--bg);border-left:3px solid var(--pri);border-radius:2px;}
+.lnv-bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;background:var(--bg);border:1px solid var(--card-border);border-radius:4px;padding:10px 6px 7px;align-items:end;}
+.lnv-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;background:transparent;border:0;padding:2px 0;min-width:0;cursor:pointer;color:var(--text);font:inherit;border-radius:4px;}
+.lnv-col:focus-visible{outline:2px solid var(--pri);outline-offset:1px;}
+.lnv-track{height:56px;width:100%;max-width:18px;display:flex;align-items:flex-end;justify-content:center;background:rgba(138,110,60,0.07);border-radius:3px 3px 1px 1px;}
+.lnv-bar{display:block;width:100%;border-radius:3px 3px 0 0;min-height:6px;}
+.lnv-cur .lnv-track{outline:1.5px solid var(--pri);outline-offset:1px;}
+.lnv-y{font-size:10px;color:var(--text-sub);font-variant-numeric:tabular-nums;line-height:1;min-height:12px;display:flex;align-items:center;justify-content:center;}
+.lnv-now{font-size:9px;color:var(--pri-dark);margin-right:1px;}
+.lnv-l{font-size:10px;color:var(--text);white-space:nowrap;line-height:1.2;}
+.lnv-legend{font-size:10.5px;color:var(--text-sub);margin:6px 0 8px;text-align:center;}
+.lnv-kv{display:flex;align-items:flex-start;gap:6px;margin-top:6px;font-size:12px;line-height:1.75;color:var(--text);}
+.lnv-kv-t{flex:1;min-width:0;color:var(--text);}
+.lnv-tag-good,.lnv-tag-slow{flex:none;display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:3px;line-height:1.7;margin-top:2px;background:var(--bg);border:1px solid var(--card-border);}
+.lnv-tag-good{color:var(--pri-dark);border-left:3px solid #5B8C3E;}
+.lnv-tag-slow{color:var(--text-sub);border-left:3px solid #C08A4B;}
+.lnv-sec3{margin-top:14px;padding-top:4px;border-top:1px dashed var(--card-border);}
+.lnv-feel,.lnv-grow{font-size:12.5px;line-height:1.85;color:var(--text);margin-top:6px;}
+.lnv-months{margin-top:8px;padding:8px 9px;background:var(--bg);border:1px solid var(--card-border);border-radius:2px;}
+.lnv-mrow{display:flex;align-items:flex-start;gap:6px;font-size:11.5px;line-height:1.75;}
+.lnv-mrow+.lnv-mrow{margin-top:5px;}
+.lnv-mtxt{flex:1;min-width:0;color:var(--text);}
+.lnv-yj{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px;}
+.lnv-yj-box{background:var(--bg);border:1px solid var(--card-border);border-top:3px solid #5B8C3E;border-radius:2px;padding:8px 9px;}
+.lnv-ji-box{border-top-color:#C08A4B;}
+.lnv-yj-h{font-size:12px;font-weight:800;color:var(--text);margin-bottom:5px;}
+.lnv-list{list-style:none;margin:0;padding:0;}
+.lnv-list li{font-size:12px;line-height:1.7;color:var(--text);padding-left:11px;position:relative;margin-top:4px;}
+.lnv-list li::before{content:'·';position:absolute;left:0;color:var(--pri-dark);font-weight:900;}
+.lnv-ws{font-size:11.5px;line-height:1.75;color:var(--text-sub);margin-top:8px;}
+.lnv-anchor{margin-top:10px;padding:10px 11px;background:var(--bg);border:1px solid var(--card-border);border-left:3px solid var(--pri);border-radius:2px;}
+.lnv-anchor-h{font-size:12px;font-weight:800;color:var(--pri-dark);margin-bottom:6px;}
+.lnv-a-line{display:flex;align-items:flex-start;gap:7px;font-size:12px;line-height:1.8;color:var(--text);margin-top:5px;}
+.lnv-a-line b{flex:none;color:var(--text);font-weight:700;background:var(--card);border:1px solid var(--card-border);padding:0 5px;border-radius:3px;font-size:10.5px;margin-top:2px;line-height:1.6;}
+.lnv-a-line span{flex:1;min-width:0;}
+.lnv-quote{margin-top:12px;text-align:center;font-family:var(--serif);font-size:14.5px;font-weight:700;line-height:1.8;color:var(--text);padding:4px 6px;}
+.lnv-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid var(--card-border);flex-wrap:wrap;}
+.lnv-foot-t{font-size:10.5px;color:var(--text-sub);}
+.lnv-btn{background:var(--card);color:var(--text);border:1px solid var(--pri);border-radius:3px;padding:6px 12px;font-size:12px;cursor:pointer;min-height:34px;}
+.lnv-btn:hover{background:var(--pri-light);}
+@media(max-width:350px){
+  .lnv-dy-grid{grid-template-columns:1fr;}
+  .lnv-yj{grid-template-columns:1fr;}
+}
 @media (max-width:380px){
   .nw-top{gap:4px;padding:6px;}
   .nw-btn{padding:0 8px;font-size:12px;}
@@ -2209,7 +2264,7 @@ body.theme-dark .nw-writer,body.theme-cn .nw-writer,body.theme-wu .nw-writer,bod
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.282.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.283.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -3313,7 +3368,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.282.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.283.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -9615,6 +9670,20 @@ h += `<div style="font-size:10px;color:var(--text-hint);margin-top:8px;">※ 神
   try{ __bzr.insertAdjacentHTML('beforeend', _hourPersonaHTML(r)); }catch(_hp_e){} /* v2.169.2 时辰人格卡 */
   /* v2.189.0 解读出口统一术语包裹：bz-result 容器级兜底（wrapTerms 幂等） */
   try{ if(typeof wrapTerms==='function'){ var __bzt=document.getElementById('bz-result'); if(__bzt) __bzt.innerHTML=wrapTerms(__bzt.innerHTML); } }catch(_wt_e){}
+  /* v2.283.0 运势节奏与撑住锦囊：主包仅放轻 slot，文案与生成引擎在 mod-extra */
+  try{
+    __bzr.insertAdjacentHTML('afterbegin', '<div id="bzLifeNavSlot"></div>');
+    var _lnvSlotRef = document.getElementById('bzLifeNavSlot');
+    var _fillLifeNav = function(){
+      var sl = document.getElementById('bzLifeNavSlot');
+      if(!sl || sl !== _lnvSlotRef || !sl.parentNode) return;
+      if(window.__bzLifeNavHTML){
+        try{ var hN = window.__bzLifeNavHTML(r); if(hN){ sl.outerHTML = hN; } else if(sl.parentNode){ sl.parentNode.removeChild(sl); } }catch(_lnv_in){}
+      }
+    };
+    if(window.__bzLifeNavHTML){ _fillLifeNav(); }
+    else if(window.__ensureMod){ window.__ensureMod('extra').then(_fillLifeNav)['catch'](function(){ var sl2=document.getElementById('bzLifeNavSlot'); if(sl2 && sl2===_lnvSlotRef && sl2.parentNode) sl2.parentNode.removeChild(sl2); }); }
+  }catch(_lnav_e){}
 
   document.getElementById("copyBar").style.display="flex";
   addHistory("bazi", {year:y,month:m,day:d,hour:h,minute:mn,gender:gd,cityLng:lng}, r, "");
@@ -38089,6 +38158,529 @@ function _minorInnerSVG(suit, num) {
     getEmbedInst: function(){ return embedInst; }
   };
   window.__hbdary = window.__nw;
+})();
+
+/* ═══ 运势节奏图 · 撑住锦囊（v2.283.0，在 mod-extra 内；只读排盘结果做呈现与文案组装，不改任何算法数值） ═══ */
+(function(){
+  'use strict';
+  function esc(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+  function num(v, d){ return (typeof v==='number' && isFinite(v)) ? v : d; }
+  function jxOf(o){ return (o && o.jiXiong) ? o.jiXiong : {score:0, label:'稳', detail:''}; }
+
+  var BAN_WORDS = ['大凶','必败','破产','血光','绝症','离婚','命不好','注定','倒霉','克夫','克妻','悲剧','倾家荡产','万劫不复'];
+
+  /* 十神文案库：feel 共情白描 / grow 磨炼意义 / yiHard 逆风宜 / yiGood 顺风宜 / ji 忌 / qHard 撑腰金句 */
+  var GODS = {
+    '七杀': {
+      feel: '今年最容易有的感觉是「被事情追着跑」：任务和期限压得密，旁人一句话、一个脸色都可能让你神经紧绷。不是你不够强，是外部节奏今年确实踩得很急。',
+      feelGood: '七杀得力时，压力会变成推力：难题找你、硬骨头交给你，看似担子重，恰恰是最能打出名堂、练出威信的一年。',
+      grow: '它练的是「胆量和边界」——让你在风浪里看清什么是必须扛的、什么可以放下，长出说「不」的底气。',
+      yiHard: ['把大目标拆成两周能验收的小块，先完成再求漂亮', '借流程、团队和专业人士分担，不必单打独斗', '给睡眠和运动划条硬底线，身体稳心才稳'],
+      yiGood: ['主动接下有点难度但能出彩的任务，建立口碑', '把规则、合同和权责白纸黑字谈清楚再动手', '趁状态硬，啃下那块拖了很久的硬骨头'],
+      ji: ['累了还赌气硬顶上司或规则，拿前途赌一口气', '所有事自己扛到底，累到透支也不肯开口求助', '靠熬夜、酒和硬撑换白天的体面'],
+      qHard: ['风大的时候不用急着证明能飞，先把缆绳系紧，风停了你还在。', '真正的强不是从不觉得累，是累了懂得收力、懂得借力。'],
+      qGood: ['硬骨头啃下来才叫筹码——今年你有力气，别浪费在犹豫上。', '担子挑得起的时候，顺手把自己的位置也往上挪一挪。']
+    },
+    '正官': {
+      feel: '今年像活在一张「考核表」里：规矩变多、流程变长、该担的责任一样不少，明明没犯大错，却总觉得自己被条条框框绑着、不够自由。',
+      feelGood: '正官清透时，努力容易被「看见」：名分、职位、证书、合同这些正经事有推进的通道，适合走正门、把身份做实。',
+      grow: '它练的是「章法与信用」——逼你把糊弄过去的地方补扎实，把随性换成靠谱，攒下长期可用的信誉。',
+      yiHard: ['守好合同、规章、社保和交期这些硬性节点', '重要承诺落到纸面，口头约定先缓一缓', '把分内事做到位就交差，不揽分外的人情债'],
+      yiGood: ['把职称、证书、合同或编制这类「名分」往前推', '主动汇报成果，让规则内的人看见你的靠谱', '在稳定框架里争取一次职级或权责的提升'],
+      ji: ['为了逃避管束冲动裸辞、跟制度硬碰硬', '碍于面子硬撑完美人设，小事也怕别人知道', '碰灰色地带和侥幸小动作，给将来埋手续隐患'],
+      qHard: ['绳子勒得紧的时候，先看哪一圈本可以不缠。守规矩是借船，不是坐牢。', '走得稳比走得快更体面——今年把基本功补齐，以后你就是最稳的那个。'],
+      qGood: ['名分是实力的收据——今年适合把自己应得的那一份，正式认领回来。', '走正门、走稳门，门门都通；把功夫做在明处，贵人自然好伸手。']
+    },
+    '偏财': {
+      feel: '今年的诱惑和「看起来能成」的机会特别多：这边想投一点、那边想试一把，人情往来开销也跟着涨。心容易活，钱包和精力却容易被摊薄。',
+      feelGood: '偏财活络时，眼光和信息最值钱：跨界机会、人脉介绍、副业活水容易冒头，敢伸手又懂收手的人能吃到肉。',
+      grow: '它练的是「取舍与知足」——教你分辨什么是真机会、什么是披着机会外衣的贪念，学会让钱和资源流动而不失控。',
+      yiHard: ['把应急金和日常开销分开放，先锁住安全垫', '非主业的大投入先设小额试错上限，到线就停', '人情请客量力而行，把钱花在真正要紧的事上'],
+      yiGood: ['留意朋友介绍和跨圈层的信息，多出去聊聊看', '主业之外的小副业可以小成本试跑一轮', '见到好机会敢出手，但事先写好退出条件'],
+      ji: ['听两句传闻就重仓跟风，把家底押在「听说」上', '为了撑场面超前消费、拆东墙补西墙地周转', '贪多摊子铺太大，每个机会都沾一点却没一个做透'],
+      qHard: ['水浑的时候别忙着下网，先把自家的水桶看好。少亏一笔，就是赚了一笔。', '真正的机会不怕等三个月；怕等的，多半是在利用你的急。'],
+      qGood: ['钱是活水，胆大手稳的人才能接着——但水桶的底，得你自己焊牢。', '机会多的时候，选最熟的那一个下手，比十个都抓更赚。']
+    },
+    '正财': {
+      feel: '今年像掰着指头过日子：进账的弹性变小，该付的账单、房租、家用却一样不少，容易为了「稳不稳得住」精打细算到心累。',
+      feelGood: '正财当令时，一分耕耘一分收获最灵验：本职工作、稳定客户、长期项目容易出实打实的回报，适合积少成多。',
+      grow: '它练的是「精算与沉淀」——把虚头巴脑的预期砍掉，把现金流、技能和日常秩序打扎实，慢慢变厚比忽高忽低安心。',
+      yiHard: ['先盘点固定收支，砍掉三项「可花可不花」的开销', '把本职工作做扎实，守住最稳的那条现金流', '大额添置错开这几个月，等手里宽裕再入手'],
+      yiGood: ['谈薪、报价、签长约，把劳动换成确定的回报', '做预算和长期储蓄计划，给未来一年打底仓', '深耕老客户和老本行，复购与口碑是你的金矿'],
+      ji: ['因为手头紧就焦虑乱投，想靠一把快钱翻本', '死要面子硬撑高消费，私下一个人发愁', '为了省小钱耗费一整天精力，耽误正事'],
+      qHard: ['日子紧一点不代表你不行，只是到了「收账本」的季节——先把账本理顺，底气就回来一半。', '省下来的不只是钱，是对生活的掌控感。慢账算清，机会才追得着你。'],
+      qGood: ['笨功夫最诚实——你流过的汗，今年会变成账上看得见的安全感。', '把主业做深一尺，胜过四处挖井一丈。']
+    },
+    '伤官': {
+      feel: '今年心里特别容易「堵得慌」：觉得自己的才华不被看见、上面思路跟不上、规矩碍手碍脚，一开口就带着火，事后又后悔话说重了。',
+      feelGood: '伤官吐秀时，灵感和表达力是开闸的：创意、作品、演讲、个人品牌特别容易出彩，你敢说、别人还真爱听。',
+      grow: '它练的是「锋芒的包装术」——同样的不满和才华，裹上一层建设与分寸，就从「得罪人」变成「不可替代」。',
+      yiHard: ['把吐槽和不满写成方案或作品，让产出替你说话', '气头上先离开对话框，重要的话隔一夜再发', '把锋芒用在自己的作品和手艺上，少在内部争输赢'],
+      yiGood: ['大胆亮观点、发作品、做展示，今年辨识度很高', '把老办法改一改、提出新点子，容易让人眼前一亮', '学一门能展示手艺的新技能，给才华开新出口'],
+      ji: ['深夜给领导或群里发长篇小作文控诉，发完更被动', '一言不合裸辞或拉黑客户，把情绪代价变成经济代价', '逮着别人的漏洞冷嘲热讽，赢了嘴仗输了人心'],
+      qHard: ['你的委屈未必是你错了，只是好刀别用来砍柴——把锋芒收进作品里，它自己会发光。', '会叫板的人很多，能把叫板变成解决方案的人很少。做后者。'],
+      qGood: ['有锋芒就亮出来，但留三分分寸——漂亮又有章法，谁都挡不住你。', '今年你的表达自带回声，挑一件作品，让外面先听见你的名字。']
+    },
+    '食神': {
+      feel: '本该是容易松快的年份，却可能因为琐事缠身、胃口情绪不佳，连放松都带着点负罪感——想歇歇不下来，想输出又差点意思。',
+      feelGood: '食神顺心时，整个人是舒展的：吃饭香、心态宽、表达温润，越是放松自然做出来的东西越有人缘。',
+      grow: '它练的是「松弛的生产力」——让你明白不是所有价值都要靠苦哈哈硬挤，把自己照顾好，灵感反而自己冒出来。',
+      yiHard: ['先把吃饭、睡觉这两件小事调回正常节奏', '做低压力的小创作：随手拍、随手写、做饭都行', '约聊得来的朋友吃顿家常饭，把闷气说出去'],
+      yiGood: ['把爱好或手艺往外分享，轻松的内容最容易圈粉', '多参加轻松的聚会饭局，人脉往往在松弛里来', '做让生活更美的小事，好心情本身就是生产力'],
+      ji: ['一焦虑就用暴食或报复性熬夜补偿自己', '把爱好硬逼成指标，刚有点乐子就让自己厌烦', '情绪闷着不吭声，拿冷处理惩罚最亲近的人'],
+      qHard: ['人不是机器，弦松一松不是偷懒，是为了下一程弹得更准。今天好好吃饭就算赢。', '先把自己哄开心了，世界才会跟着好说话一点。'],
+      qGood: ['好状态是最好的运气——你松弛下来的样子，本身就很有吸引力。', '顺着你的喜欢去做事，福气常常藏在最自然的那条路里。']
+    },
+    '比肩': {
+      feel: '今年像进了「同辈考场」：身边谁升职了、谁赚钱了的声音特别多，合作里也容易有较劲，一个人扛事时觉得没人真正懂你。',
+      feelGood: '比肩帮身时，同路人就是你的放大器：朋友给力、同伴齐心，适合抱团做事、结伴成长，底气越聚越足。',
+      grow: '它练的是「自我坐标」——把眼睛从别人身上收回来，分清哪些仗值得跟同辈打、哪些赛道其实是你自己的。',
+      yiHard: ['减少刷同辈成就的次数，把自己的进度表贴墙上', '合作前先把分工和钱说清楚，面子放到规则后头', '找一两个真正同频的老友深聊，少混无效饭局'],
+      yiGood: ['主动组局或加入靠谱团队，一群人走得更远', '和靠谱的同伴互相监督打卡，把计划落地', '借力朋友的资源和视野，补齐你不擅长的那块'],
+      ji: ['因为怕输给人而硬接不适合自己的摊子', '和好朋友糊里糊涂合伙、账目不清最后伤感情', '什么事都死撑「我自己可以」，白白耗干自己'],
+      qHard: ['别人的花期不是你的闹钟——把自己的节奏种好，晚开的花也一样香。', '不用每次都赢过旁边的人，你只需要一年比一年更像你自己。'],
+      qGood: ['独行快，众行远——今年身边有靠谱的人，别客气，搭把手一起走。', '你站稳了，同频的人自然靠得过来；先把自己活成磁场。']
+    },
+    '劫财': {
+      feel: '今年最要留心的是「人和钱搅在一起」：熟人开口借钱、合作方分利不清、或者明明是你的功劳被分走一半——憋在心里全是内耗。',
+      feelGood: '劫财用得好是「敢抢敢分」：市场竞争虽激烈，但你敢拼敢抢也有同伴帮衬，适合在动态博弈里争下份额。',
+      grow: '它练的是「边界感」——教会你把情分和账目分开，把「不好意思拒绝」换成清爽干脆的规则。',
+      yiHard: ['借钱、垫资、合伙入股前，先立好字据和上限', '把自己的核心资源和底牌握在手里，再谈分享', '遇到分利争议摆到桌面上算细账，不私下生闷气'],
+      yiGood: ['在良性竞争里主动亮剑，敢报价、敢争取权益', '和互补型伙伴明算账合作，利益绑紧反而长久', '把旧的人脉和渠道盘一遍，激活合作新机会'],
+      ji: ['抹不开面子给人做担保、大额垫付或口头合伙', '朋友一怂恿就上头跟风投资，亏钱了不好意思追', '为了争一口气跟对手打消耗战，赢了也伤元气'],
+      qHard: ['情分是情分，账是账——把规矩立在前面的人，才守得住后面的交情。', '别人抢得走的，本来就不是你的根。把根扎深，枝叶随它去。'],
+      qGood: ['敢争也要会分——蛋糕做大了不忘分好，跟你干的人才会越来越多。', '竞争不是敌人，是把你从舒适区里拽出来的那只手。']
+    },
+    '偏印': {
+      feel: '今年脑子像停不下来：想法多、顾虑也多，一件事能翻来覆去想到半夜；明明身边有人，却偶尔觉得「说了也没人真懂我」。',
+      feelGood: '偏印灵动时，直觉和钻研劲特别强：适合啃冷门的硬知识、做深度研究、在别人看不到的角落练出独门绝活。',
+      grow: '它练的是「降噪与深潜」——逼你从喧闹里退出来，辨别哪些念头是有价值的直觉，哪些只是精神内耗。',
+      yiHard: ['给脑子设「下班时间」，睡前半小时不碰手机和难题', '想不通就先写下来，写在纸上比放在脑子里清爽', '学一门偏门但有用的硬技能，把多虑变成钻研'],
+      yiGood: ['钻研细分领域的冷门绝活，做「少数懂行的人」', '相信自己的第一直觉做初筛，再用事实验证', '定期独处复盘，你的深度思考今年很值钱'],
+      ji: ['把猜测当事实，一个人把没发生的事想得很糟还全信了', '钻牛角尖跟细节死磕，忘了抬头看大方向', '长期把自己关起来不社交，越独处越消沉'],
+      qHard: ['想太多的时候，去走路、去洗碗、去晒太阳——身体动了，脑子里的结就松了。', '你不是不合群，你只是在等同频的人；在那之前，先把自己陪好。'],
+      qGood: ['别人看不见的地方，正是你悄悄拉开差距的地方。继续深潜。', '直觉给你方向，专业给你底气——今年这两样你都不缺。']
+    },
+    '正印': {
+      feel: '今年容易有「靠山没靠住、凡事还得自己来」的落差：想要指导或帮衬时对方没到位，或者为了考试、学习、长辈的事操了不少心。',
+      feelGood: '正印护身时，贵人、师长、平台托底的感觉明显：适合拜师、考证、进修、进大平台，缺什么支持容易补什么。',
+      grow: '它练的是「自我哺育」——从「等别人给我撑伞」慢慢长成「自己就是屋檐」，学进脑子里的东西永远拿不走。',
+      yiHard: ['把指望别人帮的忙列出来，挑两件自己先学着办', '报一门实用课程或啃一本专业书，投资自己最稳', '身体不舒服别硬扛，及时看医生、做体检'],
+      yiGood: ['主动拜师请教、链接前辈贵人，贵人也帮看得上的人', '把考证、学历、资质、签约平台的事往前推', '好好养身体养气血，底子厚了运气接得住'],
+      ji: ['因为等不到贵人就完全停摆，把主动权交给别人', '囤一堆课、买一堆书却不消化，用「在学习」逃避行动', '对长辈或领导的安排全盘顺从，忘了自己想要什么'],
+      qHard: ['没人撑伞的时候，就自己长成屋檐——这一步走出来，以后你自己就是伞。', '外头的怀抱会缺席，你读进书里的字、练进手里的活不会背叛你。'],
+      qGood: ['有人指路是福气，肯低头学是本事——今年多借长辈和书本的力。', '把自己安顿好、把身体养好，就是给未来最大的底气。']
+    }
+  };
+  var FALLBACK_GOD = GODS['比肩'];
+
+  var RHYTHM = {
+    '1':    { name:'乘旺', color:'#5B8C3E' },
+    '0.5':  { name:'顺风', color:'#7A9A59' },
+    '0':    { name:'稳扎', color:'#A4957B' },
+    '-0.5': { name:'慢行', color:'#C08A4B' },
+    '-1':   { name:'守成', color:'#7D8B99' }
+  };
+  function rhythmOf(score){
+    if (score >= 1) return RHYTHM['1'];
+    if (score >= 0.5) return RHYTHM['0.5'];
+    if (score === 0) return RHYTHM['0'];
+    if (score >= -0.5) return RHYTHM['-0.5'];
+    return RHYTHM['-1'];
+  }
+  function barPct(score){
+    if (score >= 1) return 100;
+    if (score >= 0.5) return 78;
+    if (score === 0) return 56;
+    if (score >= -0.5) return 38;
+    return 24;
+  }
+
+  function wsNoteOf(ws, god){
+    var isCaiGuan = (god==='正财'||god==='偏财'||god==='正官'||god==='七杀');
+    var isShiShang = (god==='伤官'||god==='食神');
+    if (ws === '偏弱'){
+      if (isCaiGuan) return '你日主偏弱，遇上耗你、压你的节奏，最忌「逞强全包」——学会分出去、借力使力、允许自己少做一点，反而守得住。';
+      if (isShiShang) return '你日主偏弱，表达和输出很耗元气——把满肚子的想法收成「精品输出」，说七分留三分，人反而轻松。';
+      return '你日主偏弱，今年更要懂得给自己充电——累了就歇、弱时就借，不跟自己的精力较劲。';
+    }
+    if (ws === '偏旺'){
+      return '你日主偏旺、底子足，这点打磨扛得住——别把劲用在跟外界赌气上，使在运动、作品和正事里，磨过去全是你的筹码。';
+    }
+    return '你命局旺衰中和，恢复力和适应力都在线——调整一下作息和节奏，就能平稳过渡这段波动。';
+  }
+
+  function summarize(r, nowY){
+    if (!r || typeof r !== 'object') return null;
+    var nowYear = (typeof nowY === 'number' && isFinite(nowY)) ? nowY : new Date().getFullYear();
+    var lyList = Array.isArray(r.liunian) ? r.liunian : [];
+    var dyList = (r.dayun && Array.isArray(r.dayun.list)) ? r.dayun.list : [];
+
+    /* 流年：优先今年，找不到取第一项 */
+    var ly = null, lyIdx = 0;
+    for (var i=0;i<lyList.length;i++){
+      if (Number(lyList[i].year) === nowYear){ ly = lyList[i]; lyIdx = i; break; }
+    }
+    if (!ly && lyList.length){ ly = lyList[0]; lyIdx = 0; }
+    var lyScore = ly ? num(jxOf(ly).score, 0) : 0;
+    var lyGz = (ly && ly.gz) || '—';
+    var god = (ly && ly.ganShi && GODS[ly.ganShi]) ? ly.ganShi : (ly && ly.ganShi) || '比肩';
+    var G = GODS[god] || FALLBACK_GOD;
+    var lyYear = ly ? Number(ly.year) : nowYear;
+
+    /* 大运定位 */
+    var curDy = null, nextDy = null, beforeQiYun = false, beyondDy = false;
+    for (var j=0;j<dyList.length;j++){
+      var d = dyList[j];
+      var sy = Number(d.startYear), ey = Number(d.endYear);
+      if (nowYear >= sy && nowYear <= ey){ curDy = d; break; }
+    }
+    if (!curDy && dyList.length){
+      var firstDy = dyList[0];
+      if (nowYear < Number(firstDy.startYear)){ beforeQiYun = true; nextDy = firstDy; }
+      else { curDy = dyList[dyList.length-1]; beyondDy = true; }
+    }
+    if (!nextDy && curDy){
+      for (var k=0;k<dyList.length;k++){ if (Number(dyList[k].startYear) > Number(curDy.endYear)) { nextDy = dyList[k]; break; } }
+    }
+    var dyScore = curDy ? num(jxOf(curDy).score, 0) : 0;
+    var nextChangeYear = nextDy ? Number(nextDy.startYear) : (curDy ? Number(curDy.endYear)+1 : nowYear + 10);
+    var yearsToChange = nextChangeYear - nowYear;
+    var isChangeYear = !!(curDy && Number(curDy.startYear) === nowYear);
+
+    /* 档位判定 */
+    var vibeKey, vibeName, vibeLevel;
+    if (lyScore <= -1){ vibeKey='shou'; vibeName='守成期'; vibeLevel='headwind'; }
+    else if (lyScore < 0){
+      if (dyScore < 0){ vibeKey='shou'; vibeName='守成蓄势期'; vibeLevel='headwind'; }
+      else { vibeKey='manxing'; vibeName='慢行期'; vibeLevel='headwind'; }
+    } else if (lyScore === 0){
+      if (dyScore < 0){ vibeKey='xushi'; vibeName='平稳蓄势期'; vibeLevel='steady'; }
+      else { vibeKey='pingwen'; vibeName='平稳推进期'; vibeLevel='steady'; }
+    } else {
+      if (dyScore >= 0.5){ vibeKey='chengfeng'; vibeName='乘风期'; vibeLevel='tailwind'; }
+      else { vibeKey='huinuan'; vibeName='回暖窗口期'; vibeLevel='tailwind'; }
+    }
+
+    var dyPhrase = '';
+    if (beforeQiYun && nextDy) dyPhrase = '';
+    else if (curDy) dyPhrase = (curDy.gz || '') + '」大运';
+
+    var headline;
+    if (vibeLevel === 'headwind'){
+      headline = '今年 ' + lyGz + '（' + god + '）走起来偏费力' + (dyPhrase ? '，但你正走在「' + dyPhrase + '里' : '') + '——看清哪段是坡、坡有多长，就有办法省力地走。';
+    } else if (vibeLevel === 'steady'){
+      headline = '今年 ' + lyGz + '（' + god + '）节奏平实，属于「自己使多大劲、地就松多少土」的年份——适合把内功和日子理顺。';
+    } else {
+      headline = '今年 ' + lyGz + '（' + god + '）外推力不错，机会和助力相对顺——把最想成的那件事往前排，别只停在想。';
+    }
+
+    /* 大运 × 流年 点拨 */
+    var dyLyNote = '';
+    if (beforeQiYun && nextDy){
+      dyLyNote = '你现在还未交第一步大运（约 ' + nextDy.startYear + ' 年、虚岁 ' + nextDy.startSui + ' 岁起上运），童年与少年早期主要看月柱与流年，不必提前给小小年纪贴上「运好或差」的标签。';
+    } else if (beyondDy && curDy){
+      dyLyNote = '已走完常规八步大运的前段序列，晚景看流年与日主调养——把身体照顾好、把日子过得自在，就是最好的运。';
+    } else if (curDy && lyScore < 0 && dyScore >= 0.5){
+      dyLyNote = '大运底子还在：你现在走的「' + curDy.gz + '」（' + (curDy.ganShi||'') + '）大运整体底子不差，今年只是这条大河里的一个漩涡——别因为眼前一段急流，就以为整条河都在为难你。';
+    } else if (curDy && lyScore < 0 && dyScore < 0){
+      dyLyNote = '大运与流年都偏沉时，最熬人但也最有规律：它提醒你「换节奏比硬冲管用」。这步「' + curDy.gz + '」运到 ' + curDy.endYear + ' 年止，' + nextChangeYear + ' 年换入「' + ((nextDy && nextDy.gz)||'下一步') + '」——眼下的紧有明确期限，不是一辈子的底色。';
+    } else if (curDy && lyScore < 0){
+      dyLyNote = '大运「' + curDy.gz + '」走中平之气，今年 ' + lyGz + ' 有点顶风——像平路上遇到逆风骑车，费力一点但不是路断了。把档位调低、踩得匀一点照样往前走，' + nextChangeYear + ' 年还有换入「' + ((nextDy && nextDy.gz)||'下一步') + '」的换季口。';
+    } else if (curDy && lyScore > 0 && dyScore >= 0.5){
+      dyLyNote = '大运「' + curDy.gz + '」和今年「' + lyGz + '」同向助力，属于「风顺着吹」的年份——适合主动定一个今年必须拿下的目标往前推，同时留三分余力，不贪多摊大。';
+    } else if (curDy && lyScore > 0){
+      dyLyNote = '大运「' + curDy.gz + '」底色还在蓄力，今年「' + lyGz + '」却先给你开了一扇窗——大运平、流年顺时最宜「小步快跑、见好就收」，把这一年的顺风兑现成手里的存款、作品或本事。';
+    } else if (curDy){
+      dyLyNote = '今年不冲也不猛推，大运「' + curDy.gz + '」也偏稳——正适合关起门来盘点家底、打磨手艺，等柱图里的顺风年集中发力。';
+    }
+
+    /* 未来 12 年：回暖年 + 顺风窗口 + 慢行年份 */
+    var warmYear = null;
+    for (var w=0;w<lyList.length;w++){
+      if (Number(lyList[w].year) > nowYear && num(jxOf(lyList[w]).score,0) > 0){ warmYear = lyList[w]; break; }
+    }
+    var peakStrictArr = [];
+    lyList.forEach(function(l){ if (num(jxOf(l).score,0) >= 0.5) peakStrictArr.push(l); });
+    var peakStrict = peakStrictArr.length > 0;
+    var peakYears = peakStrict ? peakStrictArr.slice(0, 3) : [];
+    var peakTotal = peakStrictArr.length;
+    if (!peakStrict){
+      var sortedByScore = lyList.slice().sort(function(a,b){
+        var diff = num(jxOf(b).score,0) - num(jxOf(a).score,0);
+        return diff !== 0 ? diff : Number(a.year) - Number(b.year);
+      });
+      peakYears = sortedByScore.slice(0, 2).sort(function(a,b){ return Number(a.year)-Number(b.year); });
+    }
+    var slowYears = [];
+    lyList.forEach(function(l){ if (num(jxOf(l).score,0) < 0 && slowYears.length < 4) slowYears.push(l); });
+
+    /* 未来 12 个月（r.liuyue 第 0 项为当前月） */
+    var lyue = Array.isArray(r.liuyue) ? r.liuyue : [];
+    var goodMonths = [], slowMonths = [];
+    lyue.forEach(function(m){
+      var sc = m.jiXiong ? num(m.jiXiong.score, num(m.score,70)/25 - 2.8) : 0;
+      if (sc >= 0.5 && goodMonths.length < 3) goodMonths.push(m);
+      if (sc < 0 && slowMonths.length < 4) slowMonths.push(m);
+    });
+    var nextGoodIdx = -1, nextGoodItem = null, bestIdx = 0;
+    for (var m2=0;m2<lyue.length;m2++){
+      var mSc = lyue[m2].jiXiong ? num(lyue[m2].jiXiong.score, 0) : 0;
+      if (mSc >= 0.5){ nextGoodIdx = m2; nextGoodItem = lyue[m2]; break; }
+    }
+    if (nextGoodIdx < 0 && lyue.length){
+      var bestSc = -99;
+      for (var m3=0;m3<lyue.length;m3++){
+        var mSc2 = lyue[m3].jiXiong ? num(lyue[m3].jiXiong.score, 0) : 0;
+        if (mSc2 > bestSc){ bestSc = mSc2; bestIdx = m3; }
+      }
+      nextGoodIdx = bestIdx; nextGoodItem = lyue[bestIdx];
+    }
+
+    var hardMode = (vibeLevel === 'headwind') || (vibeLevel === 'steady' && lyScore <= 0);
+    var yi = (hardMode ? G.yiHard : G.yiGood).slice(0, 3);
+    var ji = G.ji.slice(0, 3);
+    var quotePool = hardMode ? G.qHard : G.qGood;
+    var quote = quotePool[Math.abs(lyYear) % quotePool.length];
+
+    /* 时间锚点三段：近月 → 年度回暖 → 十年换季 */
+    var monthAnchor = '';
+    if (nextGoodItem){
+      var mLabel = (nextGoodItem.label || (nextGoodItem.month + '月')) + '（' + (nextGoodItem.gz || '') + '）';
+      var mJxLabel = nextGoodItem.jiXiong ? nextGoodItem.jiXiong.label : '';
+      var nextIsGood = goodMonths.indexOf(nextGoodItem) >= 0;
+      if (nextGoodIdx === 0){
+        monthAnchor = nextIsGood
+          ? '本月（' + mLabel + '）就在顺风窗里——手头卡着的事，趁这阵子集中推一把，别等。'
+          : '眼下这个月先把脚步放匀，' + mLabel + ' 是近 12 个月里相对最松缓的一段，适合安排复盘或想做的计划。';
+      } else {
+        monthAnchor = nextIsGood
+          ? '最近的顺风月在 ' + mLabel + '，距现在约 ' + nextGoodIdx + ' 个月——撑过眼前这一小段，就有一口顺气给你缓劲。'
+          : mLabel + ' 是近 12 个月里相对平缓的一段，先盼这个近处的小窗口，不必一下子遥望很远。';
+      }
+    } else {
+      monthAnchor = '按月节奏循序渐进，把每个月该做的 3 件小事做好，就是最稳的盼头。';
+    }
+
+    var yearAnchor = '';
+    if (lyScore < 0){
+      if (warmYear){
+        var wGap = Number(warmYear.year) - nowYear;
+        yearAnchor = '下一个转暖的年份是 ' + warmYear.year + ' 年（' + warmYear.gz + ' · ' + (warmYear.ganShi||'') + '）' + (wGap===1 ? '——就是明年，只差一步' : '，距今 ' + wGap + ' 年') + '。今年把基本盘守住、少做大的消耗，就已经赢了一半。';
+      } else {
+        yearAnchor = '未来 12 年柱图整体偏平实，属于「靠手艺和积累吃饭」的长线局——不必苦等某年突然翻盘，把每一年过扎实最划算。';
+      }
+    } else if (lyScore === 0){
+      yearAnchor = warmYear
+        ? '今年走稳，往后 ' + warmYear.year + ' 年（' + warmYear.gz + '）开始出现更强的上升推力——今年做的准备，到那时正好派上用场。'
+        : '今年把稳字诀拿稳，未来 12 年里 ' + (peakYears[0] ? peakYears[0].year + ' 年' : '往后年份') + ' 相对顺手，保持节奏即可。';
+    } else {
+      yearAnchor = '今年本身就在顺风窗口里，不用等「以后再说」——' + (nextGoodIdx > 0 ? '近一点可以在 ' + (nextGoodItem.month + '月') + ' 前后集中发力' : '本月就可以迈出第一步') + '，把顺风变成实打实的成果。';
+    }
+
+    var dayunAnchor = '';
+    if (beforeQiYun && nextDy){
+      dayunAnchor = '约在 ' + nextDy.startYear + ' 年（虚岁 ' + nextDy.startSui + ' 岁）起交第一步大运「' + nextDy.gz + '」，人生换季的时间表自有节律。';
+    } else if (beyondDy){
+      dayunAnchor = '往后按流年节奏调养身心即可，日有小暖、岁有小安就是福气。';
+    } else if (curDy){
+      var dyEnd = Number(curDy.endYear);
+      if (isChangeYear){
+        dayunAnchor = '今年正是你「换入新大运」的换季年——新的十年「' + curDy.gz + '」从这一年开始掌舵，一直到 ' + dyEnd + ' 年。换季前后一两年觉得环境在变、自己也想变，都很正常，别急着给自己下死结论。';
+      } else {
+        dayunAnchor = '你现在这步「' + curDy.gz + '」运走到 ' + dyEnd + ' 年止，' + nextChangeYear + ' 年（还有 ' + Math.max(0, yearsToChange) + ' 年）换入下一步「' + ((nextDy && nextDy.gz)||'新运') + '」。大运十年一换季是命盘自带的节律，换季之后外部气候会跟着换。';
+      }
+    }
+
+    return {
+      nowYear: nowYear, dayGan: r.dayGan || '', wangshuai: r.wangshuai || '',
+      lyYear: lyYear, lyIdx: lyIdx, lyGz: lyGz, ganShi: god, lyScore: lyScore, lyLabel: jxOf(ly).label,
+      dyFound: !!curDy, dyGz: curDy ? curDy.gz : '', dyGanShi: curDy ? (curDy.ganShi||'') : '',
+      dyStartYear: curDy ? Number(curDy.startYear) : 0, dyEndYear: curDy ? Number(curDy.endYear) : 0,
+      dyStartSui: curDy ? curDy.startSui : 0, dyEndSui: curDy ? curDy.endSui : 0,
+      dyStep: curDy ? curDy.step : 0, dyScore: dyScore, dyLabel: curDy ? jxOf(curDy).label : '',
+      beforeQiYun: beforeQiYun, beyondDy: beyondDy, isChangeYear: isChangeYear,
+      nextGz: nextDy ? nextDy.gz : '', nextChangeYear: nextChangeYear, yearsToChange: yearsToChange,
+      vibeKey: vibeKey, vibeName: vibeName, vibeLevel: vibeLevel,
+      headline: headline, dyLyNote: dyLyNote,
+      warmYear: warmYear ? Number(warmYear.year) : 0, warmGz: warmYear ? warmYear.gz : '',
+      peakYears: peakYears.map(function(l){ return { year:Number(l.year), gz:l.gz||'', ganShi:l.ganShi||'', score:num(jxOf(l).score,0), label:jxOf(l).label }; }),
+      peakStrict: peakStrict, peakTotal: peakTotal,
+      slowYears: slowYears.map(function(l){ return { year:Number(l.year), gz:l.gz||'', ganShi:l.ganShi||'', label:jxOf(l).label }; }),
+      goodMonths: goodMonths.map(function(m){ return { label:m.label, month:m.month, gz:m.gz||'', ganShi:m.ganShi||'' }; }),
+      slowMonths: slowMonths.map(function(m){ return { label:m.label, month:m.month, gz:m.gz||'', ganShi:m.ganShi||'' }; }),
+      nextGoodIdx: nextGoodIdx, nextGoodMonth: nextGoodItem ? nextGoodItem.month : 0,
+      yi: yi, ji: ji, feel: hardMode ? G.feel : G.feelGood, grow: G.grow,
+      wsNote: wsNoteOf(r.wangshuai, god), quote: quote,
+      monthAnchor: monthAnchor, yearAnchor: yearAnchor, dayunAnchor: dayunAnchor,
+      banWordsClean: (function(){
+        var blob = [headline, dyLyNote, monthAnchor, yearAnchor, dayunAnchor, quote].join('|') + '|' + yi.join('|') + '|' + ji.join('|');
+        for (var b=0;b<BAN_WORDS.length;b++){ if (blob.indexOf(BAN_WORDS[b]) >= 0) return false; }
+        return true;
+      })()
+    };
+  }
+
+  function plainCopyText(s, r){
+    if (!s) return '';
+    var lines = ['【知命V2 运势节奏 · 撑住锦囊】'];
+    if (s.dayGan) lines.push('日主：' + s.dayGan + (s.wangshuai ? '（' + s.wangshuai + '）' : ''));
+    lines.push(s.headline);
+    if (s.dyFound) lines.push('当前大运：' + s.dyGz + '（' + s.dyGanShi + '） ' + s.dyStartYear + '–' + s.dyEndYear + ' 年，虚岁 ' + s.dyStartSui + '–' + s.dyEndSui + '；下一步「' + s.nextGz + '」于 ' + s.nextChangeYear + ' 年换入。');
+    lines.push('大运×流年：' + s.dyLyNote);
+    lines.push((s.peakStrict ? '顺风窗口年：' : '相对顺手年份：') + s.peakYears.map(function(p){ return p.year + ' 年 ' + p.gz + '（' + p.ganShi + '）'; }).join('、'));
+    lines.push('今年锦囊（' + s.lyYear + ' ' + s.lyGz + ' ' + s.ganShi + ' · ' + s.vibeName + '）：');
+    lines.push('  ' + s.feel);
+    lines.push('  ' + s.grow);
+    s.yi.forEach(function(t, i){ lines.push('  宜' + (i+1) + '：' + t); });
+    s.ji.forEach(function(t, i){ lines.push('  忌' + (i+1) + '：' + t); });
+    lines.push('近期盼头：' + s.monthAnchor);
+    lines.push('年度锚点：' + s.yearAnchor);
+    lines.push('换运锚点：' + s.dayunAnchor);
+    lines.push('撑腰一句话：「' + s.quote + '」');
+    lines.push('（命理给的是节奏参考，路怎么走始终在你手里。仅供娱乐参考）');
+    return lines.join('\n');
+  }
+
+  window.__lnvCopy = function(){
+    try{
+      var txt = window.__lnvLastText || '';
+      if (!txt) return;
+      var ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (window.showToast) window.showToast(ok ? '✅ 已复制运势锦囊' : '复制未成功，可长按选中复制', ok ? 'success' : 'info', 1800);
+    }catch(e){
+      try{ if (window.showToast) window.showToast('复制未成功', 'info', 1500); }catch(_e){}
+    }
+  };
+
+  window.__bzLifeNavHTML = function(r, nowY){
+    try{
+      var s = summarize(r, (typeof nowY==='number' && isFinite(nowY)) ? nowY : new Date().getFullYear());
+      if (!s) return '';
+      window.__lnvLastText = plainCopyText(s, r);
+
+      var h = '<div class="card lnv-card" id="bzLifeNavCard" data-vibe="' + esc(s.vibeLevel) + '" data-vibe-key="' + esc(s.vibeKey) + '">';
+      h += '<div class="card-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">'
+        + '<span>运势节奏图 · 撑住锦囊</span>'
+        + '<span class="lnv-pill">' + esc(s.dayGan) + ' 日主' + (s.wangshuai ? ' · ' + esc(s.wangshuai) : '') + '</span>'
+        + '</div>';
+      h += '<div class="lnv-headline">' + esc(s.headline) + '</div>';
+
+      /* ① 十年大运定位与换气倒计时 */
+      h += '<div class="lnv-sub">◈ 你在哪段运里 · 大运十年一定调</div>';
+      h += '<div class="lnv-dy-grid">';
+      if (s.beforeQiYun){
+        h += '<div class="lnv-dy-box"><div class="lnv-k">当前阶段</div><div class="lnv-v">未上运 · 月柱</div><div class="lnv-m">约 ' + s.nextChangeYear + ' 年起交运</div></div>';
+      } else if (s.dyFound){
+        h += '<div class="lnv-dy-box"><div class="lnv-k">当前第 ' + s.dyStep + ' 步大运</div><div class="lnv-v">' + esc(s.dyGz) + ' <span class="lnv-god">' + esc(s.dyGanShi) + '</span></div><div class="lnv-m">' + s.dyStartYear + '–' + s.dyEndYear + ' 年 · 虚岁 ' + s.dyStartSui + '–' + s.dyEndSui + '</div></div>';
+      } else {
+        h += '<div class="lnv-dy-box"><div class="lnv-k">当前大运</div><div class="lnv-v">按流年看节奏</div><div class="lnv-m">十年节律参考下方换运点</div></div>';
+      }
+      h += '<div class="lnv-dy-box"><div class="lnv-k">这步大运节奏</div><div class="lnv-v">' + esc(rhythmOf(s.dyScore).name) + '</div><div class="lnv-m">' + (s.dyScore < 0 ? '十年偏蓄力，慢就是快' : s.dyScore > 0 ? '十年助力足，可进取' : '十年平实，靠积累') + '</div></div>';
+      h += '<div class="lnv-dy-box"><div class="lnv-k">' + (s.isChangeYear ? '今年换季' : '换气倒计时') + '</div><div class="lnv-v">' + (s.isChangeYear ? '换入新运' : '还有 ' + Math.max(0, s.yearsToChange) + ' 年') + '</div><div class="lnv-m">' + s.nextChangeYear + ' 年换入「' + esc(s.nextGz || '下一步') + '」</div></div>';
+      h += '</div>';
+      if (s.dyLyNote) h += '<div class="lnv-note">' + esc(s.dyLyNote) + '</div>';
+
+      /* ② 未来 12 年节奏条 */
+      var lns = (r && Array.isArray(r.liunian)) ? r.liunian : [];
+      if (lns.length){
+        h += '<div class="lnv-sub" style="margin-top:14px;">◈ 未来 12 年节奏 · ' + lns[0].year + '–' + lns[lns.length-1].year + '（点任意年份柱看详解）</div>';
+        h += '<div class="lnv-bars" role="group" aria-label="未来12年运势节奏柱">';
+        for (var i=0;i<lns.length && i<12;i++){
+          var l = lns[i];
+          var sc = num(jxOf(l).score, 0);
+          var rh = rhythmOf(sc);
+          var isCur = (Number(l.year) === s.nowYear);
+          var yTxt = String(l.year).slice(2);
+          var aria = String(l.year) + '年 ' + (l.gz||'') + '，' + (l.ganShi||'') + '，节奏：' + rh.name;
+          h += '<button type="button" class="lnv-col' + (isCur ? ' lnv-cur' : '') + '" onclick="window._lynOpen(' + i + ')" title="' + esc(aria) + '（原判：' + esc(jxOf(l).label) + '）" aria-label="' + esc(aria) + '">'
+            + '<span class="lnv-track"><span class="lnv-bar" style="height:' + barPct(sc) + '%;background:' + rh.color + ';"></span></span>'
+            + '<span class="lnv-y">' + (isCur ? '<b class="lnv-now">今</b>' : '') + yTxt + '</span>'
+            + '<span class="lnv-l">' + rh.name + '</span>'
+            + '</button>';
+        }
+        h += '</div>';
+        h += '<div class="lnv-legend">柱高＝外部助力大小 · 低柱是「蓄力期」不是坏运气 · 点柱弹年度详解</div>';
+
+        if (s.peakYears.length){
+          h += '<div class="lnv-kv"><span class="lnv-tag-good">' + (s.peakStrict ? '顺风窗口' : '相对顺手') + '</span><span class="lnv-kv-t">'
+            + (s.peakStrict && s.peakTotal > 3 ? ('未来 12 年共 ' + s.peakTotal + ' 个顺风年，较近的三个：') : '')
+            + s.peakYears.map(function(p){ return '<b>' + p.year + ' ' + esc(p.gz) + '</b>（' + esc(p.ganShi) + '）'; }).join('、')
+            + ' —— ' + (s.peakStrict ? '外部推力最足的年份，适合启动大计划、把子弹集中打在这几发。' : '未来 12 年没有强推的顺风年，这两段阻力最小——靠手艺和积累稳步走，不靠风口。') + '</span></div>';
+        }
+        if (s.slowYears.length){
+          h += '<div class="lnv-kv"><span class="lnv-tag-slow">慢行年份</span><span class="lnv-kv-t">'
+            + '<b>' + s.slowYears.map(function(p){ return p.year; }).join('、') + ' 年</b>'
+            + ' —— 这几年摩擦多一点，适合守成、练内功，慢一点不是失败。</span></div>';
+        } else {
+          h += '<div class="lnv-kv"><span class="lnv-tag-good">整体不弱</span><span class="lnv-kv-t">未来 12 年柱图里没有明显深谷年，稳稳走自己的路就好。</span></div>';
+        }
+      }
+
+      /* ③ 撑住锦囊 */
+      h += '<div class="lnv-sec3">';
+      h += '<div class="lnv-sub">◈ 今年撑住锦囊 · ' + s.lyYear + ' 年 ' + esc(s.lyGz) + '（' + esc(s.ganShi) + '）· ' + esc(s.vibeName) + '</div>';
+      h += '<div class="lnv-feel"><b>这股气在过什么日子：</b>' + esc(s.feel) + '</div>';
+      h += '<div class="lnv-grow"><b>它在替你练什么：</b>' + esc(s.grow) + '</div>';
+
+      /* 近 12 个月节拍 */
+      if (s.goodMonths.length || s.slowMonths.length){
+        h += '<div class="lnv-months">';
+        if (s.goodMonths.length){
+          h += '<div class="lnv-mrow"><span class="lnv-tag-good">近月喘息</span><span class="lnv-mtxt">'
+            + s.goodMonths.map(function(m){ return esc(m.label) + '（' + esc(m.gz) + '）'; }).join('、')
+            + ' 相对顺手，适合把卡着的事安排在这几个月集中突破。</span></div>';
+        }
+        if (s.slowMonths.length){
+          h += '<div class="lnv-mrow"><span class="lnv-tag-slow">宜慢月份</span><span class="lnv-mtxt">'
+            + s.slowMonths.map(function(m){ return esc(m.label); }).join('、')
+            + ' 少排硬仗、多睡觉复盘——不是躺平，是把弹药省给顺风的月份。</span></div>';
+        }
+        h += '</div>';
+      }
+
+      /* 宜 / 忌 */
+      h += '<div class="lnv-yj">';
+      h += '<div class="lnv-yj-box"><div class="lnv-yj-h">✓ 宜 · 顺势这样走</div><ul class="lnv-list">';
+      s.yi.forEach(function(t){ h += '<li>' + esc(t) + '</li>'; });
+      h += '</ul></div>';
+      h += '<div class="lnv-yj-box lnv-ji-box"><div class="lnv-yj-h">✕ 忌 · 少踩这几个坑</div><ul class="lnv-list">';
+      s.ji.forEach(function(t){ h += '<li>' + esc(t) + '</li>'; });
+      h += '</ul></div>';
+      h += '</div>';
+
+      h += '<div class="lnv-ws">' + esc(s.wsNote) + '</div>';
+
+      /* 时间锚点：光在哪里 */
+      h += '<div class="lnv-anchor">';
+      h += '<div class="lnv-anchor-h">光在哪里 · 三个时间锚点（低谷有期限）</div>';
+      h += '<div class="lnv-a-line"><b>近处盼头</b><span>' + esc(s.monthAnchor) + '</span></div>';
+      h += '<div class="lnv-a-line"><b>年度回暖</b><span>' + esc(s.yearAnchor) + '</span></div>';
+      h += '<div class="lnv-a-line"><b>十年换季</b><span>' + esc(s.dayunAnchor) + '</span></div>';
+      h += '</div>';
+
+      h += '<div class="lnv-quote">「' + esc(s.quote) + '」</div>';
+
+      h += '<div class="lnv-foot"><span class="lnv-foot-t">命理看节奏，选择在自己 · 仅供娱乐参考</span>'
+        + '<button type="button" class="lnv-btn" onclick="window.__lnvCopy()">复制锦囊</button></div>';
+      h += '</div>';
+
+      return h;
+    }catch(e){ return ''; }
+  };
+
+  window.__lifeNavTest = {
+    summarize: summarize,
+    banWords: BAN_WORDS.slice(),
+    plainCopyText: function(r, nowY){ return plainCopyText(summarize(r, nowY), r); },
+    gods: GODS
+  };
 })();
 </script>
 <script>

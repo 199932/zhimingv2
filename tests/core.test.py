@@ -3105,6 +3105,226 @@ try:
               all(cp155.get(k) for k in cp155_keys),
               str({k:cp155.get(k) for k in cp155_keys if not cp155.get(k)}) + (' err=' + str(cp155.get('err')) if cp155.get('err') else ''))
 
+        # ---------- T156 八字顶部「运势节奏图 · 撑住锦囊」（v2.283.0）：增强运势纵深 + 运坏不气馁文案与时间锚点 ----------
+        lnav156 = pg.evaluate("""async ()=>{
+          var out = {};
+          function mkBadR(){
+            var months=[1,2,3,4,5,6,7,8,9,10,11,12].map(function(m,i){
+              var sc = i<4 ? -0.5 : (i===5 ? 0.5 : (i===8 ? -1 : 0));
+              return {month:m, label:(m<10?'0':'')+m+'月', gz:'甲'+(['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'][i]), ganShi:'正财',
+                      score:Math.round(70+sc*25), jiXiong:{score:sc, label:sc>0?'顺':(sc<0?'滞':'稳')}};
+            });
+            var lnSc = [-1,-0.5,-1,-0.5,0.5,0,0.5,-0.5,1,0,-0.5,0.5];
+            var lnGz = ['庚申','辛酉','壬戌','癸亥','甲子','乙丑','丙寅','丁卯','戊辰','己巳','庚午','辛未'];
+            var lnSS = ['七杀','正官','偏印','正印','比肩','劫财','食神','伤官','偏财','正财','七杀','正官'];
+            return {
+              dayGan:'甲', wangshuai:'偏弱', xiYong:['水','木'],
+              liunian: lnSc.map(function(sc,i){ return {year:2027+i, gz:lnGz[i], ganShi:lnSS[i], jiXiong:{score:sc, label:sc===1?'旺':sc===0.5?'顺':sc===0?'稳':sc===-0.5?'滞':'阻'}}; }),
+              dayun: { list:[
+                {step:1, gz:'庚申', ganShi:'七杀', startSui:28, endSui:37, startYear:2020, endYear:2029, jiXiong:{score:-1,label:'阻'}},
+                {step:2, gz:'癸亥', ganShi:'正印', startSui:38, endSui:47, startYear:2030, endYear:2039, jiXiong:{score:0.5,label:'顺'}}
+              ]},
+              liuyue: months
+            };
+          }
+          try{
+            await window.__ensureMod('extra');
+            out.modReady = (typeof window.__bzLifeNavHTML==='function' && !!window.__lifeNavTest);
+            var T = window.__lifeNavTest;
+
+            // 1) 真实排盘：算法数值零改动 + 卡片落在结果第一张 + 12 柱 + 结构完整
+            window.switchTab('cn'); window.switchSec('cn','cn1');
+            document.getElementById('bz-year').value='1995';
+            document.getElementById('bz-month').value='3';
+            document.getElementById('bz-day').value='21';
+            document.getElementById('bz-hour').value='14';
+            document.getElementById('bz-minute').value='30';
+            document.querySelector('input[name="bz-gender"][value="男"]').checked=true;
+            window.calcBazi();
+            var r = _lastBaziResult;
+            var snapBefore = JSON.stringify({ws:r.wangshuai, dy:r.dayun.list.map(function(d){return d.jiXiong.score;}), ln:r.liunian.map(function(l){return l.jiXiong.score;})});
+            // 等 slot 被替换（extra 已就绪时应同步替换）
+            var t0=Date.now();
+            while(!document.getElementById('bzLifeNavCard') && Date.now()-t0<4000){ await new Promise(function(rs){setTimeout(rs,80);}); }
+            var snapAfter = JSON.stringify({ws:r.wangshuai, dy:r.dayun.list.map(function(d){return d.jiXiong.score;}), ln:r.liunian.map(function(l){return l.jiXiong.score;})});
+            out.algoUntouched = (snapBefore===snapAfter);
+            var bzRes = document.getElementById('bz-result');
+            var card = document.getElementById('bzLifeNavCard');
+            out.firstCard = !!card && bzRes && bzRes.firstElementChild === card;
+            out.slotGone = !document.getElementById('bzLifeNavSlot');
+            out.bars12 = !!card && card.querySelectorAll('.lnv-col').length===12;
+            out.realCurBarMarked = !!card && card.querySelectorAll('.lnv-cur').length===1;
+            var cardTxt = card ? card.textContent : '';
+            out.realCardTextOK = cardTxt.indexOf('大运')>=0 && cardTxt.indexOf('宜')>=0 && cardTxt.indexOf('忌')>=0 && cardTxt.indexOf('时间锚点')>=0 && cardTxt.indexOf('undefined')<0 && cardTxt.indexOf('NaN')<0;
+            var sr0 = T.summarize(r, new Date().getFullYear());
+            // 顺风窗口诚实：peakStrict 时所有列出年份 score 必须 >=0.5（不拿平年凑数）；无顺风年时标 peakStrict=false 且说明文案不夸口
+            var strictHonest = sr0.peakStrict ? sr0.peakYears.every(function(p){ return p.score>=0.5; }) : true;
+            var onlyPeak2037 = (r.liunian.filter(function(l){return l.jiXiong.score>=0.5;}).length===1) ? (sr0.peakYears.length===1 && sr0.peakYears[0].year===r.liunian.filter(function(l){return l.jiXiong.score>=0.5;})[0].year) : true;
+            out.peakHonest = strictHonest && onlyPeak2037 && cardTxt.indexOf('守成慢行）')<0;
+
+            // 2) 强逆风模拟盘：文案共情不恐吓 + 回暖年/换运年/近月窗口三类时间锚点精确
+            var badR = mkBadR();
+            var sb = T.summarize(badR, 2027);
+            out.badVibe = sb.vibeLevel==='headwind' && sb.lyScore===-1;
+            out.badYiJiQuote = sb.yi.length===3 && sb.ji.length===3 && sb.quote.length>=10 && sb.banWordsClean;
+            out.badWarmYear = (sb.warmYear===2031 && sb.warmGz==='甲子' && sb.yearAnchor.indexOf('2031')>=0);
+            out.badChangeAnchor = (sb.nextChangeYear===2030 && sb.yearsToChange===3 && sb.nextGz==='癸亥' && sb.dayunAnchor.indexOf('2030')>=0 && sb.dayunAnchor.indexOf('癸亥')>=0);
+            out.badMonthAnchor = (sb.nextGoodIdx===5 && sb.monthAnchor.indexOf('5 个月')>=0 && sb.monthAnchor.indexOf('06')>=0);
+            out.badDyLyCare = (sb.dyLyNote.indexOf('庚申')>=0 && sb.dyLyNote.indexOf('2030')>=0);
+            out.badWsNote = (sb.wsNote.indexOf('偏弱')>=0);
+            var badHTML = window.__bzLifeNavHTML(badR, 2027);
+            out.badHTML = badHTML.indexOf('data-vibe="headwind"')>=0 && badHTML.indexOf('2031')>=0 && badHTML.indexOf('✓ 宜')>=0 && badHTML.indexOf('✕ 忌')>=0 && badHTML.indexOf('undefined')<0 && badHTML.indexOf('NaN')<0;
+
+            // 3) 全十神 × 全五档分 × 三种身强弱 = 150 组合零恐吓词、必有 3宜3忌 + 时间锚点 + 金句
+            var allClean = true, cleanFail = '';
+            ['七杀','正官','偏财','正财','伤官','食神','比肩','劫财','偏印','正印'].forEach(function(g){
+              [-1,-0.5,0,0.5,1].forEach(function(sc){
+                ['偏弱','中和','偏旺'].forEach(function(ws){
+                  var m = mkBadR();
+                  m.wangshuai = ws;
+                  m.liunian[0].ganShi = g;
+                  m.liunian[0].jiXiong.score = sc;
+                  var ss = T.summarize(m, 2027);
+                  var blob = JSON.stringify(ss);
+                  if(!ss || ss.yi.length!==3 || ss.ji.length!==3 || !ss.quote || !ss.monthAnchor || !ss.yearAnchor || !ss.dayunAnchor || !ss.banWordsClean){
+                    allClean=false; cleanFail = g+'/'+sc+'/'+ws;
+                  }
+                  T.banWords.forEach(function(w){ if(blob.indexOf(w)>=0){ allClean=false; cleanFail = g+'/'+sc+' contains '+w; } });
+                });
+              });
+            });
+            out.all150Clean = allClean && !cleanFail;
+
+            // 4) 未上运与换运当年边界分支
+            var mYoung = mkBadR(); mYoung.dayun.list = [{step:1,gz:'壬子',ganShi:'偏印',startSui:6,endSui:15,startYear:2032,endYear:2041,jiXiong:{score:0.5,label:'顺'}}];
+            var sYoung = T.summarize(mYoung, 2027);
+            out.beforeQiYunOK = (sYoung.beforeQiYun===true && sYoung.dayunAnchor.indexOf('2032')>=0 && sYoung.banWordsClean);
+            var mChange = mkBadR(); mChange.dayun.list[0].startYear = 2027;
+            var sChange = T.summarize(mChange, 2027);
+            out.changeYearOK = (sChange.isChangeYear===true && sChange.dayunAnchor.indexOf('换入新大运')>=0 && sChange.banWordsClean);
+
+            // 5) 真实排回真实盘并测复制锦囊 + 点击年份柱打开已有流年详解弹窗
+            window.calcBazi();
+            var t1=Date.now();
+            while(!document.getElementById('bzLifeNavCard') && Date.now()-t1<4000){ await new Promise(function(rs){setTimeout(rs,80);}); }
+            var cap='', execN=0, origCE=document.createElement, origExec=document.execCommand, taEl=null;
+            document.createElement=function(t){ var el=origCE.call(document,t); if(String(t).toLowerCase()==='textarea') taEl=el; return el; };
+            document.execCommand=function(){ execN++; cap=taEl?taEl.value:''; return true; };
+            try{ document.querySelector('#bzLifeNavCard .lnv-btn').click(); }finally{ document.createElement=origCE; document.execCommand=origExec; }
+            out.copyOK = (execN===1 && cap.indexOf('【知命V2 运势节奏 · 撑住锦囊】')===0 && cap.indexOf('宜1：')>=0 && cap.indexOf('忌3：')>=0 && cap.indexOf('撑腰一句话：')>=0);
+
+            var bars = document.querySelectorAll('#bzLifeNavCard .lnv-col');
+            if(bars[2]) bars[2].click();
+            await new Promise(function(rs){ setTimeout(rs, 1400); });
+            var lm = document.getElementById('lyModal'), lmb = document.getElementById('lyModalBody');
+            out.lyModalOpened = !!lm && getComputedStyle(lm).display!=='none' && !!lmb && lmb.textContent.trim().length>20;
+            if(window.__closeModalById) window.__closeModalById('lyModal');
+            out.lyModalClosed = !!lm && getComputedStyle(lm).display==='none';
+          }catch(e){ out.err = String(e && e.stack || e); }
+          return out;
+        }""")
+        lnav156_keys = ['modReady','algoUntouched','firstCard','slotGone','bars12','realCurBarMarked','realCardTextOK','peakHonest',
+                        'badVibe','badYiJiQuote','badWarmYear','badChangeAnchor','badMonthAnchor','badDyLyCare','badWsNote','badHTML',
+                        'all150Clean','beforeQiYunOK','changeYearOK','copyOK','lyModalOpened','lyModalClosed']
+        check('T156 八字顶部「运势节奏图·撑住锦囊」（大运倒计时/12年可点节奏柱/近12月窗口/全十神150组合零恐吓词且有3宜3忌+三级时间锚点/算法数值零改动/复制与流年详解联动）',
+              all(lnav156.get(k) for k in lnav156_keys),
+              str({k:lnav156.get(k) for k in lnav156_keys if not lnav156.get(k)}) + (' err=' + str(lnav156.get('err')) if lnav156.get('err') else ''))
+
+        # ---------- T156b 撑住锦囊卡：双主题/四皮肤文字对比度 ≥4.5 + 360px 窄屏无横向溢出 ----------
+        lnav156b = pg.evaluate("""async ()=>{
+          var out = {};
+          function parseC(s){ var m=String(s||'').match(/rgba?\\(([^)]+)\\)/); if(!m) return [0,0,0,1]; var p=m[1].split(',').map(function(x){return parseFloat(x);}); return [p[0],p[1],p[2],p.length>3?p[3]:1]; }
+          function lum(c){ function f(v){ v/=255; return v<=0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055,2.4); } return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]); }
+          function ratio(a,b){ var l1=lum(a),l2=lum(b); return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05); }
+          function bgOf(el){
+            var chain=[], cur=el;
+            while(cur && cur!==document.documentElement){ chain.push(cur); cur=cur.parentElement; }
+            chain.reverse();
+            var acc=[255,255,255,1];
+            for(var i=0;i<chain.length;i++){
+              var bg=parseC(getComputedStyle(chain[i]).backgroundColor);
+              if(bg && bg[3]>0.001){ var a=bg[3]; acc=[bg[0]*a+acc[0]*(1-a), bg[1]*a+acc[1]*(1-a), bg[2]*a+acc[2]*(1-a), 1]; }
+            }
+            return acc;
+          }
+          function scanCard(){
+            var card=document.getElementById('bzLifeNavCard'); if(!card) return {min:0, bad:['no card']};
+            var w=document.createTreeWalker(card, NodeFilter.SHOW_TEXT, null), n, minR=99, bad=[];
+            while((n=w.nextNode())){
+              if(!n.textContent.trim()) continue;
+              var el=n.parentElement; if(!el) continue;
+              var st=getComputedStyle(el);
+              if(st.display==='none'||st.visibility==='hidden'||!(el.offsetParent||el.getClientRects().length)) continue;
+              var fg=parseC(st.color), bg=bgOf(el), r=ratio(fg,bg);
+              if(r<minR) minR=r;
+              if(r<4.5) bad.push(el.className+':'+n.textContent.trim().slice(0,12)+'='+r.toFixed(2));
+            }
+            return {min:+minR.toFixed(2), bad:bad.slice(0,4)};
+          }
+          try{
+            window.switchTab('cn'); window.switchSec('cn','cn1');
+            window.calcBazi();
+            await window.__ensureMod('extra');
+            var t0=Date.now();
+            while(!document.getElementById('bzLifeNavCard') && Date.now()-t0<4000){ await new Promise(function(rs){setTimeout(rs,80);}); }
+            var prevCls = document.body.className;
+            var themes=['theme-light','theme-dark','theme-cn','theme-wu'];
+            var results=[];
+            for(var mode=0;mode<2;mode++){
+              if(mode===1){
+                // 构造一张强逆风卡（含全部 5 档节奏柱、慢行年份、身弱补丁）替换检查对比度
+                var r2 = JSON.parse(JSON.stringify(_lastBaziResult));
+                r2.wangshuai = '偏弱';
+                r2.liunian.forEach(function(l, li){
+                  var pool = [-1, -0.5, 0, 0.5, 1];
+                  var sc = pool[li % 5];
+                  l.jiXiong = {score:sc, label:sc===1?'旺':sc===0.5?'顺':sc===0?'稳':sc===-0.5?'滞':'阻'};
+                  if(li===0){ l.ganShi='七杀'; l.jiXiong={score:-1,label:'阻'}; }
+                });
+                r2.dayun.list.forEach(function(d){ d.jiXiong = {score:-1, label:'阻'}; });
+                var card=document.getElementById('bzLifeNavCard');
+                if(card) card.outerHTML = window.__bzLifeNavHTML(r2, r2.liunian[0].year);
+              }
+              for(var i=0;i<themes.length;i++){
+                document.body.className = themes[i];
+                await new Promise(function(rs){ setTimeout(rs, 420); });
+                var sr=scanCard();
+                results.push(themes[i]+'#'+mode+':'+sr.min);
+                out['c_'+themes[i]+'_'+mode] = (sr.min>=4.5 && sr.bad.length===0);
+                if(sr.bad.length) out['bad_'+themes[i]+'_'+mode] = sr.bad;
+              }
+            }
+            document.body.className = prevCls;
+            // 360px 窄屏无溢出由外部 set_viewport_size 后调用 __lnvCheckOverflow 完成
+            window.__lnvCheckOverflow = function(){
+              var c=document.getElementById('bzLifeNavCard');
+              if(!c) return {ok:false, why:'no card'};
+              var cr=c.getBoundingClientRect();
+              var cols=c.querySelectorAll('.lnv-col'), overflowCol=0;
+              for(var i=0;i<cols.length;i++){ if(cols[i].getBoundingClientRect().right > cr.right + 1) overflowCol++; }
+              var overflowX = document.documentElement.scrollWidth > window.innerWidth + 1;
+              return {ok: !overflowX && overflowCol===0, sw:document.documentElement.scrollWidth, iw:window.innerWidth, overflowCol:overflowCol};
+            };
+          }catch(e){ out.err = String(e && e.stack || e); }
+          return out;
+        }""")
+        pg.evaluate("window.__setViewportTest = true")
+        pg.set_viewport_size({'width':360,'height':800})
+        pg.wait_for_timeout(200)
+        ov156 = pg.evaluate("window.__lnvCheckOverflow ? window.__lnvCheckOverflow() : {ok:false}")
+        pg.set_viewport_size({'width':390,'height':844})
+        pg.wait_for_timeout(150)
+        # 恢复浅色主题与 cn 页，避免影响后续收尾
+        pg.evaluate("()=>{ try{ window.setTheme('light'); }catch(_e){} try{ window.calcBazi(); }catch(_e2){} }")
+        lnav156b_ok = (lnav156b.get('c_theme-light_0') and lnav156b.get('c_theme-light_1')
+                       and lnav156b.get('c_theme-dark_0') and lnav156b.get('c_theme-dark_1')
+                       and lnav156b.get('c_theme-cn_0') and lnav156b.get('c_theme-cn_1')
+                       and lnav156b.get('c_theme-wu_0') and lnav156b.get('c_theme-wu_1')
+                       and ov156.get('ok'))
+        lnav156b_detail = {k:v for k,v in lnav156b.items() if k.startswith('bad_') or k=='err'}
+        check('T156b 撑住锦囊卡 4 主题（light/dark/cn/wu）× 顺逆卡对比度 ≥4.5 且 360px 窄屏无横向溢出',
+              lnav156b_ok, str(lnav156b_detail) + ' overflow=' + str(ov156))
+
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()
