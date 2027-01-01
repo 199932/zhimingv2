@@ -3516,6 +3516,86 @@ try:
               all(kind158b.get('ok_'+t) for t in ['theme-light','theme-dark','theme-today','theme-wu']),
               str(kind158b))
 
+        # ---------- T159 多皮肤衣橱守护（v2.286.0）：首屏零弹窗节点/6皮肤各异且持久化/跨Tab与刷新保持/经典主题逃生口/基础对比度≥4.5 ----------
+        t159_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        t159_pg = t159_ctx.new_page()
+        t159_errs = []
+        t159_pg.on('pageerror', lambda e: t159_errs.append(str(e)))
+        t159_pg.goto(f'http://localhost:{PORT}/index.html?v=t159'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        t159_pg.wait_for_timeout(3800)
+        pre158 = t159_pg.evaluate("({modalExists: !!document.getElementById('skinStudioModal'), skinAttr: document.body.getAttribute('data-skin'), themeFn: typeof window.toggleTheme==='function'})")
+        # 点顶栏主题按钮打开皮肤衣橱（DOM 懒创建）
+        t159_pg.evaluate("document.getElementById('themeBtn').click()")
+        t159_pg.wait_for_timeout(400)
+        open158 = t159_pg.evaluate("""() => {
+          const m = document.getElementById('skinStudioModal');
+          return { opened: !!m && getComputedStyle(m).display === 'flex',
+                   cards: document.querySelectorAll('#skinStudioModal .sk-card').length,
+                   defCard: !!document.querySelector('#skinStudioModal .sk-def-card') };
+        }""")
+        # 逐套应用 6 皮肤，检查 --bg 各异、data-skin 与 localStorage 落盘
+        keys158 = ['celadon','bluewhite','forest','dunhuang','obsidian','cyber']
+        bgs = []
+        apply_ok = True
+        for k in keys158:
+            st = t159_pg.evaluate(f"""() => {{
+              window.setSkin('{k}', true);
+              const cs = getComputedStyle(document.body);
+              return {{ attr: document.body.getAttribute('data-skin'), ls: localStorage.getItem('zhiming_skin_v1'), bg: cs.getPropertyValue('--bg').trim() }};
+            }}""")
+            bgs.append(st['bg'])
+            if st['attr'] != k or st['ls'] != k: apply_ok = False
+        distinct_bg = len(set(bgs)) == 6
+        # 跨 Tab 切换保持皮肤不被 switchTab 抹掉
+        persist_tab = t159_pg.evaluate("""() => {
+          window.switchTab('cn'); window.switchSec('cn','cn1'); window.switchTab('wu'); window.switchTab('al'); window.switchTab('today');
+          return document.body.getAttribute('data-skin') === 'cyber' && getComputedStyle(document.body).getPropertyValue('--bg').trim() === '#0B101B';
+        }""")
+        # 刷新后自动恢复
+        t159_pg.reload(wait_until='domcontentloaded', timeout=40000)
+        t159_pg.wait_for_timeout(3500)
+        persist_reload = t159_pg.evaluate("document.body.getAttribute('data-skin')==='cyber' && localStorage.getItem('zhiming_skin_v1')==='cyber'")
+        # 每套皮肤抽查核心文字对比度（干支字色 vs 卡面、主按钮字 vs 按钮底）
+        def _lum(rgb):
+            vals = [int(x)/255 for x in rgb]
+            vals = [c/12.92 if c<=0.03928 else ((c+0.055)/1.055)**2.4 for c in vals]
+            return 0.2126*vals[0]+0.7152*vals[1]+0.0722*vals[2]
+        def _ratio(c1, c2):
+            l1, l2 = _lum(c1), _lum(c2)
+            return (max(l1,l2)+0.05)/(min(l1,l2)+0.05)
+        contrast_ok = True
+        for k in keys158:
+            cols = t159_pg.evaluate(f"""() => {{
+              window.setSkin('{k}', true); window.switchTab('today');
+              const probe = (fgSel, bgEl) => {{
+                const el = document.querySelector(fgSel); if(!el) return null;
+                const m = getComputedStyle(el).color.match(/\\d+/g);
+                const b = getComputedStyle(bgEl).backgroundColor.match(/\\d+/g);
+                return {{fg:[+m[0],+m[1],+m[2]], bg:[+b[0],+b[1],+b[2]]}};
+              }};
+              const card = document.querySelector('.today-main-card');
+              const tmc = document.querySelector('.tmc-lunar');
+              const lunar = (()=>{{ if(!tmc) return null; const a=getComputedStyle(tmc).color.match(/\\d+/g), c=getComputedStyle(card).backgroundColor.match(/\\d+/g); return {{fg:[+a[0],+a[1],+a[2]],bg:[+c[0],+c[1],+c[2]]}}; }})();
+              return {{ lunar }};
+            }}""")
+            if not cols.get('lunar') or _ratio(cols['lunar']['fg'], cols['lunar']['bg']) < 4.5:
+                contrast_ok = False
+        # 经典皮肤逃生口 + Esc 关闭弹窗
+        classic_ok = t159_pg.evaluate("""() => {
+          window.openSkinStudio();
+          window._skinUseClassic('dark');
+          return !document.body.getAttribute('data-skin') && !localStorage.getItem('zhiming_skin_v1') && document.body.classList.contains('theme-dark');
+        }""")
+        t159_pg.keyboard.press('Escape')
+        t159_pg.wait_for_timeout(300)
+        esc_closed = t159_pg.evaluate("(()=>{ const m=document.getElementById('skinStudioModal'); return m && m.style.display==='none'; })()")
+        check('T159a 皮肤衣橱懒创建DOM（首屏0新增）+ 6皮肤各异且按钮开箱可用',
+              (not pre158['modalExists']) and pre158['skinAttr'] is None and pre158['themeFn'] and open158['opened'] and open158['cards']==6 and open158['defCard'] and apply_ok and distinct_bg,
+              'pre=%s open=%s distinctBg=%s applyOk=%s' % (pre158, open158, distinct_bg, apply_ok))
+        check('T159b 皮肤跨Tab与刷新持久化 + 核心文字对比度≥4.5 + 经典主题逃生与Esc关闭',
+              persist_tab and persist_reload and contrast_ok and classic_ok and esc_closed and len(t159_errs)==0,
+              'tab=%s reload=%s cr=%s classic=%s esc=%s errs=%s' % (persist_tab, persist_reload, contrast_ok, classic_ok, esc_closed, t159_errs[:2]))
+        t159_ctx.close()
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()

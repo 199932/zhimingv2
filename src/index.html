@@ -2502,6 +2502,128 @@ body.theme-dark .copy-btn,body.theme-wu .copy-btn,body.theme-cn .copy-btn{color:
 .lnv-soft summary{cursor:pointer;padding:4px 0;color:var(--pri-dark);font-weight:700;}
 .lnv-soft-p{margin-top:6px;padding:8px 10px;background:var(--bg);border-radius:4px;border:1px solid var(--card-border);color:var(--text);line-height:1.85;}
 .lnv-soft-p b{display:block;color:var(--text);margin-bottom:3px;}
+/* ============================================================
+ * v2.285.0 多皮肤系统「皮肤衣橱」——body[data-skin] + 内联语义变量
+ * 变量由 setSkin() 以内联 setProperty 注入 body（高于一切主题类），
+ * 此处只写消费变量的组件规则，不硬编码任何一套皮肤色值。
+ * ============================================================ */
+body[data-skin]{background-color:var(--bg);background-image:var(--body-bg-img,none);background-size:var(--body-bg-size,auto);}
+body[data-skin][class] .card{background:var(--card);border-color:var(--card-border);border-radius:var(--radius);box-shadow:var(--card-elev,none);}
+body[data-skin] .today-main-card{background:var(--card);border:1px solid var(--rule-strong)!important;border-radius:var(--radius);box-shadow:var(--tmc-shadow,inset 0 0 0 3px var(--card), inset 0 0 0 4px var(--rule));}
+body[data-skin] #heroNowSlot>div{border-radius:var(--radius)!important;box-shadow:var(--hero-shadow,none)!important;border-left-width:4px!important;}
+body[data-skin] #heroNowSlot>div>div:first-child{color:var(--hero-eye,var(--cinnabar))!important;}
+body[data-skin][class] .topbar{background:var(--header-bg);border-bottom-color:var(--rule);}
+body[data-skin][class] .topbar .brand{color:var(--brand-color,var(--pri));}
+body[data-skin][class] .topbar .actions .icon-btn{background:var(--card);border-color:var(--rule);color:var(--text-sub);}
+body[data-skin][class] .topbar .actions .icon-btn:hover{border-color:var(--pri);color:var(--pri);background:var(--pri-light);}
+body[data-skin][class] .subtabs .subtab{background:var(--input-bg);border-color:var(--input-border);color:var(--text-sub);}
+body[data-skin][class] .subtabs .subtab.active,body[data-skin][class] .theme-today .subtabs .subtab.active,body.theme-today[data-skin] .subtabs .subtab.active{background:var(--pri)!important;border-color:var(--pri)!important;color:var(--on-pri)!important;}
+body[data-skin][class] .btn-primary,body[data-skin][class] .copy-btn{background:var(--pri);border-color:var(--pri);color:var(--on-pri);}
+body[data-skin][class] .btn-secondary,body[data-skin][class] .btn-secondary.share-btn{background:var(--card);border-color:var(--rule-strong);color:var(--pri);}
+body[data-skin][class] .today-main-card .switch-btn{background:var(--card);border-color:var(--card-border);color:var(--text-sub);}
+body[data-skin][class] .today-main-card .switch-btn.active{background:var(--pri);border-color:var(--pri);color:var(--on-pri);}
+body[data-skin][class] .switch-btn.active{border-color:var(--pri);color:var(--pri-dark);background:var(--pri-light);}
+body[data-skin][class] .primary-action .pab,body[data-skin][class] .primary-action .pab.pab-qc{background:var(--card)!important;border-color:var(--rule)!important;color:var(--text)!important;box-shadow:var(--pab-shadow,none)!important;}
+body[data-skin][class] .primary-action .pab.pab-qc{color:var(--text-sub)!important;}
+body[data-skin][class] .primary-action .pab.pab-cn{border-left-color:var(--copper)!important;}
+body[data-skin][class] .primary-action .pab.pab-wu{border-left-color:var(--pri-wu)!important;}
+body[data-skin][class] .primary-action .pab.pab-al{border-left-color:var(--cinnabar)!important;}
+body[data-skin][class] .primary-action .pab.pab-grow{border-left-color:var(--good)!important;}
+body[data-skin][class] .today-main-card .tmc-yi .yj-tag{background:var(--pri-light);color:var(--pri-dark);border-color:var(--rule);}
+body[data-skin][class] .today-main-card .tmc-ji .yj-tag{background:var(--card);color:var(--bad);border-color:var(--rule-strong);}
+body[data-skin][class] .ft-card,body[data-skin][class] .ft-card.ft-top,body[data-skin][class] .ft-card.ft-bad{background:var(--card);border-color:var(--card-border);box-shadow:var(--card-elev,none);}
+body[data-skin][class] .ft-badge.top,body[data-skin][class] .ft-badge.good,body[data-skin][class] .ft-badge.ok,body[data-skin][class] .ft-badge.warn,body[data-skin][class] .ft-badge.bad{background:var(--pri-light);color:var(--pri-dark);border-color:var(--rule);}
+body[data-skin][class] .ft-ring .ft-ring-track{stroke:var(--track-bg);}
+body[data-skin][class] .card-title{color:var(--card-title-color,var(--pri));}
+body[data-skin][class] .find-day-card,body[data-skin][class] .widget,body[data-skin][class] .sx-item{background:var(--card);border-color:var(--card-border);border-radius:var(--radius);box-shadow:var(--card-elev,none);}
+body[data-skin][class] .find-day-card .fdc-btn{background:var(--card);color:var(--pri);border-color:var(--rule-strong);}
+body[data-skin][class] .bottom-tabs{background:var(--btab-bg);border-top-color:var(--rule);}
+body[data-skin][class] .copy-bar{background:var(--card);border-top-color:var(--rule);}
+body[data-skin][class] .copy-bar .share-btn,body[data-skin][class] .copy-bar .daypicker-entry-btn{background:var(--card)!important;color:var(--pri)!important;border-color:var(--rule-strong)!important;}
+body[data-skin][class] input[type="number"],body[data-skin][class] input[type="text"],body[data-skin][class] select,body[data-skin][class] textarea{background:var(--input-bg);border-color:var(--input-border);color:var(--text);}
+body[data-skin][class] .radio-group label{background:var(--input-bg);border-color:var(--input-border);color:var(--text-sub);}
+body[data-skin][class] .radio-group label:has(input:checked){border-color:var(--pri);background:var(--pri-light);}
+body[data-skin][class] .modal{background:var(--card);border-color:var(--card-border);color:var(--text);}
+body[data-skin][class] .modal-head{border-bottom-color:var(--card-border);}
+body[data-skin][class] .modal-head h3{color:var(--pri);}
+
+/* --- 自定义皮肤硬编码色收口：6 皮肤×7 页真实浏览器巡检发现的漏网浅色/白字 --- */
+body[data-skin]{--card-bg:var(--card);}
+body[data-skin] :is(#compareModal .cm-foot button.primary,.btn-primary,.copy-btn,.diary-btn-primary,.donate-upload-btn:active,.dy-card .dy-now,.gloss-tab.active,.hist-filter button.active,.hist-view-btn.active,.lp-btn-save,.lp-switch button.on,.pat-tarot-rank,.period-tab.active,.pf-active-badge,.pillar .shi-ten,.result-next-steps .rns.rns-primary,.rp-item button,.shouyao-actions button.primary,.sub-tab.on,.subtab.active,.tarot-back-tab.active,.tts-btn:hover),
+body[data-skin] #goNext,body[data-skin] #profileBadge,body[data-skin] [style*="background:var(--pri)"],body[data-skin] [style*="background: var(--pri)"]{color:var(--on-pri)!important;}
+body[data-skin] .card-title[style*="5a4632"],body[data-skin] div[style*="color:#5a4632"]{color:var(--card-title-color,var(--pri))!important;}
+body[data-skin] b[style*="#58A77A"]{color:var(--good)!important;}
+body[data-skin] b[style*="#C0392B"]{color:var(--bad)!important;}
+body[data-skin] .ji-box .yj-tag{background:var(--card);color:var(--bad);border-color:var(--rule-strong);}
+body[data-skin] .yi-box .yj-tag{background:var(--pri-light);color:var(--pri-dark);filter:none;}
+body[data-skin] .tarot-ur-badge.upright,body[data-skin] .w-tarot-ur.upright{background:var(--pri-light);color:var(--pri-dark);}
+body[data-skin] .tarot-ur-badge.reversed,body[data-skin] .w-tarot-ur.reversed{background:var(--card);color:var(--bad);border:1px solid var(--rule-strong);}
+body[data-skin="celadon"] .w-wx-row .wn,body[data-skin="bluewhite"] .w-wx-row .wn,body[data-skin="forest"] .w-wx-row .wn{filter:brightness(.62) saturate(1.15);}
+body[data-skin="celadon"] .ft-tagline,body[data-skin="bluewhite"] .ft-tagline,body[data-skin="forest"] .ft-tagline{filter:brightness(.64) saturate(1.05);}
+body[data-skin="dunhuang"] .ft-tagline,body[data-skin="obsidian"] .ft-tagline,body[data-skin="cyber"] .ft-tagline{filter:brightness(1.5) saturate(.95);}
+body[data-skin="dunhuang"] [style*="background:#FDF8EE"],body[data-skin="obsidian"] [style*="background:#FDF8EE"],body[data-skin="cyber"] [style*="background:#FDF8EE"]{color:#4A3E2E!important;}
+/* --- 皮肤衣橱弹窗（DOM 懒创建，首屏零节点） --- */
+#skinStudioModal{background:rgba(20,16,12,.56);}
+.sk-modal{position:relative;width:100%;max-width:680px;max-height:88vh;border-radius:14px;border:1px solid var(--card-border);box-shadow:0 24px 64px rgba(0,0,0,.32);background:var(--card);color:var(--text);display:flex;flex-direction:column;overflow:hidden;}
+.sk-head{position:relative;padding:18px 58px 14px 20px;border-bottom:1px solid var(--card-border);background:linear-gradient(135deg,var(--pri-soft),transparent 72%);flex-shrink:0;}
+.sk-eyebrow{font-size:10.5px;font-weight:700;letter-spacing:1.8px;color:var(--pri);text-transform:uppercase;}
+.sk-title-row{display:flex;align-items:center;gap:10px;margin-top:5px;flex-wrap:wrap;}
+.sk-title{font-family:var(--serif);font-size:21px;font-weight:700;letter-spacing:1px;color:var(--text);line-height:1.3;}
+.sk-sub{font-size:12px;color:var(--text-sub);margin-top:6px;line-height:1.55;}
+.sk-close{position:absolute;top:14px;right:14px;}
+.sk-rand{height:30px;padding:0 12px;border-radius:6px;border:1px solid var(--rule-strong);background:var(--card);color:var(--pri);font-size:12px;font-weight:600;cursor:pointer;}
+.sk-rand:hover{background:var(--pri-light);}
+.sk-body{padding:16px 18px 18px;overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch;}
+.sk-def-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 14px;border-radius:10px;border:1.5px solid var(--card-border);background:var(--bg);cursor:pointer;transition:border-color .18s ease,box-shadow .18s ease;}
+.sk-def-card.on{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri-soft);}
+.sk-def-swatches{display:flex;flex-direction:column;gap:4px;flex:none;width:44px;}
+.sk-def-swatches i{display:block;height:10px;border-radius:2px;}
+.sk-def-main{flex:1;min-width:0;}
+.sk-def-title{font-family:var(--serif);font-size:15px;font-weight:700;color:var(--text);}
+.sk-def-sub{font-size:11.5px;color:var(--text-sub);margin-top:3px;line-height:1.45;}
+.sk-badge-now{display:inline-block;padding:2px 8px;border-radius:5px;font-size:10.5px;font-weight:700;background:var(--pri);color:var(--on-pri);flex-shrink:0;}
+.sk-sec-lbl{font-size:11.5px;font-weight:700;color:var(--text-sub);letter-spacing:1px;margin:16px 0 10px;display:flex;align-items:center;gap:8px;}
+.sk-sec-lbl::after{content:"";flex:1;height:1px;background:var(--card-border);}
+.sk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.sk-card{padding:0;border:1.5px solid var(--card-border);border-radius:12px;background:var(--card);cursor:pointer;overflow:hidden;text-align:left;display:flex;flex-direction:column;font-family:inherit;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;color:var(--text);}
+.sk-card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.10);border-color:var(--pri);}
+.sk-card.on{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri-soft);}
+.sk-stage{height:106px;position:relative;padding:11px 12px 10px;overflow:hidden;border-bottom:1px solid rgba(0,0,0,.06);}
+.sk-mini-top{display:flex;align-items:center;gap:5px;margin-bottom:8px;}
+.sk-mini-dot{width:5px;height:5px;border-radius:1px;flex:none;}
+.sk-mini-brand{width:38px;height:6px;border-radius:2px;}
+.sk-mini-bar{height:4px;border-radius:2px;flex:1;opacity:.5;}
+.sk-mini-card{display:flex;align-items:center;gap:8px;padding:8px 9px;border-width:1px;border-style:solid;border-left-width:4px;}
+.sk-mini-lines{flex:1;min-width:0;}
+.sk-mini-l1{height:6px;width:64%;border-radius:2px;}
+.sk-mini-l2{height:4px;width:88%;margin-top:5px;border-radius:2px;opacity:.55;}
+.sk-mini-seal{font-size:10px;line-height:1;padding:5px 6px;font-weight:700;flex:none;font-family:"Songti SC","STSong","Noto Serif CJK SC",serif;}
+.sk-mini-chips{display:flex;gap:5px;margin-top:8px;}
+.sk-mini-chip{flex:1;height:6px;border-radius:2px;opacity:.75;}
+.sk-stage-tag{position:absolute;top:8px;right:9px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;}
+.sk-info{padding:10px 12px 12px;}
+.sk-name-row{display:flex;align-items:center;justify-content:space-between;gap:6px;}
+.sk-name{font-family:var(--serif);font-size:15px;font-weight:700;color:var(--text);letter-spacing:.5px;}
+.sk-dots{display:flex;gap:3px;flex:none;}
+.sk-dots i{width:9px;height:9px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.08);}
+.sk-tagline{font-size:11px;color:var(--text-sub);margin-top:4px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sk-foot{padding:11px 18px 14px;border-top:1px solid var(--card-border);display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex-shrink:0;background:var(--card);}
+.sk-foot-lbl{font-size:12px;font-weight:600;color:var(--text-sub);}
+.sk-classic-btns{display:flex;gap:6px;flex-wrap:wrap;flex:1;}
+.sk-classic-btns button{height:32px;padding:0 11px;font-size:12px;border-radius:6px;border:1px solid var(--rule-strong);background:var(--card);color:var(--text-sub);cursor:pointer;font-family:inherit;}
+.sk-classic-btns button:hover{border-color:var(--pri);color:var(--pri);background:var(--pri-light);}
+@media (min-width:720px){
+  .sk-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
+}
+@media (max-width:380px){
+  .sk-body{padding:12px;}
+  .sk-grid{gap:9px;}
+  .sk-title{font-size:19px;}
+}
+@media (prefers-reduced-motion:reduce){
+  .sk-card,.sk-card:hover{transition:none;transform:none;}
+}
+
 </style>
 </head>
 <body class="theme-light">
@@ -2528,12 +2650,12 @@ body.theme-dark .copy-btn,body.theme-wu .copy-btn,body.theme-cn .copy-btn{color:
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.285.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.286.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
   <div class="actions">
-    <button class="icon-btn" id="themeBtn" aria-label="深浅模式切换" title="深浅模式切换" onclick="window.toggleTheme()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><i class="ib-lbl">主题</i></button>
+    <button class="icon-btn" id="themeBtn" aria-label="皮肤衣橱" title="皮肤衣橱" onclick="window.openSkinStudio&&window.openSkinStudio()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><i class="ib-lbl">主题</i></button>
     <button class="icon-btn" id="profileBtn" aria-label="人物档案" title="人物档案" onclick="window.openProfileModal()" style="position:relative;">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3-6 7-6s7 2.4 7 6"/></svg><i class="ib-lbl">档案</i><span id="profileBadge" style="position:absolute;bottom:-2px;right:-2px;font-size:10px;background:var(--pri);color:#fff;border-radius:8px;padding:0 4px;line-height:1.2;display:none;"></span>
     </button>
@@ -3632,7 +3754,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.285.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.286.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -7966,6 +8088,13 @@ const QC_CMDS = [
   {cmd:"排行榜", label:"占卜复盘排行榜",  sub:"历史 → 排行按钮", k:"🏆", run(){ try{ window.showAccuracyDashboard&&window.showAccuracyDashboard(); }catch(_){} }},
   {cmd:"反馈",   label:"反馈问题（复制错误信息）", sub:"帮助", k:"💡", run(){ try{ window.copyErrInfo&&window.copyErrInfo(); window.showToastBottom&&window.showToastBottom('已复制设备信息，粘贴给开发者即可'); }catch(_){} }},
   {cmd:"主题",   label:"切换深浅模式",   sub:"顶栏 → ☀️/🌙", k:"🌓", run(){ try{ window.toggleTheme&&window.toggleTheme(); }catch(_){} }},
+  {cmd:"皮肤衣橱", label:"皮肤衣橱 · 换一套皮肤", sub:"6 套主题皮肤 + 经典皮肤", k:"🎨", run(){ try{ window.openSkinStudio&&window.openSkinStudio(); }catch(_){} }},
+  {cmd:"汝窑", label:"皮肤：天青汝窑", sub:"皮肤衣橱 · 浅青釉", k:"🍵", run(){ try{ window.setSkin&&window.setSkin('celadon'); }catch(_){} }},
+  {cmd:"青花", label:"皮肤：青花钴蓝", sub:"皮肤衣橱 · 蓝白瓷", k:"🏺", run(){ try{ window.setSkin&&window.setSkin('bluewhite'); }catch(_){} }},
+  {cmd:"森屿", label:"皮肤：森屿苔绿", sub:"皮肤衣橱 · 自然绿", k:"🌿", run(){ try{ window.setSkin&&window.setSkin('forest'); }catch(_){} }},
+  {cmd:"敦煌", label:"皮肤：敦煌藻井", sub:"皮肤衣橱 · 岩彩深底", k:"🪨", run(){ try{ window.setSkin&&window.setSkin('dunhuang'); }catch(_){} }},
+  {cmd:"墨玉", label:"皮肤：墨玉描金", sub:"皮肤衣橱 · 黑金", k:"⬛", run(){ try{ window.setSkin&&window.setSkin('obsidian'); }catch(_){} }},
+  {cmd:"赛博", label:"皮肤：赛博天机", sub:"皮肤衣橱 · 霓虹青粉", k:"⚡", run(){ try{ window.setSkin&&window.setSkin('cyber'); }catch(_){} }},
   {cmd:"隐私",   label:"隐私与数据说明",   sub:"帮助 / 数据管理", k:"🔐", run(){ try{ window.openPrivacyModal&&window.openPrivacyModal(); }catch(_){} }},
   {cmd:"关于",   label:"关于知命V2",       sub:"帮助", k:"ℹ️", run(){ try{ window.openPrivacyModal&&window.openPrivacyModal(); }catch(_){} }},
   {cmd:"数据",   label:"查看本机存储的数据", sub:"帮助 / 数据管理", k:"📦", run(){ try{ window.openPrivacyModal&&window.openPrivacyModal(); }catch(_){} }}
@@ -9094,6 +9223,7 @@ window._toolBoxHTML=function(){
   var G=[
     ['⭐ 核心','今日就用的 5 件事',[
       ['today','today1','🏠 今日页','此刻最该做/黄历/十神日记/每日一柱'],
+      ['today','today1','🎨 皮肤衣橱','6 套主题皮肤一键试穿','window.openSkinStudio&&window.openSkinStudio()'],
       ['grow','grow1','✎ 写日记','打开就写·多本日记', 'window.openStoryDiary&&window.openStoryDiary()'],
       ['cn','cn1','⛰️ 八字排盘','你的命盘与全部解读（含命书）'],
       ['wu','wu10','🌌 本命星盘','行星落宫/相位/四轴/行运'],
@@ -25766,6 +25896,289 @@ function openGrowJournal(){
 }
 try{ window.openStoryDiary = openStoryDiary; window.openGrowJournal = openGrowJournal; }catch(_){}
 
+/* ═══ v2.285.0 多皮肤系统「皮肤衣橱」（core 主块内，随主包加载，无额外请求） ═══ */
+(function(){
+  if(window.__skinStudioInited) return;
+  window.__skinStudioInited = true;
+  var SKIN_KEY = 'zhiming_skin_v1';
+  var ORDER = ['celadon','bluewhite','forest','dunhuang','obsidian','cyber'];
+  var PRESETS = {
+    celadon: {
+      name:'天青汝窑', tag:'雨过天青 · 釉色温润如脂', dark:false,
+      vars:{
+        '--bg':'#E4ECE8','--paper':'#E4ECE8','--card':'#F3F8F5','--surface':'#F3F8F5',
+        '--ink':'#1C2B27','--ink-2':'#475F57','--ink-3':'#566F66',
+        '--text':'#1C2B27','--text-sub':'#475F57','--text-hint':'#566F66',
+        '--card-border':'#C5D6CE','--rule':'#D0DDD5','--rule-strong':'#AEC5B9','--line':'#D0DDD5',
+        '--pri':'#2F665C','--pri-light':'#DCEAE4','--pri-dark':'#1F4A42','--pri-soft':'rgba(47,102,92,0.12)','--on-pri':'#FFFFFF',
+        '--cinnabar':'#B03A2E','--copper':'#5C7A6E','--celadon':'#356356','--good':'#356356','--bad':'#B03A2E','--warn':'#8A6B2F',
+        '--header-bg':'#E4ECE8','--input-bg':'#F8FCFA','--input-border':'#BFD2C8','--track-bg':'#DCE7E0',
+        '--btab-bg':'#F3F8F5','--btab-border':'#C5D6CE','--radius':'6px','--radius-sm':'4px',
+        '--pri-cn':'#2F665C','--pri-cn-light':'#DCEAE4','--pri-cn-dark':'#1F4A42',
+        '--pri-wu':'#4A7482','--pri-wu-light':'#E0ECEF','--pri-wu-dark':'#335866',
+        '--pri-al':'#B03A2E','--pri-al-light':'#F5E3E0','--pri-al-dark':'#8C2A21',
+        '--pri-grow':'#3F7252','--pri-grow-light':'#E0EFE5','--pri-grow-dark':'#2B523A',
+        '--ft-hi':'#2F665C','--ft-gold':'#8A6B2F','--ft-mid':'#427368','--ft-low':'#B03A2E',
+        '--card-elev':'inset 0 1px 0 rgba(255,255,255,0.85)',
+        '--tmc-shadow':'inset 0 0 0 3px #F3F8F5, inset 0 0 0 4px #B7CFC4',
+        '--body-bg-img':'repeating-linear-gradient(135deg,rgba(47,102,92,0.024) 0 1px,transparent 1px 28px),repeating-linear-gradient(45deg,rgba(47,102,92,0.018) 0 1px,transparent 1px 34px)',
+        '--body-bg-size':'auto'
+      }
+    },
+    bluewhite: {
+      name:'青花钴蓝', tag:'素胚青花 · 钴蓝双线分水', dark:false,
+      vars:{
+        '--bg':'#EDF2F6','--paper':'#EDF2F6','--card':'#FBFCFE','--surface':'#FBFCFE',
+        '--ink':'#16263E','--ink-2':'#3F5878','--ink-3':'#546E8E',
+        '--text':'#16263E','--text-sub':'#3F5878','--text-hint':'#546E8E',
+        '--card-border':'#C7D4E3','--rule':'#D3DFEB','--rule-strong':'#9FB4CC','--line':'#D3DFEB',
+        '--pri':'#1D4E89','--pri-light':'#E2ECF7','--pri-dark':'#123663','--pri-soft':'rgba(29,78,137,0.12)','--on-pri':'#FFFFFF',
+        '--cinnabar':'#B53428','--copper':'#3B6EA5','--celadon':'#2C6E63','--good':'#2C6E63','--bad':'#B53428','--warn':'#8A641C',
+        '--header-bg':'#EDF2F6','--input-bg':'#FFFFFF','--input-border':'#BCCBDD','--track-bg':'#DFE8F3',
+        '--btab-bg':'#FBFCFE','--btab-border':'#C7D4E3','--radius':'4px','--radius-sm':'2px',
+        '--pri-cn':'#1D4E89','--pri-cn-light':'#E2ECF7','--pri-cn-dark':'#123663',
+        '--pri-wu':'#5B8CC7','--pri-wu-light':'#E7F0FA','--pri-wu-dark':'#1D4E89',
+        '--pri-al':'#B53428','--pri-al-light':'#F9E8E6','--pri-al-dark':'#8A241B',
+        '--pri-grow':'#3A7A8A','--pri-grow-light':'#E4F1F4','--pri-grow-dark':'#285A66',
+        '--ft-hi':'#1D4E89','--ft-gold':'#8A6B2F','--ft-mid':'#3F7A8A','--ft-low':'#B53428',
+        '--card-elev':'inset 0 0 0 2px #FBFCFE, inset 0 0 0 3px #D3DFEB',
+        '--tmc-shadow':'inset 0 0 0 3px #FBFCFE, inset 0 0 0 4px #9FB4CC',
+        '--body-bg-img':'linear-gradient(180deg,rgba(29,78,137,0.04),transparent 40%)','--body-bg-size':'auto'
+      }
+    },
+    forest: {
+      name:'森屿苔绿', tag:'晨雾青山 · 苔痕入阶自然疗愈', dark:false,
+      vars:{
+        '--bg':'#E7EEE7','--paper':'#E7EEE7','--card':'#F8FBF7','--surface':'#F8FBF7',
+        '--ink':'#1E3024','--ink-2':'#425A48','--ink-3':'#536B58',
+        '--text':'#1E3024','--text-sub':'#425A48','--text-hint':'#536B58',
+        '--card-border':'#C9D8C7','--rule':'#D3E0D2','--rule-strong':'#ABC3AC','--line':'#D3E0D2',
+        '--pri':'#366348','--pri-light':'#DDEADF','--pri-dark':'#244B34','--pri-soft':'rgba(54,99,72,0.12)','--on-pri':'#FFFFFF',
+        '--cinnabar':'#A85330','--copper':'#5C7E52','--celadon':'#356348','--good':'#356348','--bad':'#A85330','--warn':'#87632B',
+        '--header-bg':'#E7EEE7','--input-bg':'#FCFEFC','--input-border':'#C4D5C3','--track-bg':'#E3EDE2',
+        '--btab-bg':'#F8FBF7','--btab-border':'#C9D8C7','--radius':'10px','--radius-sm':'6px',
+        '--pri-cn':'#366348','--pri-cn-light':'#DDEADF','--pri-cn-dark':'#244B34',
+        '--pri-wu':'#5F7F63','--pri-wu-light':'#E6EFE7','--pri-wu-dark':'#3D5941',
+        '--pri-al':'#A85330','--pri-al-light':'#F6E7E0','--pri-al-dark':'#7E3D20',
+        '--pri-grow':'#366348','--pri-grow-light':'#DDEADF','--pri-grow-dark':'#244B34',
+        '--ft-hi':'#366348','--ft-gold':'#87632B','--ft-mid':'#4F7B60','--ft-low':'#A85330',
+        '--card-elev':'0 6px 18px rgba(38,68,45,0.06)','--hero-shadow':'0 6px 18px rgba(38,68,45,0.07)',
+        '--tmc-shadow':'0 8px 24px rgba(38,68,45,0.08)',
+        '--body-bg-img':'linear-gradient(165deg,rgba(54,99,72,0.07),transparent 46%)','--body-bg-size':'auto'
+      }
+    },
+    dunhuang: {
+      name:'敦煌藻井', tag:'洞窟岩彩 · 石青朱砂映金箔', dark:true,
+      vars:{
+        '--bg':'#2A1F19','--paper':'#2A1F19','--card':'#3A2B22','--surface':'#3A2B22',
+        '--ink':'#F4E6D3','--ink-2':'#D9C3A5','--ink-3':'#C6AC8C',
+        '--text':'#F4E6D3','--text-sub':'#D9C3A5','--text-hint':'#C6AC8C',
+        '--card-border':'#6B4F3A','--rule':'#5A4333','--rule-strong':'#8A6849','--line':'#5A4333',
+        '--pri':'#5FA8A0','--pri-light':'#2E4746','--pri-dark':'#9AD4CC','--pri-soft':'rgba(95,168,160,0.16)','--on-pri':'#1E1712',
+        '--cinnabar':'#C94835','--copper':'#D6A84E','--celadon':'#79C4AE','--good':'#79C4AE','--bad':'#F08A76','--warn':'#E5C27A',
+        '--header-bg':'#2A1F19','--input-bg':'#2E221B','--input-border':'#6B4F3A','--track-bg':'#4B3A2D',
+        '--btab-bg':'#251B15','--btab-border':'#4E3A2B','--radius':'4px','--radius-sm':'2px',
+        '--pri-cn':'#D6A84E','--pri-cn-light':'#3D3222','--pri-cn-dark':'#E5C27A',
+        '--pri-wu':'#D97B5F','--pri-wu-light':'#463028','--pri-wu-dark':'#F0A48B',
+        '--pri-al':'#C94835','--pri-al-light':'#4A2B24','--pri-al-dark':'#F0927D',
+        '--pri-grow':'#79C4AE','--pri-grow-light':'#2B433E','--pri-grow-dark':'#A0E0CB',
+        '--ft-hi':'#5FA8A0','--ft-gold':'#D6A84E','--ft-mid':'#79B9A0','--ft-low':'#D95B43',
+        '--card-elev':'inset 0 0 0 1px rgba(214,168,78,0.14)','--card-title-color':'#E5C27A',
+        '--brand-color':'#E5C27A','--hero-eye':'#D6A84E',
+        '--tmc-shadow':'inset 0 0 0 3px #3A2B22, inset 0 0 0 4px rgba(214,168,78,0.32)',
+        '--body-bg-img':'linear-gradient(180deg,rgba(214,168,78,0.04),transparent 38%)','--body-bg-size':'auto'
+      }
+    },
+    obsidian: {
+      name:'墨玉描金', tag:'玄墨如漆 · 泥金碑帖一点朱', dark:true,
+      vars:{
+        '--bg':'#101215','--paper':'#101215','--card':'#1A1D22','--surface':'#1A1D22',
+        '--ink':'#EFE8DA','--ink-2':'#C5BEB0','--ink-3':'#ABA496',
+        '--text':'#EFE8DA','--text-sub':'#C5BEB0','--text-hint':'#ABA496',
+        '--card-border':'#343840','--rule':'#2C3038','--rule-strong':'#4A505B','--line':'#2C3038',
+        '--pri':'#D2AE63','--pri-light':'#2E2718','--pri-dark':'#E7C87E','--pri-soft':'rgba(210,174,99,0.15)','--on-pri':'#17140D',
+        '--cinnabar':'#B83527','--copper':'#D2AE63','--celadon':'#8CC4A6','--good':'#8CC4A6','--bad':'#F08070','--warn':'#E7C87E',
+        '--header-bg':'#101215','--input-bg':'#15181D','--input-border':'#3A3F49','--track-bg':'#2C313A',
+        '--btab-bg':'#121418','--btab-border':'#2C3038','--radius':'2px','--radius-sm':'2px',
+        '--pri-cn':'#D2AE63','--pri-cn-light':'#2E2718','--pri-cn-dark':'#E7C87E',
+        '--pri-wu':'#A99B7B','--pri-wu-light':'#2A261D','--pri-wu-dark':'#D6C9A8',
+        '--pri-al':'#C94835','--pri-al-light':'#3A201B','--pri-al-dark':'#F0927D',
+        '--pri-grow':'#8CC4A6','--pri-grow-light':'#22332B','--pri-grow-dark':'#AADCC0',
+        '--ft-hi':'#D2AE63','--ft-gold':'#E7C87E','--ft-mid':'#7FA3B5','--ft-low':'#E07868',
+        '--card-elev':'inset 0 0 0 1px rgba(210,174,99,0.08)','--card-title-color':'#D2AE63',
+        '--brand-color':'#E7C87E','--hero-eye':'#D2AE63',
+        '--tmc-shadow':'inset 0 0 0 3px #1A1D22, inset 0 0 0 4px rgba(210,174,99,0.34)',
+        '--body-bg-img':'linear-gradient(180deg,rgba(210,174,99,0.035),transparent 40%)','--body-bg-size':'auto'
+      }
+    },
+    cyber: {
+      name:'赛博天机', tag:'霓虹罗庚 · 激光青撞信号粉', dark:true,
+      vars:{
+        '--bg':'#0B101B','--paper':'#0B101B','--card':'#131B2C','--surface':'#131B2C',
+        '--ink':'#E6F7FF','--ink-2':'#A8C6DE','--ink-3':'#8BA9C7',
+        '--text':'#E6F7FF','--text-sub':'#A8C6DE','--text-hint':'#8BA9C7',
+        '--card-border':'#26405C','--rule':'#1F334B','--rule-strong':'#3A5A80','--line':'#1F334B',
+        '--pri':'#3AE8E2','--pri-light':'#12303E','--pri-dark':'#7FF5EF','--pri-soft':'rgba(58,232,226,0.13)','--on-pri':'#06202A',
+        '--cinnabar':'#C9226E','--copper':'#5C9DFF','--celadon':'#4AE8C8','--good':'#4AE8C8','--bad':'#FF6B9E','--warn':'#FFC857',
+        '--header-bg':'#0B101B','--input-bg':'#0E1726','--input-border':'#264A68','--track-bg':'#1D2D44',
+        '--btab-bg':'#0A0F1A','--btab-border':'#1F334B','--radius':'0px','--radius-sm':'0px',
+        '--pri-cn':'#3AE8E2','--pri-cn-light':'#12303E','--pri-cn-dark':'#7FF5EF',
+        '--pri-wu':'#FF4D9D','--pri-wu-light':'#3A162C','--pri-wu-dark':'#FF7FBC',
+        '--pri-al':'#C9226E','--pri-al-light':'#36152B','--pri-al-dark':'#FF6BAE',
+        '--pri-grow':'#4AE8C8','--pri-grow-light':'#10302E','--pri-grow-dark':'#7FF5E2',
+        '--ft-hi':'#3AE8E2','--ft-gold':'#FFC857','--ft-mid':'#8B9BFF','--ft-low':'#FF4D9D',
+        '--serif':'ui-monospace,SFMono-Regular,Menlo,Consolas,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",monospace',
+        '--hero-shadow':'0 0 24px rgba(58,232,226,0.10)','--hero-eye':'#3AE8E2','--brand-color':'#3AE8E2',
+        '--card-elev':'0 0 16px rgba(58,232,226,0.05)',
+        '--tmc-shadow':'0 0 0 1px rgba(58,232,226,0.22), 0 0 26px rgba(58,232,226,0.08)',
+        '--body-bg-img':'linear-gradient(rgba(58,232,226,0.05) 1px,transparent 1px),linear-gradient(90deg,rgba(58,232,226,0.05) 1px,transparent 1px)',
+        '--body-bg-size':'28px 28px'
+      }
+    }
+  };
+
+  var ALL_KEYS = [];
+  ORDER.forEach(function(k){
+    var vs = PRESETS[k].vars;
+    for(var key in vs){ if(Object.prototype.hasOwnProperty.call(vs,key) && ALL_KEYS.indexOf(key)<0) ALL_KEYS.push(key); }
+  });
+
+  var metaTheme = document.querySelector('meta[name="theme-color"]');
+  var origMetaColor = metaTheme ? (metaTheme.getAttribute('content') || '#8B6F47') : '#8B6F47';
+
+  function toast(msg){
+    try{ if(typeof window.showToast==='function'){ window.showToast(msg,'info',1500); return; } }catch(_){}
+    try{ if(typeof window.showToastBottom==='function'){ window.showToastBottom(msg); } }catch(_){}
+  }
+
+  function currentKey(){ return (document.body && document.body.getAttribute('data-skin')) || 'default'; }
+
+  window.setSkin = function(key, silent){
+    try{
+      var b = document.body; if(!b) return 'default';
+      for(var i=0;i<ALL_KEYS.length;i++){ try{ b.style.removeProperty(ALL_KEYS[i]); }catch(_e){} }
+      if(!key || key==='default' || !PRESETS[key]){
+        b.removeAttribute('data-skin');
+        try{ localStorage.removeItem(SKIN_KEY); }catch(_l){}
+        if(metaTheme) metaTheme.setAttribute('content', origMetaColor);
+        if(document.getElementById('skinStudioModal')) renderStudioBody();
+        if(!silent) toast('已恢复默认纸墨皮肤');
+        return 'default';
+      }
+      var p = PRESETS[key], v = p.vars;
+      for(var k in v){ if(Object.prototype.hasOwnProperty.call(v,k)) b.style.setProperty(k, v[k]); }
+      b.setAttribute('data-skin', key);
+      try{ localStorage.setItem(SKIN_KEY, key); }catch(_l2){}
+      if(metaTheme) metaTheme.setAttribute('content', v['--bg']);
+      if(document.getElementById('skinStudioModal')) renderStudioBody();
+      if(!silent) toast('已换上「' + p.name + '」');
+      return key;
+    }catch(e){ return 'err'; }
+  };
+  window.SKIN_PRESETS = PRESETS;
+
+  function stageHTML(p){
+    var v = p.vars;
+    var cur = currentKey();
+    var h = '<div class="sk-stage" style="background:' + v['--bg'] + ';">';
+    h += '<div class="sk-mini-top"><span class="sk-mini-dot" style="background:' + v['--cinnabar'] + ';"></span>'
+      + '<span class="sk-mini-brand" style="background:' + v['--pri'] + ';"></span>'
+      + '<span class="sk-mini-bar" style="background:' + v['--text-sub'] + ';"></span></div>';
+    h += '<div class="sk-mini-card" style="background:' + v['--card'] + ';border-color:' + v['--rule'] + ';border-left-color:' + v['--cinnabar'] + ';border-radius:' + v['--radius'] + ';">'
+      + '<div class="sk-mini-lines"><div class="sk-mini-l1" style="background:' + v['--text'] + ';"></div><div class="sk-mini-l2" style="background:' + v['--text-sub'] + ';"></div></div>'
+      + '<div class="sk-mini-seal" style="background:' + v['--cinnabar'] + ';color:#FFF9F3;border-radius:' + v['--radius-sm'] + ';">吉</div></div>';
+    h += '<div class="sk-mini-chips"><span class="sk-mini-chip" style="background:' + v['--pri'] + ';"></span>'
+      + '<span class="sk-mini-chip" style="background:' + v['--ft-gold'] + ';"></span>'
+      + '<span class="sk-mini-chip" style="background:' + v['--copper'] + ';"></span></div>';
+    if(cur === p.key) h += '<span class="sk-stage-tag" style="background:' + v['--pri'] + ';color:' + v['--on-pri'] + ';">使用中</span>';
+    return h + '</div>';
+  }
+
+  function cardHTML(key){
+    var p = PRESETS[key]; p.key = key;
+    var v = p.vars;
+    var on = currentKey() === key;
+    return '<button type="button" class="sk-card' + (on ? ' on' : '') + '" data-skinkey="' + key + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="window.setSkin(\'' + key + '\')">'
+      + stageHTML(p)
+      + '<div class="sk-info"><div class="sk-name-row"><span class="sk-name">' + p.name + '</span>'
+      + '<span class="sk-dots"><i style="background:' + v['--pri'] + ';"></i><i style="background:' + v['--cinnabar'] + ';"></i><i style="background:' + v['--ft-gold'] + ';"></i></span></div>'
+      + '<div class="sk-tagline">' + p.tag + '</div></div></button>';
+  }
+
+  function renderStudioBody(){
+    var box = document.getElementById('skinStudioBody');
+    if(!box) return;
+    var st = box.scrollTop;
+    var cur = currentKey();
+    var h = '<button type="button" class="sk-def-card' + (cur==='default' ? ' on' : '') + '" onclick="window.setSkin(\'default\')">'
+      + '<div class="sk-def-swatches"><i style="background:#3E5C6B;"></i><i style="background:#B23A2E;"></i><i style="background:#F6F1E7;border:1px solid #D8CBB8;"></i></div>'
+      + '<div class="sk-def-main"><div class="sk-def-title">默认纸墨 · 随页换装</div><div class="sk-def-sub">回归经典「校样本」：今日青墨、中式古铜、西玄星夜随页自动切换</div></div>'
+      + (cur==='default' ? '<span class="sk-badge-now">使用中</span>' : '') + '</button>';
+    h += '<div class="sk-sec-lbl">六套主题皮肤 · 点卡片即穿</div><div class="sk-grid">';
+    ORDER.forEach(function(k){ h += cardHTML(k); });
+    h += '</div>';
+    box.innerHTML = h;
+    box.scrollTop = st;
+  }
+
+  function ensureStudioDOM(){
+    var m = document.getElementById('skinStudioModal');
+    if(m) return m;
+    m = document.createElement('div');
+    m.className = 'modal-mask sk-mask';
+    m.id = 'skinStudioModal';
+    m.style.display = 'none';
+    m.setAttribute('onclick', 'if(event.target===this)window.closeSkinStudio()');
+    var classic = [['浅色','light'],['深色','dark'],['国风古铜','cn'],['星夜紫玄','wu'],['黄历朱砂','al']];
+    var cb = '';
+    classic.forEach(function(it){ cb += '<button type="button" onclick="window._skinUseClassic(\'' + it[1] + '\')">' + it[0] + '</button>'; });
+    m.innerHTML = '<div class="modal sk-modal" role="dialog" aria-modal="true" aria-label="皮肤衣橱">'
+      + '<div class="sk-head"><div class="sk-eyebrow">SKIN ATELIER · 皮肤衣橱</div>'
+      + '<div class="sk-title-row"><div class="sk-title">今天用什么心境看命</div><button class="sk-rand" type="button" onclick="window._skinRandom()">🎲 随机一套</button></div>'
+      + '<div class="sk-sub">6 套原创皮肤 + 经典纸墨 · 点卡片立即试穿，全站即时生效 · 自动记在本机</div>'
+      + '<button class="sk-close modal-close" type="button" aria-label="关闭皮肤衣橱" onclick="window.closeSkinStudio()">✕</button></div>'
+      + '<div class="modal-body sk-body" id="skinStudioBody"></div>'
+      + '<div class="sk-foot"><span class="sk-foot-lbl">经典皮肤直达</span><div class="sk-classic-btns">' + cb + '</div></div>'
+      + '</div>';
+    document.body.appendChild(m);
+    return m;
+  }
+
+  window.openSkinStudio = function(){
+    try{
+      ensureStudioDOM();
+      renderStudioBody();
+      if(window.__openModalById) window.__openModalById('skinStudioModal', {zIndex:'999998'});
+      else document.getElementById('skinStudioModal').style.display = 'flex';
+      return true;
+    }catch(e){ return false; }
+  };
+  window.closeSkinStudio = function(){
+    try{
+      if(window.__closeModalById) window.__closeModalById('skinStudioModal');
+      else { var m = document.getElementById('skinStudioModal'); if(m) m.style.display = 'none'; }
+    }catch(_){}
+  };
+  window._skinUseClassic = function(t){
+    window.setSkin('default', true);
+    try{ if(window.setTheme) window.setTheme(t); }catch(_){}
+    renderStudioBody();
+    toast('已切换经典主题');
+  };
+  window._skinRandom = function(){
+    var pool = ORDER.filter(function(k){ return k !== currentKey(); });
+    var pick = pool[Math.floor(Math.random() * pool.length)] || ORDER[0];
+    window.setSkin(pick);
+  };
+
+  /* 启动即恢复本机皮肤：内联变量不受后续 switchTab / applyThemeClass 改 class 影响 */
+  try{ var saved = localStorage.getItem(SKIN_KEY); if(saved) window.setSkin(saved, true); }catch(_s){}
+  document.addEventListener('DOMContentLoaded', function(){
+    try{ var s = localStorage.getItem(SKIN_KEY); if(s && document.body.getAttribute('data-skin') !== s) window.setSkin(s, true); }catch(_e){}
+  });
+})();
+
+
 </script>
 <div id="liupaiModal" class="liupai-panel-overlay" style="display:none;" onclick="if(event.target===this)closeLiupaiModal()">
   <div class="liupai-card">
@@ -27183,7 +27596,7 @@ function _lenormandAIEnhance(cards, spreadType){
       /* v2.179 视觉焕新：SVG 图标已随主题色自适应，跳过 emoji 覆盖 */
       if(btn.querySelector('svg')) { /* keep svg */ }
       else { var em = btn.querySelector('.ib-emoji'); if(em){ em.textContent = map[theme] || '☀️'; } else { btn.textContent = map[theme] || '☀️'; } }
-      btn.title = '当前主题: ' + (theme==='auto'?'自动':theme==='light'?'浅色':theme==='dark'?'深色':theme==='wu'?'星夜':theme==='cn'?'国风':'玄学') + ' (点击切换)';
+      btn.title = '当前主题: ' + (theme==='auto'?'自动':theme==='light'?'浅色':theme==='dark'?'深色':theme==='wu'?'星夜':theme==='cn'?'国风':'玄学') + ' (点击打开皮肤衣橱)';
     }
   }
 
