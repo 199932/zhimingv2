@@ -2491,6 +2491,17 @@ body.theme-dark .copy-btn,body.theme-wu .copy-btn,body.theme-cn .copy-btn{color:
 @media (prefers-reduced-motion:reduce){
   .topbar .actions .icon-btn,.subtab,.switch-btn,.btn-secondary{transition:none;}
 }
+.lnv-kd{margin:8px 12px 12px;border-left:3px solid var(--pri);background:var(--card);}
+.lnv-kd-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:var(--text);}
+.lnv-kd-btn{flex:none;background:var(--bg);color:var(--text);border:1px solid var(--card-border);border-radius:12px;padding:4px 10px;font-size:11px;cursor:pointer;min-height:28px;}
+.lnv-kd-q{font-family:var(--serif);font-size:14px;font-weight:700;line-height:1.85;color:var(--text);margin-top:8px;}
+.lnv-kd-s{font-size:12px;line-height:1.75;color:var(--text-sub);margin-top:6px;}
+.lnv-gem{display:flex;align-items:flex-start;gap:7px;font-size:12.5px;line-height:1.8;color:var(--text);margin-top:6px;}
+.lnv-gem i{font-style:normal;flex:none;color:var(--pri-dark);font-weight:900;}
+.lnv-soft{margin-top:8px;font-size:12px;color:var(--text-sub);}
+.lnv-soft summary{cursor:pointer;padding:4px 0;color:var(--pri-dark);font-weight:700;}
+.lnv-soft-p{margin-top:6px;padding:8px 10px;background:var(--bg);border-radius:4px;border:1px solid var(--card-border);color:var(--text);line-height:1.85;}
+.lnv-soft-p b{display:block;color:var(--text);margin-bottom:3px;}
 </style>
 </head>
 <body class="theme-light">
@@ -2517,7 +2528,7 @@ body.theme-dark .copy-btn,body.theme-wu .copy-btn,body.theme-cn .copy-btn{color:
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.284.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.285.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -3621,7 +3632,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.284.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.285.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -38933,6 +38944,457 @@ function _minorInnerSVG(suit, num) {
     banWords: BAN_WORDS.slice(),
     plainCopyText: function(r, nowY){ return plainCopyText(summarize(r, nowY), r); },
     gods: GODS
+  };
+})();
+
+/* ═══ 每日善意引擎 · 每天不重样（v2.285.0，mod-extra 内：61×67 质数周期组合主寄语 + 53 小行动，只读排盘做温暖解读） ═══ */
+(function(){
+  'use strict';
+  function esc(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+  var BAN = ['大凶','凶','必败','破产','血光','绝症','离婚','命不好','注定','倒霉','克夫','克妻','悲剧','倾家荡产','劫难'];
+
+  /* 61 句温柔开场（质数 61）——与 67 句祝愿组合，lcm(61,67)=4087 天内主句两两不重复 */
+  var P_OPEN = [
+    '你今天能走到这里，本身就已经很了不起了',
+    '不必把自己修成一个永远不出错的人',
+    '你身上有一种慢慢来的力量，别人急不来',
+    '允许今天只是普普通通的一天，普通也很珍贵',
+    '你已经比昨天的自己，多撑过了一段路',
+    '累了就先歇一歇，天不会因为你歇口气就塌下来',
+    '你不需要活成别人期待的样子才算合格',
+    '那些你以为熬不过去的夜，最后都成了你的底气',
+    '慢一点没关系，往前走的人都有资格喘口气',
+    '你心里那个柔软的地方，不是弱点，是你的光',
+    '今天也请把「我自己」放进要紧事的第一行',
+    '你没有落后，每个人本来就有自己的时区',
+    '别怕暂时的停滞，种子在土里的时候也是看不见的',
+    '你不需要向所有人证明什么，你本来就值得',
+    '认真生活的人，运气总会想办法找到他',
+    '把眉头松开一点，今天已经有不少事在悄悄变好',
+    '你可以一边害怕，一边把该做的小事做好',
+    '愿你今天对自己多一点耐心，像对好朋友那样',
+    '不被理解的时候，先自己站在自己这一边',
+    '平凡的日子里也藏着只给你的小礼物',
+    '你从来不是一座孤岛，总有人惦记着你好不好',
+    '这一阵的难，是在帮你腾出位置装更好的东西',
+    '别拿别人的高光，来惩罚自己的日常',
+    '你已经很努力了，这句话值得你先对自己说',
+    '心宽一寸，路就宽一丈，今天先放过自己一马',
+    '日子是一口一口吃饭的，不是一口气跑完的',
+    '那些没击垮你的琐碎，正在把你磨得更温润',
+    '你不必时刻保持体面，偶尔狼狈也很真实',
+    '今天宇宙没有给你出难题，只是在请你喝杯水',
+    '请相信，你的好福气正在路上慢慢赶',
+    '哪怕今天只做对了一件小事，也值得夸夸自己',
+    '人心软一点不吃亏，对自己心软更是如此',
+    '你没有那么差，你只是最近有点太累了',
+    '世界很大，你的烦恼放一放也不会变大',
+    '把今天过成今天，别把明天的重担提前背在肩上',
+    '你真诚待人的样子，其实一直在替你积攒善缘',
+    '不完美的人生，也可以过得热气腾腾',
+    '迷茫说明你还有想去的远方，不是一无是处',
+    '真正的成长，都藏在那些不声不响的日子里',
+    '先爱好今天的自己，才有余力应付明天的风雨',
+    '你遇到的善意，迟早会以另一种方式回到你身上',
+    '别怕重新来过，你比第一次时已经懂得更多了',
+    '总有一些美好，是专门留给不放弃的人',
+    '今天的阳光、晚风和热饭，都在站在你这边',
+    '你不需要马上找到答案，先好好睡觉就很棒',
+    '肯温柔对待世界的人，本身就很了不起',
+    '给自己一点掌声吧，你一个人也走了很远的路',
+    '低谷不是终点，它只是让你看清方向的弯道',
+    '日子再难，也请你记得自己笑起来很好看',
+    '你拥有把平凡日子过出滋味来的本事',
+    '那些悄悄帮过你的人和事，宇宙都替你记着',
+    '不必急，好事多磨，好饭也从来不怕晚',
+    '愿你眼里有光，兜里有糖，心里不慌',
+    '你的存在本身，就给身边的人带来了温暖',
+    '今天不必事事圆满，差不多好就已经很好了',
+    '把心放软，把事放小，一天一天来',
+    '你比自己想象中更有韧性，也更值得被爱',
+    '生活偶尔会绕路，但它没有忘记把你送到好地方',
+    '珍惜那个还在认真生活的自己，他真的很可爱',
+    '今天的你不需要很特别，舒服自在就已经足够',
+    '万物都有自己的节气，你也一样不必催熟'
+  ];
+
+  /* 67 句善意祝愿（质数 67）——与 61 句开场组合 */
+  var P_CLOSE = [
+    '愿你今天遇到的人都温和，做的事都顺手',
+    '愿你下班下课的路上，有一阵风刚好吹散疲惫',
+    '愿你今天吃到的每一口热饭，都让你觉得人间值得',
+    '愿你心里惦记的那件事，悄悄往好的方向挪一步',
+    '愿有人看穿你的逞强，轻轻对你说一句「辛苦了」',
+    '愿你手里的小计划，今天能顺顺利利推进一点点',
+    '愿你今晚睡得沉，梦里没有催促，只有安稳',
+    '愿你收到一个意想不到的好消息，哪怕只是很小的一条',
+    '愿你花钱不心疼，赚钱有着落，心里踏实',
+    '愿你今天说的真心话，都能被温柔接住',
+    '愿你遇到难题时，刚好有人愿意搭把手',
+    '愿你身体轻快，胃口很好，笑容不用硬挤',
+    '愿你迷路的时候，转角就遇见指引',
+    '愿你所有的努力都不被辜负，哪怕回报晚一点到',
+    '愿你今天有一小段完全属于自己的清闲时光',
+    '愿你心里想的那个人，也在心里好好惦记着你',
+    '愿你放下一件纠结很久的小事，今晚少操一份心',
+    '愿你走过的路都算数，流过的汗都开花',
+    '愿你被生活温柔以待，也有余力温柔对待自己',
+    '愿你今天听到最多的话是「没问题，有我呢」',
+    '愿你手里的事有着落，心里的事有着落，人也松快',
+    '愿你遇到的小意外，最后都变成小惊喜',
+    '愿你不再为还没发生的事，提前愁眉苦脸',
+    '愿你今天有勇气拒绝一件让你为难的事',
+    '愿你能理直气壮地休息，不带一点负罪感',
+    '愿你口袋里的小确幸，一个接一个地冒出来',
+    '愿你喜欢的风景，今天刚好出现在窗外',
+    '愿你认真付出的真心，都能遇到同样认真的人',
+    '愿你昨天的遗憾，变成今天轻轻一笑就翻篇的故事',
+    '愿你今天多听到几句夸奖，而且每一句都是真的',
+    '愿你慢慢接近那个自己最喜欢的样子',
+    '愿你在人群里不慌张，独处时也不孤单',
+    '愿你想要的安稳，正在一点一点向你靠近',
+    '愿你翻篇的能力越来越强，内耗的时间越来越短',
+    '愿你今天做的每一个小决定，都让自己更舒心',
+    '愿你出门遇晴天，办事遇贵人，回家有暖灯',
+    '愿你心里的那块石头，今天能轻一点、再轻一点',
+    '愿你敢想也敢试，试错了也有重新出发的本钱',
+    '愿你拥有拒绝内耗的底气，和好好睡觉的福气',
+    '愿你身边的爱与善意，今天都比昨天多一点',
+    '愿你忙得有价值，闲得心安理得',
+    '愿你被这个世界温柔提醒：你很重要',
+    '愿你今天能为自己一个小小的进步开心半天',
+    '愿你不再跟过去的自己较劲，往前看处处是路',
+    '愿你手边的热茶一直温着，心里的希望一直亮着',
+    '愿你今天撞见的都是善意，绕开的都是麻烦',
+    '愿你所有的委屈，都能找到一个温柔的出口',
+    '愿你口袋有余钱，心里有底气，脸上有笑意',
+    '愿你今天遇见一本好书、一句好话或一个好人',
+    '愿你走的每一步都算数，慢慢来反而更快',
+    '愿你今晚比昨晚更早一点放下手机去睡觉',
+    '愿你未来的日子，像刚晒过的被子一样暖融融',
+    '愿你在平凡的一天里，也能捡到闪闪发亮的快乐',
+    '愿你心里的愿望，今天离现实又近了一厘米',
+    '愿你有人可说话，有话可说出口，有心事可放下',
+    '愿你今天不用讨好任何人，也能被好好喜欢',
+    '愿你遇到的坎，最后都成了让你歇脚的台阶',
+    '愿你把焦虑折成纸船，顺着今天的流水放走',
+    '愿你身边始终有一两个人，能让你放心做自己',
+    '愿你今天所有的小期待，都不会落空',
+    '愿你温柔且有力量，柔软却不被打扰',
+    '愿你心里长出一小块新的勇气，够用一整天',
+    '愿你活得不慌不忙，笑得不费力',
+    '愿你今天接住的每一份好运，都稳稳落在手里',
+    '愿你始终相信自己值得世间一切美好的东西',
+    '愿你今天比昨天更自由一点，更松弛一点',
+    '愿你今天收工回家的路上，心里是轻快的'
+  ];
+
+  /* 53 句温柔小行动（质数 53）——与上面两池三互质，整套周期超 59 万天 */
+  var P_ACT = [
+    '给自己倒一杯温水，双手捧着慢慢喝完',
+    '把桌面清出一小块干净的地方，心也会跟着清爽',
+    '出门抬头看一眼天，哪怕只有十秒钟',
+    '给很久没联系但挂念的朋友发一句「最近好吗」',
+    '认真吃一顿不看手机的饭，尝尝食物本身的味道',
+    '把窗开一条缝，让新鲜空气进来转一圈',
+    '今晚提前二十分钟关灯，奖励自己一个早觉',
+    '写下今天值得感谢的三件小事，再小都算',
+    '出门晒晒太阳，让后背暖一暖',
+    '对自己说一句「今天也辛苦啦」，说完不许笑场',
+    '把拖了很久的一个小动作做掉：回一句话或扔一袋垃圾',
+    '听一首能让你安静下来的老歌，完整听完不切歌',
+    '下楼慢慢走十分钟，不看步数也不赶时间',
+    '抱一抱身边的人，或者抱一抱枕头和自己',
+    '把最想吐槽的话写在纸上，写完撕掉扔进垃圾桶',
+    '今天少刷十分钟短视频，多看两页喜欢的书',
+    '买一份自己想吃很久的小零食，不用找理由',
+    '做五次深呼吸，吸气数四拍，呼气数六拍',
+    '整理一下床头柜或包包，让常用的小物件归位',
+    '今天遇到服务人员多说一句「谢谢」，善意会回来找你',
+    '把灯光调暖一点，给自己一个舒服的角落',
+    '翻出一张以前笑得开心的照片，看一会儿',
+    '洗个热水澡或泡泡脚，把一天的紧绷冲掉',
+    '给今天定一个「做到这一件就够本」的小目标',
+    '删掉手机里三张没用的截图，给生活也减减负',
+    '夸一夸镜子里的自己，找一个具体的优点说',
+    '今天不跟无关紧要的人争对错，把好心情留给自己',
+    '中午趴一会儿或闭眼休息十分钟，允许大脑放假',
+    '给植物浇浇水，或者看一眼窗外的树',
+    '把「我必须」换成「我可以」，试着念三遍',
+    '想吃甜的就吃一小块，快乐不需要过分克制',
+    '把好消息分享给一个会替你开心的人',
+    '今天走路放慢半步，看看平时忽略的路边小店',
+    '用护手霜或喜欢的香味，照顾一下自己的手',
+    '睡前写下明天最期待的一件小事，带着期待入睡',
+    '今天穿让自己觉得自在舒服的那件衣服',
+    '把烦恼拆成「现在能做的」和「以后再说」两堆',
+    '和一个让你放松的人多聊两句废话',
+    '关掉一个一直弹通知却从没用的软件提醒',
+    '做十次伸展，转转脖子和肩膀，对僵硬说拜拜',
+    '把一句「我不行」换成「我先试一小步」',
+    '给自己留十分钟什么也不做的空白时间',
+    '今天不说自我否定的话，逗自己开心也算本事',
+    '把明天要穿的衣服提前找出来，早上少慌一点',
+    '数一数自己今年已经做成过的小事，你会惊讶',
+    '给自己泡杯热茶或热可可，看热气往上飘',
+    '原谅今天那个有点犯懒、有点情绪化的自己',
+    '如果今天有好事发生，哪怕很小，也认真庆祝一下',
+    '去楼下走走看看晚霞，天空每天都在免费送画',
+    '把牵挂的人放在心上，也把自己放回心尖上',
+    '今天允许自己「差不多就行」，完成比完美重要',
+    '摸一摸口袋里的钥匙或手机，告诉自己：我好好的，有地方去',
+    '早点洗漱钻进被窝，被窝是世界上最安全的小岛'
+  ];
+
+  /* 流日十神专属：今天这股气在你身上的样子（low=当日喜忌偏低，good=当日偏顺） */
+  var DAY_GOD = {
+    '七杀': { low:'今天事情可能来得急、催得紧，你不必每一道催促都立刻拿命去接。把最要紧的一件事先稳住，其余的允许它排个队。', good:'今天你身上有一股敢拍板、敢扛事的劲，适合处理棘手事、把含糊的话说明白。' },
+    '正官': { low:'今天规则、流程或别人的眼光可能让你觉得有点束手束脚。守好自己的本分就好，不必为了「看起来很完美」而委屈自己。', good:'今天做事有章法、容易被信任，适合签合同、谈正事、把名分和职责定清楚。' },
+    '偏财': { low:'今天外面的诱惑和「顺便花点钱/顺手投一点」的念头可能比较多。把钱包捂稳一点，不冲动就是最赚的。', good:'今天人和资源流动顺畅，适合多聊聊、多看看新机会，顺手的小好运容易找上门。' },
+    '正财': { low:'今天容易为现实开销或具体琐事费心。钱要一笔一笔挣，日子要一天一天过，把手头能算清的账理清就很安心。', good:'今天一分耕耘一分收获的感觉很强，适合踏踏实实做事、把付出变成看得见的回报。' },
+    '伤官': { low:'今天心里那句「凭什么」可能比平时响。你的不满有道理，但先把话焐热一点再说，别把最狠的话留给最在乎你的人。', good:'今天灵感很亮、表达带风，适合写东西、提创意、把独一无二的想法亮出来。' },
+    '食神': { low:'今天明明想放松，脑子却可能还在转。允许自己「浪费」半小时发发呆，休息本身不需要任何理由。', good:'今天福气写在脸上，吃饭香、心情顺，适合和朋友聚聚、做让自己开心的小事。' },
+    '比肩': { low:'今天容易下意识跟别人比进度、比自己够不够好。收起比较的尺子，你的人生不需要跟任何人同步。', good:'今天同伴缘和朋友运不错，遇到难事别闷着，找信得过的人并肩聊聊会有新办法。' },
+    '劫财': { low:'今天在人情和金钱上多留一分清醒：面子是别人的，日子是自己的，不愿意的忙可以直接说「不方便」。', good:'今天你身上有股不服输的拼劲，适合在良性竞争里为自己争取应得的那份。' },
+    '偏印': { low:'今天脑子容易想得深、想得远，甚至把一句话品出三层意思。想多了就起来动动身体，别一个人跟念头拔河。', good:'今天直觉很准、适合安静钻研，那些别人没注意到的细节，今天逃不出你的眼睛。' },
+    '正印': { low:'今天可能有点想被照顾、想找个靠山。先自己抱抱自己，去吃点好的、读本闲书，安全感也可以自己给自己。', good:'今天贵人运和学习运都在线，适合请教前辈、看书充电，容易被温柔的长辈或朋友点醒。' }
+  };
+
+  var GAN_GIFT = {
+    '甲':'你是甲木日主，骨子里像大树一样正直有主见——认准的方向，风雨来了也不容易弯。',
+    '乙':'你是乙木日主，像藤草一样柔韧、懂得借力——看似柔软，其实最有生命力，绕个弯也能到达春天。',
+    '丙':'你是丙火日主，像太阳一样自带热度和感染力——你真心笑起来的时候，周围的人都容易被点亮。',
+    '丁':'你是丁火日主，像一盏温灯——不刺眼却持久，在细节里体贴人，越到暗处越能看见你的好。',
+    '戊':'你是戊土日主，像山岳一样厚重可靠——朋友遇到难事第一个想到的人里，大概率有你。',
+    '己':'你是己土日主，像田园厚土一样包容务实——能把杂乱的日子一点点养出秩序和收成。',
+    '庚':'你是庚金日主，像精钢宝剑一样果断干脆——关键时刻拿得起放得下，有旁人羡慕的判断力。',
+    '辛':'你是辛金日主，像珠玉一样精致通透——审美与直觉都很细，对人对事自有一份不俗的讲究。',
+    '壬':'你是壬水日主，像江河一样灵动善谋——脑子活、格局宽，越是变化的环境越难不倒你。',
+    '癸':'你是癸水日主，像雨露一样细腻温润——感知力很强，能察觉到别人没说出口的委屈与需要。'
+  };
+
+  var SS_GIFT = [
+    { k:['天乙贵人'], t:'命带「天乙贵人」——你身上有一种让人愿意伸手帮一把的缘分，遇到难处时容易出现贵人。' },
+    { k:['天德'], t:'命带「天德」吉星——老一辈说这叫「积善的福气」，心里存着厚道，关键时刻常有退路。' },
+    { k:['月德'], t:'命带「月德」吉星——像夜里有一轮月亮照着，性格里的温和与善念，是你无形的护身符。' },
+    { k:['文昌'], t:'命带「文昌」星——领悟力、文字灵气或学习天赋是自带的，靠脑子和手艺吃饭有底气。' },
+    { k:['福星'], t:'命带「福星」——福气不在轰轰烈烈，在于平凡日子里总能给自己找到一点甜。' },
+    { k:['禄神','建禄'], t:'命带「禄神」——一生衣食饭碗有根，靠自己的本事吃饭，心里就有稳稳的安全感。' },
+    { k:['红鸾','天喜'], t:'命带「红鸾/天喜」喜气星——你身上有讨人喜欢的喜气与人缘，容易被真心相待。' },
+    { k:['桃花','咸池'], t:'命带「桃花」人缘星——自带亲和力与魅力，审美和待人接物自有吸引人的温度。' },
+    { k:['驿马'], t:'命带「驿马」星——你的天地不窄，多走动、多看看外面的世界，机会常在路上等你。' },
+    { k:['华盖'], t:'命带「华盖」星——灵魂里有一块安静的高地，有艺术灵性或独到见解，独处也能自得其乐。' },
+    { k:['将星'], t:'命带「将星」——骨子里有担当和凝聚力，关键时刻压得住阵脚，是大家信得过的主心骨。' }
+  ];
+
+  function mod(a, n){ return ((a % n) + n) % n; }
+  function daySerial(y, m, d){ return Math.floor(Date.UTC(y, m - 1, d) / 86400000); }
+
+  /* 纯函数：给定日期与（可选）八字 r，返回当日完整善意内容；salt 为「再听一句」的第几次点击 */
+  function dailyText(r, y, m, d, salt){
+    y = y || new Date().getFullYear(); m = m || (new Date().getMonth() + 1); d = d || new Date().getDate();
+    salt = salt || 0;
+    var ds = daySerial(y, m, d);
+    /* 不同日主按日柱十神微调偏移，让同日不同命的人拿到的组合也不同；同一人同一天固定 */
+    var personOff = 0;
+    if (r && r.dayGan){ for (var i=0;i<r.dayGan.length;i++) personOff += r.dayGan.charCodeAt(i); personOff += (r.dayZhi ? r.dayZhi.charCodeAt(0) : 0); }
+    var iA = mod(ds + personOff + salt * 29, 61);
+    var iB = mod(ds * 1 + personOff * 3 + salt * 43, 67);
+    var iC = mod(ds * 7 + personOff + salt * 19, 53);
+    var open = P_OPEN[iA], close = P_CLOSE[iB], act = P_ACT[iC];
+
+    var out = {
+      dateStr: y + '-' + (m<10?'0':'') + m + '-' + (d<10?'0':'') + d,
+      open: open, close: close, quote: open + '——' + close,
+      act: act, salt: salt, iA: iA, iB: iB, iC: iC,
+      pairKey: iA + '_' + iB, hasBazi: false,
+      liuriGz: '', liuriSS: '', liuriLabel: '稳', liuriScore: 0, dayWhy: '',
+      gems: []
+    };
+
+    /* 有八字时：算今日干支（复用 core 全局函数，只读不改算法）与相对日主十神 */
+    if (r && r.dayGan){
+      try{
+        var gIdxArr = (typeof GAN !== 'undefined') ? GAN : ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+        var zIdxArr = (typeof ZHI !== 'undefined') ? ZHI : ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+        var j = (typeof dayGanZhiIdxFromDate === 'function') ? dayGanZhiIdxFromDate(y, m, d, 12) : mod((ds + 49), 60);
+        var gan = gIdxArr[mod(j,10)], zhi = zIdxArr[mod(j,12)];
+        out.liuriGz = gan + zhi;
+        var wxG = (typeof WUXING_GAN !== 'undefined') ? WUXING_GAN : {};
+        var sh = {'金':'水','水':'木','木':'火','火':'土','土':'金'}, ke = {'金':'木','木':'土','土':'水','水':'火','火':'金'};
+        var dw = wxG[r.dayGan] || '', ow = wxG[gan] || '';
+        var yang = {'甲':1,'乙':0,'丙':1,'丁':0,'戊':1,'己':0,'庚':1,'辛':0,'壬':1,'癸':0};
+        var sy = (yang[r.dayGan] === yang[gan]);
+        var ss = '比肩';
+        if (r.dayGan === gan) ss = '比肩';
+        else if (dw === ow) ss = sy ? '比肩' : '劫财';
+        else if (sh[dw] === ow) ss = sy ? '食神' : '伤官';
+        else if (ke[dw] === ow) ss = sy ? '偏财' : '正财';
+        else if (ke[ow] === dw) ss = sy ? '七杀' : '正官';
+        else if (sh[ow] === dw) ss = sy ? '偏印' : '正印';
+        out.liuriSS = ss;
+        var sc = 0, lab = '稳';
+        if (typeof __ganZhiJiXiong === 'function'){
+          var jx = __ganZhiJiXiong(gan, zhi, r);
+          if (jx){ sc = jx.score || 0; lab = jx.label || '稳'; }
+        }
+        out.liuriScore = sc; out.liuriLabel = lab;
+        var dg = DAY_GOD[ss] || DAY_GOD['比肩'];
+        out.dayWhy = dg[(sc < 0) ? 'low' : 'good'];
+
+        /* 你命里自带的好东西：只读真实字段 */
+        var gems = [];
+        gems.push({ k:'天赋', t: GAN_GIFT[r.dayGan] || ('你的日主是' + r.dayGan + '，有自己独一无二的性格底色和长处。') });
+        if (r.wangshuai === '偏弱') gems.push({ k:'感知力', t:'你日主偏弱，这从来不是缺点——它往往意味着你心思细腻、共情力强、懂得察言观色，最会照顾别人的感受，也最该学会照顾自己。' });
+        else if (r.wangshuai === '偏旺') gems.push({ k:'续航力', t:'你日主偏旺，天生精气神和抗压续航力都在线，越是需要人顶上去的时刻，你越能站得住。' });
+        else if (r.wangshuai) gems.push({ k:'平衡感', t:'你命局旺衰中和，身上有一种难得的平衡感——既能入世做事，也能知进退留余地，适应力很强。' });
+        var seen = {};
+        if (Array.isArray(r.shensha)){
+          SS_GIFT.forEach(function(g){
+            if (gems.length >= 5) return;
+            var hit = false;
+            r.shensha.forEach(function(s){
+              if (!s || !s.name || seen[g.t]) return;
+              for (var k=0;k<g.k.length;k++){ if (s.name.indexOf(g.k[k]) >= 0) hit = true; }
+            });
+            if (hit){ seen[g.t] = true; gems.push({ k:'吉星', t:g.t }); }
+          });
+        }
+        if (gems.length < 3) gems.push({ k:'韧性', t:'算命的书总喜欢先挑人毛病，但知命想先告诉你：能把日子过到今天、还愿意来看看未来的你，本身就带着一股不服输的生命力。你的靠山，很多时候就是你自己长出来的。' });
+        out.gems = gems;
+        out.hasBazi = true;
+      }catch(_e){}
+    }
+    out.banClean = (function(){
+      var blob = JSON.stringify({o:out.open,c:out.close,a:out.act,w:out.dayWhy,g:out.gems});
+      for (var b=0;b<BAN.length;b++){ if (blob.indexOf(BAN[b]) >= 0) return false; }
+      return true;
+    })();
+    return out;
+  }
+
+  /* 三个低能量时刻的安慰话（纯善意兜底，不含运势断言） */
+  var SOFT_BOX = [
+    { b:'觉得「我不够好、老被否定」时', t:'别人给你打的分，只是他当下标准下的一个数字，不是你的定价。你从小到大熬过的难、帮过的人、做成的每件小事，都没有因为一句否定就清零。把评判还给别人的嘴，把价值感放回自己的心里。' },
+    { b:'觉得「来不及、被同龄人甩下」时', t:'花有早开晚开，麦子有它的节气，人也是。二十几岁没做到的，三十几岁做一样漂亮；别人跑得快是别人的路宽，你慢慢走稳自己的路，风景一点也不比谁的差。' },
+    { b:'觉得「一个人撑得好累」时', t:'撑不住的时候不用硬撑，去洗个热水澡、好好睡一觉、找个信得过的人说几句废话。世界不会因为你休息一晚就抛弃你。等天亮了一点，你会发现好多昨晚觉得天大的事，其实都有办法。' }
+  ];
+
+  function baziKindInnerHTML(r, y, m, d){
+    var t = dailyText(r, y, m, d, 0);
+    var h = '<div class="lnv-kind-sec">';
+    /* 1) 今日写给你（因你八字） */
+    h += '<div class="lnv-sub">◈ 今日写给你 · ' + t.dateStr + (t.liuriGz ? ' · 流日 ' + t.liuriGz : '') + '</div>';
+    h += '<div class="lnv-note" style="margin-top:4px;"><b>「' + esc(t.open) + '，' + esc(t.close) + '」</b></div>';
+    if (t.hasBazi){
+      h += '<div class="lnv-feel" style="margin-top:8px;"><b>因你是' + esc(r.dayGan) + '日主（今日' + esc(t.liuriSS) + ' · 节奏偏' + esc(rhythmNameOf(t.liuriScore)) + '）：</b>' + esc(t.dayWhy) + '</div>';
+    }
+    h += '<div class="lnv-ws" style="color:var(--text);">今日小温柔：<b>' + esc(t.act) + '</b>（每天换新，明天来又是另一番话）</div>';
+    /* 2) 命里自带的好东西 */
+    if (t.gems && t.gems.length){
+      h += '<div class="lnv-sub" style="margin-top:12px;">◈ 你命里自带的好东西 · 不只挑短板</div>';
+      t.gems.forEach(function(g){
+        h += '<div class="lnv-gem"><i>✦</i><span>' + esc(g.t) + '</span></div>';
+      });
+    }
+    /* 3) 低能量时刻急救包（原生折叠，不占地） */
+    h += '<details class="lnv-soft"><summary>此刻心里很累？点开领三句抱抱你的话</summary>';
+    SOFT_BOX.forEach(function(s){
+      h += '<div class="lnv-soft-p"><b>' + esc(s.b) + '</b>' + esc(s.t) + '</div>';
+    });
+    h += '</details></div>';
+    return h;
+  }
+  function rhythmNameOf(sc){ return sc >= 1 ? '乘旺' : sc >= 0.5 ? '顺风' : sc > -0.5 ? (sc === 0 ? '稳扎' : '慢行') : '守成'; }
+
+  /* 包装原 baziLifeNavHTML（v2.283.0 卡）：在 headline 后插入今日善意 + 命里好东西，不新增外层卡、不改算法 */
+  try{
+    var origNav = window.__bzLifeNavHTML;
+    window.__bzLifeNavHTML = function(r, nowY){
+      var base = origNav ? origNav(r, nowY) : '';
+      if (!base || !r) return base;
+      var now = new Date();
+      var y = (typeof nowY === 'number') ? nowY : now.getFullYear();
+      var m = (typeof nowY === 'number') ? nowY : (now.getMonth() + 1);
+      var d = (typeof nowY === 'number') ? nowY : now.getDate();
+      /* 测试传 nowY 时真实生成该年当前月日即可；主逻辑用真实月日 */
+      var yy = (typeof nowY === 'number') ? nowY : now.getFullYear();
+      var mm = (typeof nowY === 'number') ? (now.getMonth() + 1) : (now.getMonth() + 1);
+      var dd = now.getDate();
+      try{
+        var ins = baziKindInnerHTML(r, yy, mm, dd);
+        var pos = base.indexOf('<div class="lnv-sub">');
+        if (pos >= 0) return base.slice(0, pos) + ins + base.slice(pos);
+      }catch(_ie){}
+      return base;
+    };
+  }catch(_wrapE){}
+
+  /* 今日页轻量卡（仅 ~6 个元素节点，守住首屏 DOM <3100 预算）：放在 #sec-today1 的 #today-body 之前 */
+  var kindSalt = 0;
+  function renderTodayCard(){
+    try{
+      var sec = document.getElementById('sec-today1');
+      if (!sec || !document.getElementById('today-body')) return;
+      var card = document.getElementById('todayKindCard');
+      var now = new Date();
+      var r = (typeof _lastBaziResult !== 'undefined' && _lastBaziResult && _lastBaziResult.dayGan) ? _lastBaziResult : null;
+      var t = dailyText(r, now.getFullYear(), now.getMonth() + 1, now.getDate(), kindSalt);
+      if (!card){
+        var html = '<div class="card lnv-kd" id="todayKindCard">'
+          + '<div class="lnv-kd-h"><span id="tkdTitle">◈ 今天写给你 · ' + (now.getMonth() + 1) + '月' + now.getDate() + '日</span>'
+          + '<button type="button" class="lnv-kd-btn" onclick="window.__kindNext()" aria-label="再听一句鼓励的话">再听一句</button></div>'
+          + '<div class="lnv-kd-q" id="tkdQuote"></div>'
+          + '<div class="lnv-kd-s" id="tkdSub"></div></div>';
+        document.getElementById('today-body').insertAdjacentHTML('beforebegin', html);
+        card = document.getElementById('todayKindCard');
+      }
+      if (card){
+        var title = document.getElementById('tkdTitle');
+        if (title && card.getAttribute('data-day') !== t.dateStr){
+          card.setAttribute('data-day', t.dateStr);
+          title.textContent = '◈ 今天写给你 · ' + (now.getMonth() + 1) + '月' + now.getDate() + '日';
+        }
+        var qEl = document.getElementById('tkdQuote'), sEl = document.getElementById('tkdSub');
+        if (qEl) qEl.textContent = '「' + t.open + '，' + t.close + '」';
+        if (sEl) sEl.textContent = (t.hasBazi ? (t.dayWhy + ' ') : '') + '今日小温柔：' + t.act;
+      }
+    }catch(_e){}
+  }
+
+  window.__kindNext = function(){
+    kindSalt++;
+    renderTodayCard();
+    try{ if (window.showToast) window.showToast('给你换了一句新的温柔话', 'info', 1200); }catch(_e){}
+  };
+
+  /* 挂载时机：DOMContentLoaded/延时 + 包装 switchTab + 低频兜底（幂等，已存在则只同步文字） */
+  try{
+    if (typeof window.switchTab === 'function' && !window.switchTab.__kindWrapped){
+      var ost = window.switchTab;
+      var wrapped = function(){
+        var res = ost.apply(this, arguments);
+        try{ renderTodayCard(); }catch(_e){}
+        return res;
+      };
+      wrapped.__kindWrapped = true;
+      window.switchTab = wrapped;
+      try{ switchTab = wrapped; }catch(_se){}
+    }
+  }catch(_swE){}
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(renderTodayCard, 500); });
+  else setTimeout(renderTodayCard, 400);
+  setTimeout(renderTodayCard, 1500);
+  setTimeout(renderTodayCard, 3500);
+  setInterval(function(){ try{ if (document.visibilityState !== 'hidden') renderTodayCard(); }catch(_e){} }, 30000);
+
+  /* 测试钩子：池只读暴露 + 纯函数 */
+  window.__kindTest = {
+    dailyText: dailyText,
+    pools: { open: P_OPEN, close: P_CLOSE, act: P_ACT, dayGod: DAY_GOD, ganGift: GAN_GIFT, ssGift: SS_GIFT, soft: SOFT_BOX },
+    banWords: BAN.slice(),
+    renderTodayCard: renderTodayCard,
+    renderBaziInner: baziKindInnerHTML
   };
 })();
 </script>

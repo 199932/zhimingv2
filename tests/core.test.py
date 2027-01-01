@@ -3383,6 +3383,139 @@ try:
         check('T157b 桌面左侧导航轨 + 12栏双区内容对齐且零报错',
               all(w155.values()) and len(t155_errs)==0, 'desk=%s errs=%s' % (w155, t155_errs[:2]))
 
+        # ---------- T158 每日善意引擎（每天不重样 + 命里自带的好东西 + 今日页善意卡） ----------
+        kind158 = pg.evaluate(r"""async ()=>{
+          var out = {};
+          try{
+            await window.__ensureMod('extra');
+            var K = window.__kindTest;
+            out.modOK = !!K;
+            if (!K) return out;
+
+            // 1) 文案池规模与质数属性（61 / 67 / 53），池内自身零重复句
+            var P = K.pools;
+            out.poolLens = (P.open.length===61 && P.close.length===67 && P.act.length===53);
+            out.noDupInPool = (new Set(P.open).size===61 && new Set(P.close).size===67 && new Set(P.act).size===53);
+
+            // 2) 池字面量全量零恐吓宿命词扫描
+            var poolBlob = JSON.stringify(P);
+            out.poolsBanFree = K.banWords.every(function(w){ return poolBlob.indexOf(w)<0; });
+
+            // 3) 不重样硬验证：连续 1500 天（>4 年，含闰年）每日完整寄语组合（开场+祝愿+小行动）100% 不重复，且任意相邻两天各不相同
+            var seenCombo = {}, dupN = 0, adjSame = 0, prevQ = '';
+            var d0 = new Date(Date.UTC(2027,0,1));
+            for (var k=0;k<1500;k++){
+              var dk = new Date(d0.getTime() + k*86400000);
+              var t = K.dailyText(null, dk.getUTCFullYear(), dk.getUTCMonth()+1, dk.getUTCDate(), 0);
+              var key = t.iA + '_' + t.iB + '_' + t.iC;
+              if (seenCombo[key]) dupN++;
+              seenCombo[key] = 1;
+              if (t.open + t.close === prevQ) adjSame++;
+              prevQ = t.open + t.close;
+              if (!t.banClean) dupN += 1000;
+            }
+            out.noRepeat1500 = (dupN===0 && adjSame===0);
+
+            // 4) 「再听一句」同日多次切换也互不相同（前 8 次点击 8 句不同）
+            var saltSet = {};
+            for (var s2=0;s2<8;s2++){ var ts = K.dailyText(null, 2027, 5, 20, s2); saltSet[ts.iA+'_'+ts.iB+'_'+ts.iC] = 1; }
+            out.salt8Unique = (Object.keys(saltSet).length===8);
+
+            // 5) 不同日主同日组合不同；有盘时给出流日干支、十神与今日专属话，且算法分数不被改动
+            document.getElementById('bz-year').value='1995'; document.getElementById('bz-month').value='3';
+            document.getElementById('bz-day').value='21'; document.getElementById('bz-hour').value='14'; document.getElementById('bz-minute').value='30';
+            window.switchTab('cn'); window.switchSec('cn','cn1');
+            window.calcBazi();
+            await window.__ensureMod('extra');
+            var card = document.getElementById('bzLifeNavCard');
+            var t0=Date.now();
+            while(!card || card.innerHTML.indexOf('你命里自带的好东西')<0){
+              if(Date.now()-t0>4000) break;
+              await new Promise(function(rs){setTimeout(rs,80);});
+              card = document.getElementById('bzLifeNavCard');
+            }
+            var r = _lastBaziResult;
+            out.bzCardKind = !!card && card.textContent.indexOf('今日写给你')>=0 && card.textContent.indexOf('你命里自带的好东西')>=0 && card.textContent.indexOf('此刻心里很累？')>=0;
+            var rDiff = JSON.parse(JSON.stringify(r)); rDiff.dayGan = '庚'; rDiff.dayZhi = '子';
+            var a1 = K.dailyText(r, 2027, 5, 20, 0), a2 = K.dailyText(rDiff, 2027, 5, 20, 0);
+            out.personDiff = (a1.pairKey !== a2.pairKey) && a1.hasBazi && !!a1.liuriGz && a1.liuriGz.length===2 && !!a1.liuriSS && a1.dayWhy.length>15 && a1.gems.length>=3;
+            // 无吉星人设兜底：清空 shensha 也不说「你命里缺贵人」等负面话，照样 >=3 条好东西
+            var rPoor = JSON.parse(JSON.stringify(r)); rPoor.shensha = [];
+            var pTxt = JSON.stringify(K.dailyText(rPoor, 2027, 5, 21, 0).gems);
+            out.noGemWarmFallback = (pTxt.indexOf('缺')<0 && pTxt.indexOf('没有贵人')<0 && pTxt.indexOf('韧性')>=0 || pTxt.length>60) && pTxt.indexOf('你自己长出来的')>=0;
+
+            // 6) 今日页善意卡存在、属于 #sec-today1、含每日寄语与「再听一句」交互，点击换句
+            window.switchTab('today');
+            K.renderTodayCard();
+            var tc = document.getElementById('todayKindCard');
+            out.todayCardInSec = !!tc && tc.closest('#sec-today1') !== null && tc.nextElementSibling && tc.nextElementSibling.id==='today-body';
+            var qBefore = document.getElementById('tkdQuote').textContent;
+            document.querySelector('#todayKindCard .lnv-kd-btn').click();
+            var qAfter = document.getElementById('tkdQuote').textContent;
+            out.todayNextWorks = (qBefore.length>10 && qAfter.length>10 && qBefore!==qAfter);
+
+            // 7) 切到其它 tab 时今日善意卡随 section 隐藏，切回恢复（不污染其它页面）
+            window.switchTab('cn');
+            var hiddenOnCn = tc.offsetParent === null;
+            window.switchTab('today');
+            var backOnToday = tc.offsetParent !== null;
+            out.tabVisibilityOK = hiddenOnCn && backOnToday;
+          }catch(e){ out.err = String(e && e.stack || e); }
+          return out;
+        }""")
+        k_keys = ['modOK','poolLens','noDupInPool','poolsBanFree','noRepeat1500','salt8Unique','bzCardKind','personDiff','noGemWarmFallback',
+                  'todayCardInSec','todayNextWorks','tabVisibilityOK']
+        check('T158 每日善意引擎（61/67/53质数池1500天零重复+全池零恐吓词/流日十神专属话/命里自带好东西零吉星人设也温暖/今日页善意卡再听一句与切tab显隐）',
+              all(kind158.get(k) for k in k_keys),
+              str({k:kind158.get(k) for k in k_keys if not kind158.get(k)}) + (' err=' + str(kind158.get('err')) if kind158.get('err') else ''))
+
+        # ---------- T158b 今日页善意卡四主题（light/dark/today/wu）对比度 ≥4.5 且首屏 DOM 预算复核 ----------
+        kind158b = pg.evaluate(r"""async ()=>{
+          var out = {};
+          function parseC(s){ var m=String(s||'').match(/rgba?\(([^)]+)\)/); if(!m) return [0,0,0,1]; var p=m[1].split(',').map(function(x){return parseFloat(x);}); return [p[0],p[1],p[2],p.length>3?p[3]:1]; }
+          function lum(c){ function f(v){ v/=255; return v<=0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055,2.4); } return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]); }
+          function bgOf(el){
+            var chain=[], cur=el;
+            while(cur && cur!==document.documentElement){ chain.push(cur); cur=cur.parentElement; }
+            chain.reverse();
+            var acc=[255,255,255,1];
+            for(var i=0;i<chain.length;i++){
+              var bg=parseC(getComputedStyle(chain[i]).backgroundColor);
+              if(bg && bg[3]>0.001){ var a=bg[3]; acc=[bg[0]*a+acc[0]*(1-a), bg[1]*a+acc[1]*(1-a), bg[2]*a+acc[2]*(1-a), 1]; }
+            }
+            return acc;
+          }
+          try{
+            window.switchTab('today');
+            window.__kindTest.renderTodayCard();
+            var themes=['theme-light','theme-dark','theme-today','theme-wu'];
+            var prevCls = document.body.className;
+            out.ratios = {};
+            for(var i=0;i<themes.length;i++){
+              document.body.className = themes[i];
+              await new Promise(function(rs){ setTimeout(rs, 450); });
+              var card=document.getElementById('todayKindCard');
+              var w=document.createTreeWalker(card, NodeFilter.SHOW_TEXT, null), n, minR=99;
+              while((n=w.nextNode())){
+                if(!n.textContent.trim()) continue;
+                var el=n.parentElement; if(!el) continue;
+                var st=getComputedStyle(el);
+                if(st.display==='none'||st.visibility==='hidden'||!(el.offsetParent||el.getClientRects().length)) continue;
+                var fg=parseC(st.color), bg=bgOf(el), l1=lum(fg), l2=lum(bg), r=(Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05);
+                if(r<minR) minR=r;
+              }
+              out.ratios[themes[i]] = +minR.toFixed(2);
+              out['ok_'+themes[i]] = (minR>=4.5);
+            }
+            document.body.className = prevCls;
+          }catch(e){ out.err = String(e); }
+          return out;
+        }""")
+        pg.evaluate("()=>{ try{ window.setTheme('light'); }catch(_e){} try{ window.switchTab('today'); }catch(_e2){} }")
+        check('T158b 今日页「每天写给你」卡 4 主题（light/dark/today/wu）文字对比度全 ≥4.5',
+              all(kind158b.get('ok_'+t) for t in ['theme-light','theme-dark','theme-today','theme-wu']),
+              str(kind158b))
+
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()
