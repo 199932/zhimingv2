@@ -57,3 +57,5 @@
 
 **坑226·新功能弹窗静态铺 HTML 会悄悄吃掉首屏 DOM 预算；日期敏感统计测试在「期初日期」必崩**（2027-01-01 v2.277.0）：①首屏 DOM 预算按固定阈值卡，跨年倒计时/文案节点自然波动加上静态弹窗节点就可能触线——新功能弹窗 DOM 一律在首次打开时懒创建（话本日记 `#hbdModal` 完全由 mod-extra 首次打开时构建，旧日记里的入口横幅也在 `openDiaryModal` 里幂等懒挂载，首屏零新增节点）。②「年度/月度统计」类测试若注入未来月份样本，函数只统计到 `today` 就会在月初/元旦漏算——要么显式传已过完的年份，要么注入与真实时间解耦的样本，断言读「相对基线增量」更稳（v2.276.0 并行修复 T16 同源）。
 
+
+**坑227·包装第三方子签切换函数时，只显隐原函数管理的容器会漏掉「直属外挂块」；新面板 append 到末尾会被排在无关块后面**（2027-01-01 v2.278.0）：成长页 `_growSub(which)` 只循环 `['today','pan','tools']` 显隐 `g-p-*`/`g-n-*` 容器，但无档案分支的「命盘塔」`#pagodaBox` 由 `_pagodaRender` 直接 append 到 `#grow-body` 末尾、不受 `_growSub` 控制。若新增第 4 子签（手札）只 `body.appendChild(pane)` 并照抄 `_growSub` 显隐，切到手札后会出现「上方露着命盘塔、手札被挤到一屏半以下」。修法：①新面板插入位置用 `bar.parentNode.insertBefore(pane, bar.nextSibling)` 紧贴子签按钮栏，并在每次 `ensureDom` 时校验 `previousElementSibling===bar`；②wrapper 中单独识别 `#grow-body` 直属的非子页块（如 `pag.parentNode===gb`）用 `data-*` 暂存原 inline display 后隐藏，切回原有子签时原值恢复，绝不硬编码恢复成 `'block'`。测试必须在「无档案分支」和「有档案分支」分别实测 DOM 顺序与显隐（T152 已固化）。

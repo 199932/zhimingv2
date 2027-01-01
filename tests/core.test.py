@@ -129,7 +129,7 @@ def _t11():
     roles = {}
     for r in marks: roles[r] = roles.get(r, 0) + 1
     # v2.254.0：extra 8→9——新增「牌面画法」按需加载块（22 大牌画稿 + 数字/宫廷牌画法从主包迁出）
-    # v2.277.0：extra 9→10——新增「话本式对话体日记」按需加载块（角色气泡/旁白/草稿/阅读/导出）
+    # v2.277.0：extra 9→10——新增「对谈手札（对话体日记）」按需加载块（角色气泡/旁白/草稿/阅读/导出）
     need = {'core':1,'phase3':1,'health':1,'chart':1,'cities':1,'zh':1,'extra':10}
     complete = all(roles.get(k) == v for k, v in need.items())
     # build.js 必须按标记定位（partOf/partsOf + roleParts），且核心块不再裸用 jsParts[0/1]
@@ -2600,7 +2600,7 @@ try:
         check('T149 顶栏与挂饰布局（按钮不压品牌行；灯笼挂饰不与「此刻最该做」标题行重叠）',
               lay['noBtnOnBrand'] and lay['hangs']>=2 and lay['hangClear'],
               '按钮最小左缘=%s 品牌右缘=%s 不压=%s 挂饰=%s 不压标题=%s 标题顶=%s' % (lay['minL'], lay['brand']['r'], lay['noBtnOnBrand'], lay['hangs'], lay['hangClear'], lay['heroTop']))
-        # ---------- T151 话本式对话体日记（v2.276.0）：懒加载桥接/角色气泡/旁白/草稿/撤回恢复/换角色/阅读成稿/十神角色/连续天数/导出/XSS ----------
+        # ---------- T151 对谈手札（对话体日记）（v2.276.0）：懒加载桥接/角色气泡/旁白/草稿/撤回恢复/换角色/阅读成稿/十神角色/连续天数/导出/XSS ----------
         # 先备份 localStorage 中可能已有的测试数据，测试结束完整还原，零副作用
         hb151 = pg.evaluate("""async ()=>{
           var KEY='zhiming_v2_hbd_v1';
@@ -2723,10 +2723,10 @@ try:
                  and hb151.get('almInserted') and hb151.get('almNoBool') and hb151.get('shishenOk') and hb151.get('readingEntered') and hb151.get('readBubbles')
                  and hb151.get('proseShown') and hb151.get('nightPaper') and hb151.get('backToWrite') and hb151.get('streamRestored') and hb151.get('drawerOpen')
                  and hb151.get('calDays') and hb151.get('txtOk') and hb151.get('streakOk') and hb151.get('closed') and hb151.get('stackClean'))
-        check('T151 话本式对话体日记（懒加载打开/左右气泡+旁白/落盘/草稿自动存/撤回恢复/换角色/黄历旁白/十神角色/阅读成稿三纸色/目录日历/导出/streak/XSS/关闭栈清理）',
+        check('T151 对谈手札（对话体日记）（懒加载打开/左右气泡+旁白/落盘/草稿自动存/撤回恢复/换角色/黄历旁白/十神角色/阅读成稿三纸色/目录日历/导出/streak/XSS/关闭栈清理）',
               hb_ok, str({k:v for k,v in hb151.items() if k!='prevRaw'})[:400])
 
-        # ---------- T151b 话本日记对比度与触控尺寸守护（浅色写作态/深色写作态/三种阅读纸色下全部可见文字 ≥4.5:1，按钮高 ≥44px） ----------
+        # ---------- T151b 对谈手札对比度与触控尺寸守护（浅色写作态/深色写作态/三种阅读纸色下全部可见文字 ≥4.5:1，按钮高 ≥44px） ----------
         hb_c = pg.evaluate("""async ()=>{
           var prevSkin=''; try{ prevSkin=window.__getSavedTheme?window.__getSavedTheme():'light'; }catch(_){ }
           window.openStoryDiary();
@@ -2799,8 +2799,143 @@ try:
           try{ window.switchTab('today'); }catch(_s){}
           return {worst:worst.slice(0,12), worstCount:worst.length, minBtnH:minBtnH, totalLeaves:totalLeaves};
         }""")
-        check('T151b 话本日记文字对比度≥4.5:1 与按钮触控高≥44px（浅色/深色/抽屉/气泡动作条/成稿/三种阅读纸色全扫）',
+        check('T151b 对谈手札文字对比度≥4.5:1 与按钮触控高≥44px（浅色/深色/抽屉/气泡动作条/成稿/三种阅读纸色全扫）',
               hb_c.get('worstCount')==0 and hb_c.get('minBtnH',0)>=43.5 and hb_c.get('totalLeaves',0)>50, str(hb_c))
+
+        # ---------- T152 对谈手札入驻成长页（v2.278.0）：成长页手札子签/内嵌直接写/切签与重绘保持/让TA问递回话筒/后补插话/改名零残留/对比度触控 ----------
+        hb152 = pg.evaluate("""async ()=>{
+          var KEY='zhiming_v2_hbd_v1';
+          var prevRaw=localStorage.getItem(KEY);
+          var prevSub=''; try{ prevSub=sessionStorage.getItem('zhiming_grow_sub')||''; }catch(_){}
+          var out={prevRaw:prevRaw};
+          function setBody(cls){ document.body.className=cls; }
+          function parseColor(str){ if(!str) return null; str=str.trim(); var m=str.match(/rgba?\\(([^)]+)\\)/); if(!m) return null; var p=m[1].split(',').map(function(x){return parseFloat(x.trim());}); return p.length>=4?[p[0],p[1],p[2],p[3]]:[p[0],p[1],p[2],1]; }
+          function lum(rgb){ function ch(c){c=c/255;return c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4);} return 0.2126*ch(rgb[0])+0.7152*ch(rgb[1])+0.0722*ch(rgb[2]); }
+          function ratio(a,b){var l1=lum(a),l2=lum(b);return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05);}
+          function bgOf(el){ var acc=[255,255,255,1], chain=[], cur=el; while(cur && cur!==document.documentElement){ chain.push(cur); cur=cur.parentElement; } chain.reverse();
+            for(var i=0;i<chain.length;i++){ var bg=parseColor(getComputedStyle(chain[i]).backgroundColor); if(bg&&bg[3]>0.01){var a=bg[3];acc=[Math.round(bg[0]*a+acc[0]*(1-a)),Math.round(bg[1]*a+acc[1]*(1-a)),Math.round(bg[2]*a+acc[2]*(1-a)),1];} } return acc; }
+          function scanPane(cls){
+            var pane=document.getElementById('g-journal-pane'), bad=[];
+            var all=pane.querySelectorAll('*');
+            for(var i=0;i<all.length;i++){ var el=all[i], cs=getComputedStyle(el);
+              if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)<0.5) continue;
+              if(el.children.length===0){ var txt=(el.textContent||'').replace(/\\s+/g,'');
+                if(txt && (el.offsetParent||el.getClientRects().length)){ var fg=parseColor(cs.color); if(fg){ var f=[fg[0],fg[1],fg[2]]; var r=ratio(f,bgOf(el)); if(r<4.5) bad.push(Math.round(r*100)/100+':'+(el.className||el.tagName)+':'+txt.slice(0,8)); } }
+              }
+            }
+            return bad;
+          }
+          try{
+            out.openGrowFn=typeof window.openGrowJournal==='function';
+            out.storyFn=typeof window.openStoryDiary==='function';
+            // 1) 从成长页子签入口进入（通过 window.openGrowJournal 模拟真实点击）
+            window.openGrowJournal();
+            var okM = await new Promise(function(res){ var n=0, tm=setInterval(function(){ var p=document.getElementById('g-journal-pane'); if(p && window.__journalGrowMount && p.getClientRects().length){ clearInterval(tm); res(true); } if(++n>80){ clearInterval(tm); res(false); } },100); });
+            out.growTabMounted=okM;
+            out.paneVisible=!!document.getElementById('g-journal-pane') && document.getElementById('g-journal-pane').style.display!=='none';
+            var jbtn=document.getElementById('gst-journal');
+            out.tabBtnTxt=jbtn?jbtn.textContent:'';
+            out.otherHidden=(function(){ var t=document.getElementById('g-p-today')||document.getElementById('g-n-today'); return t ? t.style.display==='none' : true; })();
+
+            // 2) 成长页内嵌直接写（默认「我」写一条、切「心里的我」再写一条）→ 统计与最近列表刷新、localStorage 落盘
+            var H=window.__hbdary, b=H.currentBook();
+            var n0=H.currentEntry().items.length;
+            // 先保证当前 entry 与成长页写入目标（今天最新篇）一致
+            var ta=document.getElementById('jrpQuickTa');
+            out.quickTaExists=!!ta;
+            ta.value='在成长页直接写下的一句悄悄话'; ta.dispatchEvent(new Event('input',{bubbles:true}));
+            document.querySelector('#g-journal-pane [data-jract="g-send"]').click();
+            ta=document.getElementById('jrpQuickTa');
+            out.quickTaCleared=(ta && ta.value==='');
+            document.querySelector('#g-journal-pane [data-jract="g-role"][data-rid="ro_inner"]').click();
+            ta=document.getElementById('jrpQuickTa');
+            ta.value='成长页第二个角色接一句话'; ta.dispatchEvent(new Event('input',{bubbles:true}));
+            document.querySelector('#g-journal-pane [data-jract="g-send"]').click();
+            var saved=JSON.parse(localStorage.getItem(KEY)||'{}');
+            out.lsHasGrow=!!Object.keys(saved.entries||{}).length;
+            out.recentCount=document.querySelectorAll('#g-journal-pane .jrp-eitem').length;
+
+            // 2b) 面板紧贴子签按钮栏下方；#grow-body 直属命盘塔在手札态隐藏
+            var jp0=document.getElementById('g-journal-pane'), gb0=document.getElementById('grow-body'), pag0=document.getElementById('pagodaBox');
+            out.paneRightUnderBar=jp0.previousElementSibling && jp0.previousElementSibling.contains(document.getElementById('gst-journal'));
+            out.pagodaHiddenInJ=(!pag0 || pag0.parentNode!==gb0 || pag0.style.display==='none');
+            // 3) 切回「今日」子签再切回手札 + 强制 renderGrow() 重绘 → 手札子签仍在且挂载不丢
+            window._growSub('today');
+            var backToday=document.getElementById('g-journal-pane').style.display==='none';
+            window.renderGrow();
+            var btnAfterRg=!!document.getElementById('gst-journal');
+            window._growSub('journal');
+            var paneAgain=document.getElementById('g-journal-pane').style.display!=='none';
+            var pagBack=document.getElementById('pagodaBox'), gbBack=document.getElementById('grow-body');
+            var pagodaRestored=(!pagBack || pagBack.parentNode!==gbBack || pagBack.style.display!=='none');
+            // 再切一次手札确认重绘后依然紧贴子签栏
+            window._growSub('journal');
+            var jpNow=document.getElementById('g-journal-pane');
+            out.tabSwitchOK=backToday && btnAfterRg && paneAgain && out.paneRightUnderBar && out.pagodaHiddenInJ && pagodaRestored && jpNow.previousElementSibling && jpNow.previousElementSibling.contains(document.getElementById('gst-journal'));
+
+            // 4) 成长页内嵌「找谁聊」角色直达全屏写作台（roleId 自动选中）
+            document.querySelector('#g-journal-pane [data-jract="g-chat-role"][data-rid="ro_hole"]').click();
+            await new Promise(function(r){ setTimeout(r,350); });
+            var mdl=document.getElementById('hbdModal');
+            out.modalFromGrow=(mdl && getComputedStyle(mdl).display!=='none');
+            out.rolePreselected=(H.currentBook().curRoleId==='ro_hole');
+            // 「让TA问」：当前角色为树洞时点击 → 插入树洞气泡，且 curRoleId 自动切回右侧主视角
+            document.querySelector('#hbdTools [data-hba="role-ask"]').click();
+            var its=H.currentEntry().items;
+            var lastIt=its[its.length-1];
+            out.askOk=lastIt && lastIt.roleId==='ro_hole' && lastIt.type==='say' && lastIt.text.length>6 && H.currentBook().curRoleId==='ro_me';
+
+            // 5) 「后补」在中间插一句：点第1条气泡 → 后补 → 输入并确认 → 落在 index+1
+            var targetId=its[0].id;
+            var bub=document.querySelector('#hbdStream .hbd-bub[data-iid="'+targetId+'"]') || document.querySelector('#hbdStream .hbd-nar[data-iid="'+targetId+'"]');
+            bub.click();
+            out.hasInsBtn=!!document.querySelector('#hbdStream [data-hba="it-ins-after"][data-iid="'+targetId+'"]');
+            document.querySelector('#hbdStream [data-hba="it-ins-after"][data-iid="'+targetId+'"]').click();
+            document.getElementById('hbdInsTa').value='这是后补插进中间的一句话';
+            document.querySelector('#hbdSheet [data-hba="ins-confirm"]').click();
+            var its2=H.currentEntry().items;
+            var idxT=-1; for(var ii=0;ii<its2.length;ii++) if(its2[ii].id===targetId) idxT=ii;
+            out.insertAtIdx=(idxT>=0 && its2[idxT+1] && its2[idxT+1].text==='这是后补插进中间的一句话');
+            out.insRendered=!!document.querySelector('#hbdStream [data-iid]');
+
+            // 6) 全站与全屏弹窗 UI 文案零旧称「话本」
+            out.noOldName=(document.body.innerText.indexOf('话本')<0 && document.getElementById('hbdModal').innerText.indexOf('话本')<0);
+
+            // 7) 关闭全屏回到成长页手札面板，做浅/深色对比度与按钮高度守护
+            window.closeStoryDiary();
+            window._growSub('journal');
+            setBody('theme-light'); renderGrowSafe(); window._growSub('journal');
+            var bad1=scanPane('light');
+            setBody('theme-dark'); window._growSub('journal');
+            var bad2=scanPane('dark');
+            var minBH=999, pBtns=document.querySelectorAll('#g-journal-pane button');
+            for(var bi=0;bi<pBtns.length;bi++){ var bh=pBtns[bi].getBoundingClientRect().height; if(bh>0 && bh<minBH) minBH=bh; }
+            out.contrastOK=(bad1.length===0 && bad2.length===0);
+            out.contrastDetail=(bad1.concat(bad2)).slice(0,6);
+            out.minBtnH=minBH;
+
+            function renderGrowSafe(){ try{ if(window.renderGrow) window.renderGrow(); }catch(_e){} }
+          }catch(err){ out.err=String(err&&(err.stack||err.message)||err); }
+          // 还原现场（不污染后续视觉/主题用例）
+          try{
+            if(out.prevRaw===null) localStorage.removeItem(KEY); else localStorage.setItem(KEY,out.prevRaw);
+            if(window.__hbdary) { var ns=JSON.parse(localStorage.getItem(KEY)||'null'); if(ns) window.__hbdary.setStoreForTest(ns); }
+            sessionStorage.setItem('zhiming_grow_sub','today');
+            try{ window._growSub('today'); }catch(_s){}
+            try{ if(window.switchTab) window.switchTab('today'); }catch(_t){}
+          }catch(_r){}
+          return out;
+        }""")
+        hb152_ok = all([
+            hb152.get('openGrowFn'), hb152.get('storyFn'), hb152.get('growTabMounted'), hb152.get('paneVisible'),
+            '对谈手札' in (hb152.get('tabBtnTxt') or ''), hb152.get('otherHidden'), hb152.get('quickTaExists'),
+            hb152.get('quickTaCleared'), hb152.get('lsHasGrow'), hb152.get('recentCount',0)>=1, hb152.get('tabSwitchOK'),
+            hb152.get('modalFromGrow'), hb152.get('rolePreselected'), hb152.get('askOk'), hb152.get('hasInsBtn'),
+            hb152.get('insertAtIdx'), hb152.get('insRendered'), hb152.get('noOldName'), hb152.get('contrastOK'),
+            hb152.get('minBtnH',0)>=43.5
+        ])
+        check('T152 对谈手札入驻成长页（内嵌手札子签/快捷写/重绘保持/角色直达全屏/让TA问递回话筒/后补插话/零旧称/双主题面板对比度≥4.5与触控≥44）',
+              hb152_ok, str({k:v for k,v in hb152.items() if k!='prevRaw'})[:500])
 
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
