@@ -3712,6 +3712,133 @@ try:
               all(closed.values()) and len(t160_errs)==0, 'closed=%s errs=%s' % (closed, t160_errs[:2]))
         t160_ctx.close()
 
+        # ---------- T162 未来 7 天 · 温柔预报（提前一周心疼自己） ----------
+        wk162 = pg.evaluate(r"""async ()=>{
+          var out = {};
+          try{
+            await window.__ensureMod('extra');
+            var W = window.__weekTest;
+            out.modOK = !!W;
+            if(!W) return out;
+
+            // 1) 未排盘通用 7 天：日期连续、7 个主题全不重复、文案无 undefined
+            var u7 = W.weekPlan(null, 2027, 2, 26); // 跨月边界测试：2/26 起含 3/1、3/4
+            out.crossMonthDates = (u7.length===7 && u7[3].month===3 && u7[3].day===1 && u7[3].rel==='周一' || (u7[3].month===3 && u7[3].day===1));
+            var tagSet = {};
+            u7.forEach(function(x){ tagSet[x.tag]=1; });
+            out.uni7UniqueTags = (Object.keys(tagSet).length===7);
+            out.uniTextClean = (JSON.stringify(u7).indexOf('undefined')<0 && W.banWords.every(function(w){return JSON.stringify(u7).indexOf(w)<0;}));
+
+            // 2) 有八字时：每天个人化、流日干支齐全、高分低分均温暖无恐吓、连续 40 天无跨日报错
+            window.switchTab('cn'); window.switchSec('cn','cn1');
+            document.getElementById('bz-year').value='1995'; document.getElementById('bz-month').value='3';
+            document.getElementById('bz-day').value='21'; document.getElementById('bz-hour').value='14'; document.getElementById('bz-minute').value='30';
+            window.calcBazi();
+            var t0=Date.now();
+            while((!document.getElementById('bzLifeNavCard') || document.getElementById('bzLifeNavCard').textContent.indexOf('未来 7 天 · 温柔预报')<0) && Date.now()-t0<5000){
+              await new Promise(function(rs){setTimeout(rs,80);});
+            }
+            var r = _lastBaziResult;
+            var p7 = W.weekPlan(r, 2027, 1, 1);
+            out.personal7OK = (p7.length===7 && p7.every(function(x){ return x.personal && x.gz.length===2 && x.ss && x.tip.length>12 && x.care.length>8 && x.tag; }));
+            // 构造 7 天连续低分 vs 连续高分的独立模拟（直接改 WK_GOD 分支逻辑通过真实函数测：用多日期窗口覆盖各档位）
+            var lowCovered = false, highCovered = false, allClean = true;
+            for(var off=0; off<40; off++){
+              var dt = new Date(2027, 0, 1 + off);
+              var arr = W.weekPlan(r, dt.getFullYear(), dt.getMonth()+1, dt.getDate());
+              arr.forEach(function(x){ if(x.score<0) lowCovered=true; if(x.score>0) highCovered=true; });
+              var b = JSON.stringify(arr);
+              W.banWords.forEach(function(w){ if(b.indexOf(w)>=0) allClean=false; });
+              if(b.indexOf('undefined')>=0) allClean=false;
+            }
+            out.all40DaysClean = (allClean && lowCovered && highCovered);
+            // 相同十神相邻变体不重句验证（k 奇偶选不同变体）
+            var godPairOK = true;
+            ['七杀','伤官','正财','偏印'].forEach(function(g){
+              var a = W.WK_GOD[g].low[0], b2 = W.WK_GOD[g].low[1];
+              if(a.tip===b2.tip || a.care===b2.care) godPairOK = false;
+            });
+            out.adjVariantOK = godPairOK;
+
+            // 3) 八字锦囊卡内嵌 7 天完整列表（无复制按钮重名冲突）
+            var bc = document.getElementById('bzLifeNavCard');
+            out.bzHasWeekRows = !!bc && bc.querySelectorAll('.lnv-wk-row').length===7;
+
+            // 4) 今日页折叠卡：首屏收起时无 7 行 DOM（懒生成），点开生成 7 行且复制文本完整
+            window.switchTab('today');
+            if(window.__kindTest && window.__kindTest.renderTodayCard) window.__kindTest.renderTodayCard();
+            W.ensureDetails();
+            var det = document.getElementById('tkdWeekDetails');
+            out.detInTodayCard = !!det && !!det.closest('#todayKindCard');
+            var beforeRows = det ? det.querySelectorAll('.lnv-wk-row').length : -1;
+            det.open = true;
+            W.toggle(det);
+            var afterRows = det.querySelectorAll('.lnv-wk-row').length;
+            out.lazy7Works = (beforeRows===0 && afterRows===7);
+            var cap='', execN=0, origCE=document.createElement, origExec=document.execCommand, taEl=null;
+            document.createElement=function(t){ var el=origCE.call(document,t); if(String(t).toLowerCase()==='textarea') taEl=el; return el; };
+            document.execCommand=function(){ execN++; cap=taEl?taEl.value:''; return true; };
+            try{ det.querySelector('.lnv-wk-btn').click(); }finally{ document.createElement=origCE; document.execCommand=origExec; }
+            out.wkCopyOK = (execN===1 && cap.indexOf('【未来 7 天 · 温柔预报】')===0 && cap.indexOf('心疼自己：')>=0);
+            det.open = false; // 收尾收起，避免留下展开占位影响其它截图测试
+          }catch(e){ out.err = String(e && e.stack || e); }
+          return out;
+        }""")
+        wk_keys = ['modOK','crossMonthDates','uni7UniqueTags','uniTextClean','personal7OK','all40DaysClean','adjVariantOK',
+                   'bzHasWeekRows','detInTodayCard','lazy7Works','wkCopyOK']
+        check('T162 未来7天温柔预报（跨月日期正确/未排盘7主题不重/有盘流日十神个性化/连续40天含高低分零恐吓词/八字卡7行/今日页折叠懒渲染7行与一键复制）',
+              all(wk162.get(k) for k in wk_keys),
+              str({k:wk162.get(k) for k in wk_keys if not wk162.get(k)}) + (' err=' + str(wk162.get('err')) if wk162.get('err') else ''))
+
+        wk162b = pg.evaluate(r"""async ()=>{
+          var out = {};
+          function parseC(s){ var m=String(s||'').match(/rgba?\(([^)]+)\)/); if(!m) return [0,0,0,1]; var p=m[1].split(',').map(function(x){return parseFloat(x);}); return [p[0],p[1],p[2],p.length>3?p[3]:1]; }
+          function lum(c){ function f(v){ v/=255; return v<=0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055,2.4); } return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2]); }
+          function bgOf(el){
+            var chain=[], cur=el;
+            while(cur && cur!==document.documentElement){ chain.push(cur); cur=cur.parentElement; }
+            chain.reverse();
+            var acc=[255,255,255,1];
+            for(var i=0;i<chain.length;i++){
+              var bg=parseC(getComputedStyle(chain[i]).backgroundColor);
+              if(bg && bg[3]>0.001){ var a=bg[3]; acc=[bg[0]*a+acc[0]*(1-a), bg[1]*a+acc[1]*(1-a), bg[2]*a+acc[2]*(1-a), 1]; }
+            }
+            return acc;
+          }
+          try{
+            window.switchTab('today');
+            var det = document.getElementById('tkdWeekDetails');
+            if(det){ det.open = true; window.__kindWkToggle(det); }
+            var prevCls = document.body.className;
+            var themes=['theme-light','theme-dark','theme-today','theme-wu'];
+            out.ratios = {};
+            for(var i=0;i<themes.length;i++){
+              document.body.className = themes[i];
+              await new Promise(function(rs){ setTimeout(rs, 450); });
+              var scope = det;
+              var w=document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, null), n, minR=99;
+              while((n=w.nextNode())){
+                if(!n.textContent.trim()) continue;
+                var el=n.parentElement; if(!el) continue;
+                var st=getComputedStyle(el);
+                if(st.display==='none'||st.visibility==='hidden'||!(el.offsetParent||el.getClientRects().length)) continue;
+                var fg=parseC(st.color), bg=bgOf(el), l1=lum(fg), l2=lum(bg), r=(Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05);
+                if(r<minR) minR=r;
+              }
+              out.ratios[themes[i]] = +minR.toFixed(2);
+              out['ok_'+themes[i]] = (minR>=4.5);
+            }
+            document.body.className = prevCls;
+            if(det) det.open = false;
+            window.switchTab('today');
+          }catch(e){ out.err = String(e); }
+          return out;
+        }""")
+        pg.evaluate("()=>{ try{ window.setTheme('light'); }catch(_e){} try{ window.switchTab('today'); }catch(_e2){} }")
+        check('T162b 未来7天温柔预报展开态 4 主题（light/dark/today/wu）文字对比度全 ≥4.5',
+              all(wk162b.get('ok_'+t) for t in ['theme-light','theme-dark','theme-today','theme-wu']),
+              str(wk162b))
+
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()

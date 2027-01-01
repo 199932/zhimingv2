@@ -2637,6 +2637,22 @@ body[data-skin="dunhuang"] [style*="background:#FDF8EE"],body[data-skin="obsidia
   .sk-card,.sk-card:hover{transition:none;transform:none;}
 }
 
+.lnv-wk-det{margin-top:10px;border-top:1px dashed var(--card-border);padding-top:8px;font-size:12px;}
+.lnv-wk-det summary{cursor:pointer;color:var(--pri-dark);font-weight:700;list-style:none;padding:4px 0;}
+.lnv-wk-det summary::-webkit-details-marker{display:none;}
+.lnv-wk-det summary::after{content:' ＋';font-weight:400;}
+.lnv-wk-det[open] summary::after{content:' －';}
+.lnv-wk-list{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
+.lnv-wk-row{background:var(--bg);border:1px solid var(--card-border);border-radius:4px;padding:8px 9px;}
+.lnv-wk-top{display:flex;align-items:center;flex-wrap:wrap;gap:5px;}
+.lnv-wk-d{font-size:11.5px;font-weight:800;color:var(--text);}
+.lnv-wk-tag{font-size:10.5px;font-weight:700;color:var(--pri-dark);background:var(--card);border:1px solid var(--card-border);border-radius:3px;padding:0 5px;}
+.lnv-wk-gz{font-size:10.5px;color:var(--text-sub);margin-left:auto;}
+.lnv-wk-txt{font-size:12px;line-height:1.75;color:var(--text);margin-top:5px;}
+.lnv-wk-care{font-size:12px;line-height:1.7;color:var(--text);margin-top:4px;padding-left:8px;border-left:2px solid var(--pri);}
+.lnv-wk-hint{font-size:11px;line-height:1.7;color:var(--text-sub);margin-top:7px;}
+.lnv-wk-btnrow{margin-top:8px;text-align:right;}
+.lnv-wk-btn{background:var(--bg);color:var(--text);border:1px solid var(--pri);border-radius:4px;padding:6px 11px;font-size:12px;cursor:pointer;min-height:34px;}
 </style>
 </head>
 <body class="theme-light">
@@ -2663,7 +2679,7 @@ body[data-skin="dunhuang"] [style*="background:#FDF8EE"],body[data-skin="obsidia
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.287.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.288.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -3773,7 +3789,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.287.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.288.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -39837,6 +39853,323 @@ function _minorInnerSVG(suit, num) {
     banWords: BAN.slice(),
     renderTodayCard: renderTodayCard,
     renderBaziInner: baziKindInnerHTML
+  };
+})();
+
+/* ═══ 未来 7 天 · 温柔预报（v2.288.0，mod-extra 内：只读八字日主与全局日干支函数，做提前一周的心疼自己指南） ═══ */
+(function(){
+  'use strict';
+  function esc(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+  var BAN = ['大凶','凶','必败','破产','血光','绝症','离婚','命不好','注定','倒霉','克夫','克妻','悲剧','劫难','破财消灾'];
+
+  /* 10 流日十神 × (low 宜缓 / good 偏顺) × 各 2 句变体（相邻同十神也不重话） */
+  var WK_GOD = {
+    '七杀': {
+      low: [
+        {tag:'轻装上阵', tip:'事情可能来得急，今天只守住「最要紧的那一件」，其余允许往后排。', care:'别一个人硬顶全部，求助不丢人，分担是本事。'},
+        {tag:'稳住呼吸', tip:'节奏容易被催快，重要回复先停三秒再发，别在火气上拍板。', care:'晚上早点收工，你的神经值得被温柔对待。'}
+      ],
+      good: [
+        {tag:'攻克难事', tip:'今天魄力在线，适合啃拖了很久的硬骨头、把含糊的问题说清楚。', care:'利落做完之后，记得好好犒劳自己一顿。'},
+        {tag:'立住边界', tip:'适合谈规则、定标准、把权责讲明白，别人会更容易尊重你的想法。', care:'你扛事的样子很有魅力，但也别忘了留点力。'}
+      ]
+    },
+    '正官': {
+      low: [
+        {tag:'规矩内走', tip:'流程和约束感可能多一点，按步骤来反而省事，别跟制度硬碰硬。', care:'不必为了表现得完美而苛责自己，及格也很棒。'},
+        {tag:'少揽分外', tip:'把分内职责做好就是满分，别人随口托付的事，量力而行再接。', care:'今天允许自己不那么懂事、不那么周全。'}
+      ],
+      good: [
+        {tag:'正事有名', tip:'适合签约、汇报、面试、办证，走正门的事容易得到认可。', care:'你的靠谱会被看见，今天可以大方展示成果。'},
+        {tag:'理清章法', tip:'适合把混乱的安排排成清晰日程表，条理一顺人就轻松了。', care:'条理是省心的工具，不是用来捆住自己的绳子。'}
+      ]
+    },
+    '偏财': {
+      low: [
+        {tag:'捂住小钱', tip:'容易遇到「看起来划算」的花钱点子，非必要的开销先放购物车晾一天。', care:'省下冲动的一笔，就是给未来的自己发奖金。'},
+        {tag:'不被种草', tip:'直播、拼单、人情请客容易动心，付款前问自己「是真的需要吗」。', care:'快乐不靠买买买堆出来，散步晒太阳也免费。'}
+      ],
+      good: [
+        {tag:'顺风社交', tip:'人脉和信息流动活跃，适合约朋友聊聊、听听新的合作点子。', care:'多出去走走看看，好运气常藏在新鲜消息里。'},
+        {tag:'眼光在线', tip:'对机会的判断力不错，适合小步试新东西、拓展副业灵感。', care:'敢尝试很好，给自己设个舒服的上限就更安心。'}
+      ]
+    },
+    '正财': {
+      low: [
+        {tag:'精打细算', tip:'账单或现实琐事稍费心，把收支记一笔、砍掉不必要支出就踏实了。', care:'日子紧一点不代表你不行，只是到了理账的时候。'},
+        {tag:'守好本职', tip:'不适合冒进换赛道，把手里熟悉的事做扎实就是最稳的进账。', care:'慢一点的积累最长久，别拿别人的快钱故事吓自己。'}
+      ],
+      good: [
+        {tag:'踏实进账', tip:'一分耕耘一分收获的一天，谈薪报价、收款项、推进主业都合适。', care:'认真做事的你很值得，今天到账的每一分都是认可。'},
+        {tag:'积少成多', tip:'适合给未来存钱、做长期预算，微小而确定的积累特别顺。', care:'安全感是一点一点攒出来的，你已经在路上了。'}
+      ]
+    },
+    '伤官': {
+      low: [
+        {tag:'把话焐热', tip:'心里容易有一股「不服」，吐槽前先在脑子里过一遍，气话隔一夜再说。', care:'你的委屈是真的，但保护好自己的心情更要紧。'},
+        {tag:'才华另存', tip:'看哪都不顺眼的劲儿别用在吵架上，拿去改方案、写东西特别出活。', care:'你不是刺多，你只是有自己的锋芒，慢慢用就好。'}
+      ],
+      good: [
+        {tag:'灵感闪光', tip:'创意和表达欲旺盛，适合发作品、提新点子、展示你的独特审美。', care:'大胆亮出你的想法吧，今天世界愿意听你说。'},
+        {tag:'妙语生花', tip:'幽默感和语言魅力加分，适合沟通谈判、做分享，让人眼前一亮。', care:'你有趣的灵魂，今天值得被更多人看见。'}
+      ]
+    },
+    '食神': {
+      low: [
+        {tag:'好好吃饭', tip:'思绪有点飘或提不起劲时，先去吃顿热乎可口的饭，胃暖了心就定了。', care:'别在累的时候做大决定，今天把自己喂饱睡好就是正事。'},
+        {tag:'允许松快', tip:'想偷懒的念头在冒头，那就给自己安排一小段心安理得的休息。', care:'你不是懒，只是身体在提醒你该充电了。'}
+      ],
+      good: [
+        {tag:'福气满满', tip:'人缘和心情都松软，适合小聚、分享爱好、做让自己嘴角上扬的事。', care:'好心情是会传染的福气，今天就负责开开心心。'},
+        {tag:'悠然自得', tip:'节奏舒服顺畅，适合把喜欢的事慢慢做好，享受过程比赶结果重要。', care:'愿你今天吃饭香、睡觉甜，日子有滋有味。'}
+      ]
+    },
+    '比肩': {
+      low: [
+        {tag:'不比进度', tip:'容易刷到别人晒成绩而心焦，今天少看攀比信息，盯自己的节奏表。', care:'别人的花开得早，不影响你也迟早会开。'},
+        {tag:'亲疏有度', tip:'和朋友或同辈相处多一分界限感，合伙谈钱先把规矩说在前头。', care:'不用靠迁就所有人来证明自己人缘好。'}
+      ],
+      good: [
+        {tag:'结伴同行', tip:'同频的人能量很足，适合约人运动、组队做事、一起把计划落地。', care:'一个人走得快，有人陪走得暖，今天借力一起飞。'},
+        {tag:'自信加分', tip:'自我状态不错，适合表达立场、争取位置、把想做的事推进一步。', care:'相信你自己的判断，你的主场你做主。'}
+      ]
+    },
+    '劫财': {
+      low: [
+        {tag:'情账分明', tip:'熟人借钱、合伙分利的事容易冒头，抹不开面子时先给自己留一天考虑。', care:'说「不方便」是保护自己的权利，不必愧疚。'},
+        {tag:'少争一口气', tip:'容易遇到较劲的场合，无关紧要的对错让给他，把精力留给正事。', care:'不跟人置气，就是给自己省气血、攒福气。'}
+      ],
+      good: [
+        {tag:'敢争敢赢', tip:'行动力与拼劲十足，适合在竞争中主动争取资源、谈合作分成。', care:'属于你的机会别害羞，大方伸手去拿。'},
+        {tag:'兄弟齐心', tip:'适合跟靠谱的伙伴分工协作，各出所长把蛋糕一起做大。', care:'敢拼也懂得分享，好运会愿意常来你这儿。'}
+      ]
+    },
+    '偏印': {
+      low: [
+        {tag:'给脑降噪', tip:'容易想太多、反复琢磨一句话，去走路洗碗晒太阳，让身体带动心静。', care:'没发生的事别提前在脑子里演十遍，你承受得住现实。'},
+        {tag:'慢点琢磨', tip:'今天直觉有点敏感，别人的冷淡未必是针对你，别急着往心里去。', care:'给自己留一点不被打扰的安静时光，抱抱自己。'}
+      ],
+      good: [
+        {tag:'深度钻研', tip:'专注力与洞察力很好，适合学硬技能、啃专业难点、做深度思考。', care:'安静下来做事的你，正在悄悄变厉害。'},
+        {tag:'直觉很灵', tip:'第一感觉往往很准，适合复盘总结、做一些平时没空做的精细活。', care:'相信你心里的那点灵犀，它常常比喧嚣更懂路。'}
+      ]
+    },
+    '正印': {
+      low: [
+        {tag:'自我撑伞', tip:'期待别人帮忙时可能对方有点忙，把能自己做主的一小步先走起来。', care:'没人搭把手的时候，你自己也能把日子过好。'},
+        {tag:'充电蓄能', tip:'适合看书、听课、补觉养身体，外在进展慢就在内功上偷偷加分。', care:'休息和学习都不浪费，是在给好运攒本金。'}
+      ],
+      good: [
+        {tag:'贵人搭手', tip:'容易得到长辈、前辈或专业人士的点拨帮助，有不懂的大胆开口问。', care:'愿意接受别人的好意，也是一种温柔的能力。'},
+        {tag:'学有所得', tip:'吸收力与记忆力在线，适合考证备考、学新课程、把知识串成体系。', care:'你读过的每一页书，都在悄悄铺你后面的路。'}
+      ]
+    }
+  };
+
+  /* 未排盘通用 14 条（互质步长 5 取 7 天，7 天全不重复） */
+  var WK_UNI = [
+    {tag:'慢慢来', tip:'把最重要的一件事拆小一点先做，今天不求多，只求往前走一点。', care:'不跟别人的速度比，按自己的呼吸走。'},
+    {tag:'对自己好', tip:'安排一件纯粹让自己开心的小事，哪怕只是喝杯喜欢的热饮。', care:'照顾好自己不是自私，是一切的本。'},
+    {tag:'理一理', tip:'清理桌面或手机相册的一角，环境清爽一点，脑子也跟着清爽。', care:'外在整齐一小步，内心松快一大截。'},
+    {tag:'多走动', tip:'出门晒十分钟太阳、散散步，让身体先活络起来再谈正事。', care:'身体是陪最久的老朋友，对它好一点。'},
+    {tag:'说温柔话', tip:'给自己和身边的人都留一点好语气，今天说话慢一点、暖一点。', care:'温柔说出口的时候，最先暖到的是自己。'},
+    {tag:'少操心', tip:'还没发生的事先放下，今晚只关心今晚吃什么、几点睡。', care:'把明天的烦恼还给明天，今晚只管安睡。'},
+    {tag:'积小胜', tip:'挑一件十分钟能做完的小事做掉，体验一次「说到做到」的爽感。', care:'小胜利攒多了，就是大信心。'},
+    {tag:'见朋友', tip:'给一个让你放松的人发条消息，约个饭或聊几句近况。', care:'好的关系里，你永远不用假装坚强。'},
+    {tag:'做减法', tip:'把待办清单里两件其实不重要的事划掉，今天轻装上阵。', care:'懂得放弃多余的，才装得下真正重要的。'},
+    {tag:'早睡觉', tip:'今天没什么比好好睡一觉更补的，睡前半小时远离手机。', care:'被窝会接住你一天的疲惫。'},
+    {tag:'敢开口', tip:'有一件卡着的事需要问人或确认？今天大大方方问出口。', care:'你主动一步，事情就为你让出一条路。'},
+    {tag:'看长处', tip:'写下自己最近做得不错的三件事，认真读一遍。', care:'你身上值得夸的地方，比你以为的多得多。'},
+    {tag:'尝点甜', tip:'允许自己吃一点喜欢的甜食或买束小花，给日子加点颜色。', care:'平凡生活里的甜，都是你自己给的。'},
+    {tag:'听内心', tip:'安静问自己一句「我最近真正想要什么」，把答案写下来。', care:'你的真实想法，值得被你自己认真听见。'}
+  ];
+  var WD = ['周日','周一','周二','周三','周四','周五','周六'];
+
+  function mod(a, n){ return ((a % n) + n) % n; }
+
+  function weekPlan(r, y, m, d){
+    var now = new Date();
+    y = y || now.getFullYear(); m = m || (now.getMonth() + 1); d = d || now.getDate();
+    var out = [];
+    var gArr = (typeof GAN !== 'undefined') ? GAN : ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+    var zArr = (typeof ZHI !== 'undefined') ? ZHI : ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+    var wxG = (typeof WUXING_GAN !== 'undefined') ? WUXING_GAN : {};
+    var sh = {'金':'水','水':'木','木':'火','火':'土','土':'金'}, ke = {'金':'木','木':'土','土':'水','水':'火','火':'金'};
+    var yyMap = {'甲':1,'乙':0,'丙':1,'丁':0,'戊':1,'己':0,'庚':1,'辛':0,'壬':1,'癸':0};
+    var hasR = !!(r && r.dayGan);
+    var baseDate = new Date(y, m - 1, d);
+
+    for (var k=0;k<7;k++){
+      var dt = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + k);
+      var yy = dt.getFullYear(), mm = dt.getMonth() + 1, dd = dt.getDate();
+      var rel = k === 0 ? '今天' : (k === 1 ? '明天' : (k === 2 ? '后天' : WD[dt.getDay()]));
+      var ds = Math.floor(Date.UTC(yy, mm - 1, dd) / 86400000);
+      var item = { dayOffset:k, year:yy, month:mm, day:dd, dateLabel:(mm + '/' + dd), rel:rel, wd:WD[dt.getDay()] };
+
+      if (hasR){
+        var j = (typeof dayGanZhiIdxFromDate === 'function') ? dayGanZhiIdxFromDate(yy, mm, dd, 12) : mod(ds + 49, 60);
+        var gan = gArr[mod(j,10)], zhi = zArr[mod(j,12)];
+        var dw = wxG[r.dayGan] || '', ow = wxG[gan] || '', sy = (yyMap[r.dayGan] === yyMap[gan]);
+        var ss = '比肩';
+        if (r.dayGan === gan) ss = '比肩';
+        else if (dw === ow) ss = sy ? '比肩' : '劫财';
+        else if (sh[dw] === ow) ss = sy ? '食神' : '伤官';
+        else if (ke[dw] === ow) ss = sy ? '偏财' : '正财';
+        else if (ke[ow] === dw) ss = sy ? '七杀' : '正官';
+        else if (sh[ow] === dw) ss = sy ? '偏印' : '正印';
+        var sc = 0;
+        if (typeof __ganZhiJiXiong === 'function'){
+          var jx = __ganZhiJiXiong(gan, zhi, r);
+          if (jx) sc = jx.score || 0;
+        }
+        var pool = WK_GOD[ss] || WK_GOD['比肩'];
+        var v = pool[sc < 0 ? 'low' : 'good'][k % 2];
+        item.gz = gan + zhi; item.ss = ss; item.score = sc; item.personal = true;
+        item.tag = v.tag; item.tip = v.tip; item.care = v.care;
+        item.paceWord = sc < 0 ? '宜缓一缓' : (sc >= 0.5 ? '顺风好用' : '平稳走');
+      } else {
+        var u = WK_UNI[mod(ds + k * 5, 14)];
+        item.gz = ''; item.ss = ''; item.score = 0; item.personal = false;
+        item.tag = u.tag; item.tip = u.tip; item.care = u.care; item.paceWord = '温柔提醒';
+      }
+      out.push(item);
+    }
+    var blob = JSON.stringify(out.map(function(x){ return [x.tag, x.tip, x.care].join('|'); }));
+    outBanFree(blob);
+    function outBanFree(b){
+      for (var i=0;i<BAN.length;i++){ if (b.indexOf(BAN[i]) >= 0) throw new Error('ban word: ' + BAN[i]); }
+    }
+    return out;
+  }
+
+  function weekPlainText(r){
+    var w = weekPlan(r);
+    var lines = ['【未来 7 天 · 温柔预报】'];
+    w.forEach(function(x){
+      lines.push(x.rel + '（' + x.dateLabel + '）' + (x.gz ? ' · ' + x.gz + '日 ' + x.ss + ' · ' + x.paceWord : '') + '【' + x.tag + '】');
+      lines.push('  怎么过：' + x.tip);
+      lines.push('  心疼自己：' + x.care);
+    });
+    lines.push('—— 运势看节奏，选择在自己。提前知道哪天该慢，也是一种本事。');
+    return lines.join('\n');
+  }
+
+  function weekInnerHTML(list, showCopyBtn){
+    var h = '<div class="lnv-wk-list">';
+    list.forEach(function(x){
+      h += '<div class="lnv-wk-row">'
+        + '<div class="lnv-wk-top"><span class="lnv-wk-d">' + esc(x.rel) + ' · ' + esc(x.dateLabel) + '</span>'
+        + '<span class="lnv-wk-tag">' + esc(x.tag) + '</span>'
+        + (x.personal ? '<span class="lnv-wk-gz">' + esc(x.gz) + ' · ' + esc(x.ss) + ' · ' + esc(x.paceWord) + '</span>' : '<span class="lnv-wk-gz">温柔提醒</span>')
+        + '</div>'
+        + '<div class="lnv-wk-txt">' + esc(x.tip) + '</div>'
+        + '<div class="lnv-wk-care">✦ ' + esc(x.care) + '</div>'
+        + '</div>';
+    });
+    h += '</div>';
+    if (!list[0].personal){
+      h += '<div class="lnv-wk-hint">去「命理」排一次八字后，这里会自动换成按你日主与喜忌算的专属七天走法。</div>';
+    } else {
+      h += '<div class="lnv-wk-hint">按你的日主与当日喜忌推算 · 「宜缓一缓」的日子不是倒霉，是提醒你省着劲用。</div>';
+    }
+    if (showCopyBtn !== false){
+      h += '<div class="lnv-wk-btnrow"><button type="button" class="lnv-wk-btn" onclick="window.__kindWkCopy()">复制这 7 天的温柔话</button></div>';
+    }
+    return h;
+  }
+
+  function curR(){
+    return (typeof _lastBaziResult !== 'undefined' && _lastBaziResult && _lastBaziResult.dayGan) ? _lastBaziResult : null;
+  }
+
+  window.__kindWkToggle = function(det){
+    try{
+      if (!det || !det.open) return;
+      var box = det.querySelector('.lnv-wk-box');
+      if (!box) return;
+      var now = new Date();
+      var dayKey = now.getFullYear() + '-' + now.getMonth() + '-' + now.getDate() + '-' + (curR() ? 'p' : 'u');
+      if (box.getAttribute('data-k') === dayKey && box.innerHTML.length > 50) return;
+      box.setAttribute('data-k', dayKey);
+      box.innerHTML = weekInnerHTML(weekPlan(curR(), now.getFullYear(), now.getMonth() + 1, now.getDate()), true);
+    }catch(_e){}
+  };
+
+  window.__kindWkCopy = function(){
+    try{
+      var txt = weekPlainText(curR());
+      window.__lnvWkLastCopy = txt;
+      var ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (window.showToast) window.showToast(ok ? '已复制未来 7 天的温柔话' : '复制未成功，可手动长按复制', ok ? 'success' : 'info', 1600);
+    }catch(_e){}
+  };
+
+  /* ① 今日页：往已有 #todayKindCard 末尾补一个原生折叠框（首屏仅增 3 个元素节点，展开才生成内容） */
+  var origRenderToday = window.__kindTest ? window.__kindTest.renderTodayCard : null;
+  function ensureWeekDetails(){
+    try{
+      var tc = document.getElementById('todayKindCard');
+      if (!tc || document.getElementById('tkdWeekDetails')) return;
+      tc.insertAdjacentHTML('beforeend',
+        '<details class="lnv-wk-det" id="tkdWeekDetails" ontoggle="window.__kindWkToggle(this)">'
+        + '<summary>看看接下来 7 天 · 怎么对自己好一点</summary>'
+        + '<div class="lnv-wk-box"></div></details>');
+    }catch(_e){}
+  }
+  if (window.__kindTest && origRenderToday){
+    window.__kindTest.renderTodayCard = function(){
+      origRenderToday();
+      ensureWeekDetails();
+    };
+    window.renderTodayKindSafe = window.__kindTest.renderTodayCard;
+  }
+
+  /* ② 八字运势锦囊卡：在「光在哪里 · 时间锚点」前插入未来 7 天完整列表（复用已包装好的 __bzLifeNavHTML 再链式插一段） */
+  try{
+    var prevNav = window.__bzLifeNavHTML;
+    window.__bzLifeNavHTML = function(r, nowY){
+      var base = prevNav ? prevNav(r, nowY) : '';
+      if (!base || base.indexOf('未来 7 天 · 温柔预报') >= 0) return base;
+      try{
+        var now = new Date();
+        var yy = (typeof nowY === 'number') ? nowY : now.getFullYear();
+        var list = weekPlan(r, yy, now.getMonth() + 1, now.getDate());
+        var frag = '<div class="lnv-sub" style="margin-top:12px;">◈ 未来 7 天 · 温柔预报（提前一周心疼自己）</div>'
+          + weekInnerHTML(list, false);
+        var pos = base.indexOf('<div class="lnv-anchor">');
+        if (pos >= 0) return base.slice(0, pos) + frag + base.slice(pos);
+      }catch(_ie){}
+      return base;
+    };
+  }catch(_npE){}
+
+  /* 挂载时机（配合原 renderTodayCard 的延时与 switchTab 包装）： */
+  [600, 1700, 3800].forEach(function(ms){ setTimeout(ensureWeekDetails, ms); });
+  try{
+    if (typeof window.switchTab === 'function' && !window.switchTab.__wkWrapped){
+      var ost2 = window.switchTab;
+      var w2 = function(){ var r2 = ost2.apply(this, arguments); try{ ensureWeekDetails(); }catch(_e){} return r2; };
+      w2.__wkWrapped = true;
+      window.switchTab = w2;
+      try{ switchTab = w2; }catch(_se2){}
+    }
+  }catch(_sw2){}
+  setInterval(function(){ try{ if (document.visibilityState !== 'hidden') ensureWeekDetails(); }catch(_e){} }, 30000);
+
+  window.__weekTest = {
+    weekPlan: weekPlan,
+    weekPlainText: weekPlainText,
+    ensureDetails: ensureWeekDetails,
+    toggle: window.__kindWkToggle,
+    banWords: BAN.slice(),
+    WK_GOD: WK_GOD,
+    WK_UNI: WK_UNI
   };
 })();
 </script>
