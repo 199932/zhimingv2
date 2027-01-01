@@ -32,7 +32,7 @@
 <meta name="theme-color" content="#8B6F47">
 <link rel="icon" type="image/png" href="./icon-192.png">
 <link rel="apple-touch-icon" id="pwaAppleIcon" href="./icon-apple-180.png">
-<link rel="preload" href="assets/app.fd506ab9.js" as="script"><style>#boot{position:fixed;inset:0;z-index:99999;background:#f5f1e8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .35s ease;}#boot.off{opacity:0;pointer-events:none;}#boot .b-logo{font-size:44px;font-weight:900;letter-spacing:6px;color:#6B5CA5;font-family:serif;}#boot .b-sub{font-size:12px;color:#9a917f;letter-spacing:2px;}#boot .b-spin{width:26px;height:26px;border:3px solid #e3dccd;border-top-color:#6B5CA5;border-radius:50%;animation:bspin .8s linear infinite;}@keyframes bspin{to{transform:rotate(360deg)}}@media(prefers-color-scheme:dark){#boot{background:#17141f}#boot .b-sub{color:#5f5870}}  @keyframes maiBeat{ 0%{transform:translate(-50%,-50%) scale(.75);opacity:.7;} 18%{transform:translate(-50%,-50%) scale(1.45);opacity:1;} 55%{transform:translate(-50%,-50%) scale(1.05);opacity:.85;} 100%{transform:translate(-50%,-50%) scale(1);opacity:.9;} }
+<link rel="preload" href="assets/app.126e68d2.js" as="script"><style>#boot{position:fixed;inset:0;z-index:99999;background:#f5f1e8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .35s ease;}#boot.off{opacity:0;pointer-events:none;}#boot .b-logo{font-size:44px;font-weight:900;letter-spacing:6px;color:#6B5CA5;font-family:serif;}#boot .b-sub{font-size:12px;color:#9a917f;letter-spacing:2px;}#boot .b-spin{width:26px;height:26px;border:3px solid #e3dccd;border-top-color:#6B5CA5;border-radius:50%;animation:bspin .8s linear infinite;}@keyframes bspin{to{transform:rotate(360deg)}}@media(prefers-color-scheme:dark){#boot{background:#17141f}#boot .b-sub{color:#5f5870}}  @keyframes maiBeat{ 0%{transform:translate(-50%,-50%) scale(.75);opacity:.7;} 18%{transform:translate(-50%,-50%) scale(1.45);opacity:1;} 55%{transform:translate(-50%,-50%) scale(1.05);opacity:.85;} 100%{transform:translate(-50%,-50%) scale(1);opacity:.9;} }
   @keyframes maiRing{ 0%{opacity:.75;transform:translate(-50%,-50%) scale(.9);} 100%{opacity:0;transform:translate(-50%,-50%) scale(2.6);} }
   .pd-face{position:absolute;left:0;top:0;width:150px;height:200px;background:linear-gradient(165deg,#262A33,#1B1E26);border:1px solid #3A3F4A;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;backface-visibility:hidden;box-shadow:inset 0 0 30px rgba(0,0,0,.35);}
 
@@ -52,7 +52,7 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
 .pab-qc{border-style:solid !important;}
 .pab-qc:hover{color:var(--text-sub);}
 </style>
-<link rel="stylesheet" href="assets/style.f30cafad.css">
+<link rel="stylesheet" href="assets/style.143d96fb.css">
 </head>
 <body class="theme-light">
 <h1 style="position:absolute;left:-9999px;top:0;">知命V2 · 纯本机命理与自我观察工具集</h1>
@@ -78,7 +78,7 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.286.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.287.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -573,6 +573,12 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
     <div class="card" id="tarotDailyCard" style="display:none;">
       <div class="card-title">🌅 今日塔罗日签</div>
       <div id="tarotDailyContent" style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;"></div>
+    </div>
+    <div class="ts-entry" role="button" tabindex="0" aria-label="进入星穹牌殿沉浸式塔罗"
+         onclick="window.__openTarotSanctum && window.__openTarotSanctum()"
+         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.__openTarotSanctum&&window.__openTarotSanctum();}">
+      <div class="ts-entry-txt"><b>星穹牌殿</b><i>沉浸式 3D 抽牌 · 亲手洗牌、选牌、翻牌</i></div>
+      <span class="ts-entry-go">进入 ›</span>
     </div>
     <div class="card"><div class="card-title">✦ 韦特塔罗 · 选牌阵</div>
       <div class="tarot-spread-tabs" id="tarotSpreadTabs" role="tablist" aria-label="选择塔罗牌阵">
@@ -1126,7 +1132,7 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
   </div>
 </div>
 
-<script src="assets/app.fd506ab9.js" defer></script>
+<script src="assets/app.126e68d2.js" defer></script>
 <div id="liupaiModal" class="liupai-panel-overlay" style="display:none;" onclick="if(event.target===this)closeLiupaiModal()">
   <div class="liupai-card">
     <div class="liupai-title"><span>🧩 流派参数面板</span><button class="liupai-close" onclick="window.closeLiupaiModal()">×</button></div>
@@ -1315,5 +1321,6 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
 .cpm-item{margin-left:6px;}
 </style>
 <!-- Block17 已合并进 assets/app.js -->
+<!-- Block18 已合并进 assets/app.js -->
 </body>
 </html>

@@ -130,7 +130,8 @@ def _t11():
     for r in marks: roles[r] = roles.get(r, 0) + 1
     # v2.254.0：extra 8→9——新增「牌面画法」按需加载块（22 大牌画稿 + 数字/宫廷牌画法从主包迁出）
     # v2.277.0：extra 9→10——新增「对谈手札（对话体日记）」按需加载块（角色气泡/旁白/草稿/阅读/导出）
-    need = {'core':1,'phase3':1,'health':1,'chart':1,'cities':1,'zh':1,'extra':10}
+    # v2.287.0：新增独立角色 tarot（星穹牌殿·沉浸式 3D 塔罗），extra 保持 10
+    need = {'core':1,'phase3':1,'health':1,'chart':1,'cities':1,'zh':1,'extra':10,'tarot':1}
     complete = all(roles.get(k) == v for k, v in need.items())
     # build.js 必须按标记定位（partOf/partsOf + roleParts），且核心块不再裸用 jsParts[0/1]
     by_mark = ('roleParts' in bj and 'partOf(' in bj and 'partsOf(' in bj
@@ -3596,6 +3597,121 @@ try:
               persist_tab and persist_reload and contrast_ok and classic_ok and esc_closed and len(t159_errs)==0,
               'tab=%s reload=%s cr=%s classic=%s esc=%s errs=%s' % (persist_tab, persist_reload, contrast_ok, classic_ok, esc_closed, t159_errs[:2]))
         t159_ctx.close()
+        # ---------- T160 星穹牌殿（v2.287.0）：沉浸式 3D 塔罗全链路 ----------
+        # 守护点：①入口按钮存在且按需懒加载 mod-tarot（首屏不拉）；②打开→洗牌→选牌→落位→翻牌→解读全流程可走通；
+        #        ③六种牌阵真实空间布局（牌数=牌阵张数、牌不出屏）；④解读复用核心引擎且无 emoji 方框；
+        #        ⑤关闭后零残留（body 滚动恢复、DOM 隐藏、零报错）。
+        t160_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        t160_pg = t160_ctx.new_page()
+        t160_errs = []
+        t160_reqs = []
+        t160_pg.on('pageerror', lambda e: t160_errs.append(str(e)))
+        t160_pg.on('request', lambda r: t160_reqs.append(r.url.split('/')[-1]) if '/assets/mod-tarot' in r.url else None)
+        t160_pg.goto(f'http://localhost:{PORT}/index.html?v=t160'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        t160_pg.wait_for_timeout(2200)
+        t160_boot = t160_pg.evaluate("""() => ({
+          entryBtn: !!document.querySelector('.ts-entry'),
+          hook: typeof window.__openTarotSanctum === 'function',
+          modNotLoaded: typeof window.__tarotSanctum === 'undefined',
+          cssNotInjected: !document.getElementById('tsStyle')
+        })""")
+        early160 = list(t160_reqs)
+        bootNoTarot = (len(early160) == 0)
+        t160_pg.evaluate("window.switchTab('wu'); window.switchSec('wu','wu1');")
+        t160_pg.wait_for_timeout(500)
+        t160_pg.evaluate("window.__openTarotSanctum('triangle')")
+        t160_pg.wait_for_function("typeof window.__tarotSanctum === 'object'", timeout=15000)
+        t160_pg.wait_for_timeout(900)
+        opened = t160_pg.evaluate("""() => ({
+          on: document.querySelector('.ts-root').classList.contains('on'),
+          phase: document.querySelector('.ts-root').getAttribute('data-phase'),
+          spreads: document.querySelectorAll('.ts-spc').length,
+          css: !!document.getElementById('tsStyle'),
+          bodyLocked: document.body.style.overflow === 'hidden'
+        })""")
+        t160_pg.fill('.ts-q', '这份工作我该接吗？')
+        t160_pg.click('.ts-btn[data-act="begin"]')
+        t160_pg.wait_for_function("document.querySelector('.ts-root').getAttribute('data-phase')==='pick'", timeout=15000)
+        t160_pg.wait_for_timeout(400)
+        fan = t160_pg.evaluate("""() => ({
+          n: document.querySelectorAll('.ts-fanc').length,
+          symbol: !!document.getElementById('tsBackSym'),
+          mid: document.querySelectorAll('.ts-fanc.mid').length
+        })""")
+        for _i in range(3):
+            t160_pg.evaluate("(i)=>{ const e=document.querySelectorAll('.ts-fanc')[8+i*6]; e&&e.click(); }", _i)
+            t160_pg.wait_for_timeout(420)
+        t160_pg.wait_for_function("document.querySelector('.ts-root').getAttribute('data-phase')==='reveal'", timeout=15000)
+        t160_pg.wait_for_timeout(900)
+        dealt = t160_pg.evaluate("""() => {
+          const cs=[...document.querySelectorAll('.ts-card')];
+          const st=document.querySelector('.ts-stage').getBoundingClientRect();
+          const inside = cs.every(c=>{ const r=c.getBoundingClientRect();
+            return r.left>=st.left-8 && r.right<=st.right+8 && r.top>=st.top+50 && r.bottom<=st.bottom-70; });
+          return { n: cs.length, face: cs.every(c=>!!c.querySelector('.ts-face.ts-front svg')), inside: inside,
+                   lines: !!document.querySelector('.ts-lines') };
+        }""")
+        t160_pg.click('.ts-btn[data-act="flipall"]')
+        t160_pg.wait_for_function("document.querySelectorAll('.ts-card.up').length===3", timeout=15000)
+        t160_pg.wait_for_timeout(1500)
+        t160_pg.click('.ts-btn[data-act="read"]')
+        t160_pg.wait_for_timeout(1300)
+        read = t160_pg.evaluate("""() => {
+          const bd=document.querySelector('.ts-sheet-bd');
+          const txt = bd ? bd.textContent : '';
+          return {
+            sheetOn: document.querySelector('.ts-sheet').classList.contains('on'),
+            len: txt.length,
+            hasName: ['愚者','魔术师','女祭司','皇后','皇帝','教皇','恋人','战车','力量','隐士','命运之轮','正义','倒吊人','死神','节制','恶魔','高塔','星星','月亮','太阳','审判','世界',
+                      '权杖','圣杯','宝剑','星币'].some(k=>txt.indexOf(k)>=0),
+            noEmoji: !/[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{2647}\\u{2654}-\\u{27BF}]/u.test(txt),
+            hist: (JSON.parse(localStorage.getItem('zhiming_v2_history')||'[]')).some(h=>h.type==='tarot')
+          };
+        }""")
+        # 六种牌阵：牌数与不出屏
+        spreads = {}
+        for sk, cnt in [('single',1),('choice',5),('element',4),('hexa',7),('celtic',10)]:
+            t160_pg.evaluate("(k)=>{ window.__tarotSanctum.close(); window.__openTarotSanctum(k); }", sk)
+            t160_pg.wait_for_function("typeof window.__tarotSanctum === 'object' && window.__tarotSanctum.isOpen()", timeout=15000)
+            t160_pg.wait_for_timeout(700)
+            t160_pg.click('.ts-btn[data-act="begin"]')
+            t160_pg.wait_for_function("document.querySelector('.ts-root').getAttribute('data-phase')==='pick'", timeout=15000)
+            t160_pg.wait_for_timeout(300)
+            for _j in range(cnt):
+                t160_pg.evaluate("(i)=>{ const e=document.querySelectorAll('.ts-fanc')[6+i*6]; e&&e.click(); }", _j)
+                t160_pg.wait_for_timeout(260)
+            t160_pg.wait_for_function("document.querySelector('.ts-root').getAttribute('data-phase')==='reveal'", timeout=20000)
+            t160_pg.wait_for_timeout(700)
+            spreads[sk] = t160_pg.evaluate("""() => {
+              const cs=[...document.querySelectorAll('.ts-card')];
+              const st=document.querySelector('.ts-stage').getBoundingClientRect();
+              const ok = cs.every(c=>{ const r=c.getBoundingClientRect();
+                return r.left>=st.left-8 && r.right<=st.right+8 && r.top>=st.top+50 && r.bottom<=st.bottom-70; });
+              const pos = cs.map(c=>{ const r=c.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; });
+              return { n: cs.length, inside: ok, distinct: new Set(pos.map(p=>p[0]+','+p[1])).size };
+            }""")
+        closed = t160_pg.evaluate("""() => { window.__tarotSanctum.close(); return {
+          hidden: document.querySelector('.ts-root').style.display === 'none',
+          bodyRestored: document.body.style.overflow !== 'hidden',
+          notOpen: !window.__tarotSanctum.isOpen() }; }""")
+        check('T160a 星穹牌殿入口按需懒加载（首屏不拉 mod-tarot / 不注入样式）',
+              all(t160_boot.values()) and bootNoTarot, 'boot=%s earlyReqs=%s' % (t160_boot, early160[:3]))
+        check('T160b 牌殿开启（6 牌阵可选 / 样式注入 / 锁滚动）',
+              opened['on'] and opened['phase']=='intro' and opened['spreads']==6 and opened['css'] and opened['bodyLocked'],
+              str(opened))
+        check('T160c 洗牌后 78 张牌带就绪（共用牌背符号 / 中位高亮）',
+              fan['n']==78 and fan['symbol'] and fan['mid']>=1, str(fan))
+        check('T160d 选 3 张 → 真实空间落位（圣三角 3 张不出屏 + 星座连线 + 牌面已绘）',
+              dealt['n']==3 and dealt['face'] and dealt['inside'] and dealt['lines'], str(dealt))
+        check('T160e 翻牌 → 解读复用核心引擎（无 emoji 方框 / 已存档）',
+              read['sheetOn'] and read['len']>200 and read['hasName'] and read['noEmoji'] and read['hist'], str({k:read[k] for k in ('sheetOn','len','hasName','noEmoji','hist')}))
+        sp_ok = all(v['n']==c and v['inside'] for (k,v), c in zip(spreads.items(), [1,5,4,7,10]))
+        check('T160f 六种牌阵牌数正确且全部不出屏（单牌/二选一/四元素/六芒星/凯尔特十字）',
+              sp_ok and spreads['celtic']['distinct']>=9, str(spreads))
+        check('T160g 关闭后零残留 + 全程零报错',
+              all(closed.values()) and len(t160_errs)==0, 'closed=%s errs=%s' % (closed, t160_errs[:2]))
+        t160_ctx.close()
+
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()
