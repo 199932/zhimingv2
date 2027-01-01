@@ -2129,7 +2129,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 /* --- 12.11 正文行高与字距精修（阅读舒适度） --- */
 .card-title{letter-spacing:.5px;}
 .hl-lunar,.hl-jqtip{font-family:var(--serif);}
-/* ==== 写小说·极简多本码字器（.nw- 独立作用域，不污染全局令牌） ==== */
+/* ==== 写日记·极简多本日记本（.nw- 独立作用域，不污染全局令牌） ==== */
 #hbdModal.nw-modal{padding:0;background:rgba(24,20,16,.55);}
 #hbdModal .nw-modal-box{width:100%;height:100%;display:flex;flex:1;min-height:0;}
 @media (min-width:768px){
@@ -2209,7 +2209,7 @@ body.theme-dark .nw-writer,body.theme-cn .nw-writer,body.theme-wu .nw-writer,bod
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.281.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.282.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -3246,8 +3246,8 @@ body.theme-dark .nw-writer,body.theme-cn .nw-writer,body.theme-wu .nw-writer,bod
     </div>
     <div class="modal-body" id="diaryModalBody" style="padding:10px 12px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;padding:10px 12px;border:1px solid var(--card-border);border-radius:8px;background:var(--input-bg);">
-        <div style="min-width:0;"><div style="font-size:13px;font-weight:700;color:var(--text);">写小说 · 多本创作</div>
-        <div style="font-size:11px;color:var(--text-sub);margin-top:2px;line-height:1.5;">打开就写、自动保存，可以同时写好几本书</div></div>
+        <div style="min-width:0;"><div style="font-size:13px;font-weight:700;color:var(--text);">写日记 · 随手记录</div>
+        <div style="font-size:11px;color:var(--text-sub);margin-top:2px;line-height:1.5;">打开就写、自动保存，可以同时写好几个日记本</div></div>
         <button type="button" class="btn-primary" style="flex:none;width:auto;min-height:44px;padding:0 13px;font-size:12px;margin-top:0;" onclick="window.openStoryDiary&&window.openStoryDiary()">去写</button>
       </div>
       <div id="diaryCalendar"></div>
@@ -3313,7 +3313,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.281.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.282.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -7624,8 +7624,8 @@ const QC_CMDS = [
   {cmd:"回测",   label:"八字回测案例",  sub:"中式命理 / 回测Tab", k:"⚖", run(){ try{ window.switchTab&&window.switchTab('cn'); window.switchSec&&window.switchSec('cn1b'); }catch(_){} }},
   {cmd:"流派",   label:"设置流派参数（拆补/置闰/飞盘）", sub:"面板直达", k:"🧩", run(){ try{ window.openLiupaiModal&&window.openLiupaiModal(); }catch(_){} }},
   {cmd:"日记",   label:"占卜日记签到",  sub:"面板直达", k:"📓", run(){ try{ window.openDiaryModal&&window.openDiaryModal(); }catch(_){} }},
-  {cmd:"写小说", label:"写小说（多本创作）", sub:"打开就写 · 可写多本", k:"✎", run(){ try{ window.openStoryDiary&&window.openStoryDiary(); }catch(_){} }},
-  {cmd:"书架", label:"写小说·打开书架", sub:"新建/切换我的多本书", k:"✎", run(){ try{ window.openStoryDiary&&window.openStoryDiary({view:'shelf'}); }catch(_){} }},
+  {cmd:"写日记", label:"写日记（打开就写）", sub:"自动保存 · 可写多本日记", k:"✎", run(){ try{ window.openStoryDiary&&window.openStoryDiary(); }catch(_){} }},
+  {cmd:"日记本", label:"写日记·我的日记本", sub:"新建/切换多本日记", k:"✎", run(){ try{ window.openStoryDiary&&window.openStoryDiary({view:'shelf'}); }catch(_){} }},
   {cmd:"节气日历", label:"打开节气日历", sub:"中式命理 / 节气日历Tab", k:"📅", run(){ try{ window.switchTab&&window.switchTab('cn'); window.switchSec&&window.switchSec('cn1c'); if(!window.switchSec) window.switchTab&&window.switchTab('today'); }catch(_){} }},
   {cmd:"今日",   label:"回到今日Tab",   sub:"底部Tab → 今日", k:"🏠", run(){ try{ window.switchTab&&window.switchTab('today'); window.scrollTo&&window.scrollTo({top:0,behavior:'smooth'}); }catch(_){} }},
   {cmd:"今日我想算", label:"回到顶部初级行动区", sub:"（新手引导）", k:"👆", run(){ try{ var z=document.getElementById('primaryActionZone'); if(z){z.scrollIntoView({behavior:'smooth',block:'start'});}else{window.scrollTo&&window.scrollTo({top:0,behavior:'smooth'});} }catch(_){} }},
@@ -8775,7 +8775,7 @@ window._toolBoxHTML=function(){
   var G=[
     ['⭐ 核心','今日就用的 5 件事',[
       ['today','today1','🏠 今日页','此刻最该做/黄历/十神日记/每日一柱'],
-      ['grow','grow1','✎ 写小说','打开就写·可写多本', 'window.openStoryDiary&&window.openStoryDiary()'],
+      ['grow','grow1','✎ 写日记','打开就写·多本日记', 'window.openStoryDiary&&window.openStoryDiary()'],
       ['cn','cn1','⛰️ 八字排盘','你的命盘与全部解读（含命书）'],
       ['wu','wu10','🌌 本命星盘','行星落宫/相位/四轴/行运'],
       ['al','al1','📅 黄历','宜忌/择日/三吉时/合参今日卡'],
@@ -9241,6 +9241,7 @@ function calcBazi(){
       cityName = o.textContent || "自定义";
     }
   } catch(_){}
+  try{ r.input.cityName = cityName; r.cityName = cityName; }catch(_cn){}
   const latV = (document.getElementById("bz-customLat")||{}).value || "";
   const llHint = (Math.abs(db.lngDiffMin) >= 20)
     ? `<span style="color:var(--warn)">⚠️ 您的出生地经度与东八区标准经线(120°)相差较大，已按经度正确校正(偏差${lngCls}${db.lngDiffMin}分)，若处于出生日时辰交界前后±30分钟内，建议核对经度的准确性。</span>`
@@ -9318,7 +9319,7 @@ function calcBazi(){
     .map(([k,v])=>`<div style="font-size:11px;color:var(--text-sub);margin-top:4px;line-height:1.5;"><b style="color:${TG_COLOR[k]}">${k}</b>（强度 ${v}）：${TG_DESC[k]||""}</div>`).join("");
   const html = (typeof window._byStoryHTML==='function'?window._byStoryHTML(r):'') + `
   <div class="card">
-    <div class="card-title">四柱八字<span class="liupai-badge">流派:十神综合权重</span></div>
+    <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span>四柱八字<span class="liupai-badge">流派:十神综合权重</span></span><button type="button" class="btn-secondary" style="width:auto;min-height:44px;padding:4px 12px;font-size:12px;margin:0;color:var(--text);background:var(--card);border:1px solid var(--card-border);" onclick="window.copyResult()">📋 复制排盘</button></div>
     <div class="pillars">
       ${r.pillars.map(p=>`<div class="pillar ${p.col==='日柱'?'is-day':''}">
         <div class="col-label">${p.col}</div>
@@ -9625,94 +9626,167 @@ h += `<div style="font-size:10px;color:var(--text-hint);margin-top:8px;">※ 神
  *  复制结果
  * =======================================================*/
 let _copyTextBuf = "";
-function copyResult(){
+/* 八字专业完整排盘文本：直接取 _lastBaziResult 已有字段组装，不改任何算法 */
+function buildBaziCopyText(r){
+  if (!r || !r.pillars) return "";
+  const lines = ["【知命V2 八字排盘结果】"];
+  const inp = r.input || {};
+  const f2 = n => String(n == null ? 0 : n).padStart(2, "0");
+  const zs = (r.gender === "女") ? "坤造（女命）" : "乾造（男命）";
+  let head = zs;
+  if (inp.year) head += `　公历：${inp.year}-${f2(inp.month)}-${f2(inp.day)} ${f2(inp.hour)}:${f2(inp.minute)}`;
+  const cityNm = inp.cityName || r.cityName || "";
+  if (cityNm) head += `　出生地：${String(cityNm).replace(/\s+/g, " ")}`;
+  lines.push(head);
+  if (r.trueSolar) lines.push(`真太阳时：${r.trueSolar}`);
+  lines.push("");
+  lines.push("四柱（干支·天干十神 / 藏干十神 / 纳音 / 五行）：");
+  r.pillars.forEach(p => {
+    const gsTxt = (p.col === "日柱") ? "日主" : p.ganShi;
+    const gs = gsTxt ? `（${gsTxt}）` : "";
+    lines.push(`  ${p.col}：${p.gz}${gs}　藏干：${p.zhiCang || ""}　纳音：${p.nayin}　五行：${p.wx}`);
+  });
+  lines.push("");
+  lines.push(`生肖：${r.zodiac || ""}　日主：${r.dayGan || ""}　月令：${r.yueLing || ""}`);
+  if (r.wxScore) lines.push(`五行分数：` + Object.entries(r.wxScore).map(([k, v]) => `${k}:${v}`).join("  "));
+  const lackTxt = (r.lack && r.lack.length) ? r.lack.join("、") : "五行齐全";
+  lines.push(`旺衰：${r.wangshuai || ""}　缺属：${lackTxt}　喜用神：${(r.xiYong || []).join("、")}`);
+  if (r.shiShenCount) {
+    lines.push(`十神分布：` + Object.entries(r.shiShenCount).map(([k, v]) => `${k}:${v}`).join("  ") + (r.topTenGod ? `（主导：${r.topTenGod}）` : ""));
+  }
+  let gejuName = "";
+  try {
+    if (r.geju) gejuName = (typeof r.geju === "string") ? r.geju : (r.geju.name || r.geju.title || "");
+  } catch (_g) {}
+  if (gejuName) lines.push(`格局：${gejuName}`);
+  if (r.shensha && r.shensha.length) {
+    lines.push(`神煞：` + r.shensha.map(x => `${x.name}${x.zhi ? "(" + x.zhi + "支)" : ""}`).join("、"));
+  } else {
+    lines.push(`神煞：本局未命中常见神煞`);
+  }
+  const dy = r.dayun;
+  if (dy && Array.isArray(dy.list) && dy.list.length) {
+    lines.push("");
+    lines.push(`大运：${dy.isShun ? "顺排" : "逆排"}，${dy.qiYunSui} 岁起运（虚岁，每步 10 年）`);
+    dy.list.forEach(d => {
+      lines.push(`  第${d.step}步 ${d.gz}${d.ganShi ? "（" + d.ganShi + "）" : ""}　${d.startYear}-${d.endYear}年（${d.startSui}-${d.endSui}岁）`);
+    });
+  }
+  return lines.join("\n");
+}
+window.buildBaziCopyText = buildBaziCopyText;
+
+function buildQimenCopyText(r){
+  if (!r) return "";
   const parts = [];
-  /* 隐藏的 .page 下子区块仍带 .active，全局 querySelector('.section.active') 会误取首个隐藏页（常为 sec-today1） */
+  const dunCN = r.dun==="YANG"?"阳遁":"阴遁";
+  parts.push("【知命V2 奇门遁甲排盘结果】");
+  parts.push(`流派: 时家奇门 · 拆补法 · 转盘 · ${dunCN}${r.juNum}局`);
+  parts.push(`节气: ${r.jieqi}  三元: ${r.sanyuan}`);
+  parts.push(`四柱: ${r.pillars.y} ${r.pillars.m} ${r.pillars.d} ${r.pillars.h}`);
+  parts.push(`值符: ${r.zhiFuXing}(${r.zhiFuGong}宫)  值使: ${r.zhiShiMen}门(${r.zhiShiGong}宫)`);
+  parts.push(`真太阳时: ${r.trueSolar}`);
+  parts.push("九宫(洛书序4-9-2 / 3-5-7 / 8-1-6):");
+  [4,9,2,3,5,7,8,1,6].forEach(g=>{
+    const tp = r.tianpan[g];
+    const starStr = g===5 ? "中宫(寄坤二)" : tp.xing + (g===2 && r.tianpanXing[5]==="天禽" ? "(禽)" : "");
+    const shen = r.bashen[g] || "-";
+    const tg = tp.tianGan || "-";
+    const dg = tp.diGan || "-";
+    const men = r.bamen[g] || "-";
+    parts.push(`  宫${g} [${shen}] 星:${starStr} 门:${men} 天盘干:${tg} 地盘干:${dg}`);
+  });
+  if (r.goodGe && r.goodGe.length) parts.push("吉格: " + r.goodGe.join("、"));
+  if (r.badGe && r.badGe.length) parts.push("凶格: " + r.badGe.join("、"));
+  if (r.menPo && r.menPo.length) parts.push("门迫(门克宫): " + r.menPo.join("、"));
+  if (r.menZhi && r.menZhi.length) parts.push("门受制(宫克门): " + r.menZhi.join("、"));
+  if (r.wuBuYu) parts.push("五不遇时: 时干克日干");
+  if (r.fuYin) parts.push("伏吟");
+  if (r.fanYin) parts.push("反吟");
+  return parts.join("\n");
+}
+window.buildQimenCopyText = buildQimenCopyText;
+
+function copyResult(){
   const activePage = Array.prototype.slice.call(document.querySelectorAll('.page')).find(function(p){ return getComputedStyle(p).display !== 'none'; });
   const activeSec = activePage ? (activePage.querySelector('.section.active') || activePage.querySelector('.section')) : null;
-  const isTarotActive = activeSec && activeSec.id === "sec-wu1";
-  if (isTarotActive && _lastTarotResult){
-    const text = (typeof _tarotCopyBuf !== "undefined" && _tarotCopyBuf)
-      || (typeof buildTarotCopyText === "function"
-          ? buildTarotCopyText(_lastTarotResult.cards, _lastTarotResult.question,
-              {name:_lastTarotResult.spreadName, count:_lastTarotResult.cards.length, positions:_lastTarotResult.positions})
-          : "");
-    if (text){
-      _copyTextBuf = text;
-      const ta = document.createElement("textarea");
-      ta.value = _copyTextBuf;
-      document.body.appendChild(ta); ta.select();
-      try{
-        document.execCommand("copy");
-        try{showToast('📋 已复制到剪贴板','success');}catch(_){}
-        const btn = document.getElementById("copyBtn");
+  const secId = activeSec ? activeSec.id : "";
+
+  function doCopy(text){
+    _copyTextBuf = text;
+    const ta = document.createElement("textarea");
+    ta.value = _copyTextBuf;
+    document.body.appendChild(ta); ta.select();
+    try{
+      document.execCommand("copy");
+      try{showToast('📋 已复制到剪贴板','success');}catch(_){}
+      const btn = document.getElementById("copyBtn");
+      if (btn){
         const ot = btn.textContent;
         btn.textContent = "✅ 已复制";
         btn.classList.add("ok");
         setTimeout(()=>{btn.textContent=ot;btn.classList.remove("ok");},1500);
-      }catch(e){_alert2("复制失败,请手动复制:\n"+_copyTextBuf);}
-      document.body.removeChild(ta);
-      return;
-    }
+      }
+    }catch(e){_alert2("复制失败,请手动复制:\n"+_copyTextBuf);}
+    document.body.removeChild(ta);
   }
-  if (activeSec && activeSec.id === "sec-cn7d" && window._lastDaliurenCopyText){
-    parts.push(window._lastDaliurenCopyText);
-  } else if (_lastBaziResult && !isTarotActive){
-    const r = _lastBaziResult;
-    parts.push("【知命V2 八字排盘结果】");
-    parts.push("四柱:");
-    r.pillars.forEach(p=>parts.push(`  ${p.col}: ${p.gz} (${p.nayin}) (${p.wx})`));
-    parts.push(`生肖: ${r.zodiac}`);
-    parts.push(`日干: ${r.dayGan}  日支藏干: ${r.dayZhiCang}`);
-    parts.push(`月令: ${r.yueLing}`);
-    parts.push(`五行分数: `+Object.entries(r.wxScore).map(([k,v])=>`${k}:${v}`).join(" "));
-    parts.push(`旺衰: ${r.wangshuai}  缺属: ${r.lack.length?r.lack.join(","):"无"}  喜用神: ${r.xiYong.join(",")}`);
-    parts.push(`真太阳时: ${r.trueSolar}`);
-  } else if (_lastQimenResult && !isTarotActive){
-    const r = _lastQimenResult;
-    const dunCN = r.dun==="YANG"?"阳遁":"阴遁";
-    parts.push("【知命V2 奇门遁甲排盘结果】");
-    parts.push(`流派: 时家奇门 · 拆补法 · 转盘 · ${dunCN}${r.juNum}局`);
-    parts.push(`节气: ${r.jieqi}  三元: ${r.sanyuan}`);
-    parts.push(`四柱: ${r.pillars.y} ${r.pillars.m} ${r.pillars.d} ${r.pillars.h}`);
-    parts.push(`值符: ${r.zhiFuXing}(${r.zhiFuGong}宫)  值使: ${r.zhiShiMen}门(${r.zhiShiGong}宫)`);
-    parts.push(`真太阳时: ${r.trueSolar}`);
-    parts.push("九宫(洛书序4-9-2 / 3-5-7 / 8-1-6):");
-    const showGongs = [4,9,2,3,5,7,8,1,6];
-    showGongs.forEach(g=>{
-      const tp = r.tianpan[g];
-      const starStr = g===5 ? "中宫(寄坤二)" : tp.xing + (g===2 && r.tianpanXing[5]==="天禽" ? "(禽)" : "");
-      const shen = r.bashen[g] || "-";
-      const tg = tp.tianGan || "-";
-      const dg = tp.diGan || "-";
-      const men = r.bamen[g] || (g===5?"-":"-");
-      parts.push(`  宫${g} [${shen}] 星:${starStr} 门:${men} 天盘干:${tg} 地盘干:${dg}`);
-    });
-    if (r.goodGe.length) parts.push("吉格: " + r.goodGe.join("、"));
-    if (r.badGe.length)  parts.push("凶格: " + r.badGe.join("、"));
-    if (r.menPo && r.menPo.length) parts.push("门迫(门克宫): " + r.menPo.join("、"));
-    if (r.menZhi && r.menZhi.length) parts.push("门受制(宫克门): " + r.menZhi.join("、"));
-    if (r.wuBuYu) parts.push("五不遇时: 时干克日干");
-    if (r.fuYin) parts.push("伏吟");
-    if (r.fanYin) parts.push("反吟");
-  } else {
-    const ab = document.getElementById("almanac-body").innerText;
-    if (ab) { parts.push("【知命V2 黄历】"); parts.push(ab.slice(0,500)); }
-  }
-  _copyTextBuf = parts.join("\n");
-  const ta = document.createElement("textarea");
-  ta.value = _copyTextBuf;
-  document.body.appendChild(ta); ta.select();
+
+  let text = "";
   try{
-    document.execCommand("copy");
-    try{showToast('📋 已复制到剪贴板','success');}catch(_){}
-    const btn = document.getElementById("copyBtn");
-    const ot = btn.textContent;
-    btn.textContent = "✅ 已复制";
-    btn.classList.add("ok");
-    setTimeout(()=>{btn.textContent=ot;btn.classList.remove("ok");},1500);
-  }catch(e){_alert2("复制失败,请手动复制:\n"+_copyTextBuf);}
-  document.body.removeChild(ta);
+    if (secId === "sec-wu1"){
+      const lt = window._lastTarotResult || (typeof _lastTarotResult !== "undefined" ? _lastTarotResult : null);
+      const tcBuf = (typeof _tarotCopyBuf !== "undefined" && _tarotCopyBuf) || "";
+      if (lt){
+        text = tcBuf || (typeof buildTarotCopyText === "function"
+          ? buildTarotCopyText(lt.cards, lt.question,
+              {name:lt.spreadName, count:(lt.cards||[]).length, positions:lt.positions}) : "");
+      }
+    } else if (secId === "sec-cn7d"){
+      text = window._lastDaliurenCopyText || "";
+    } else if (secId === "sec-cn1"){
+      text = _lastBaziResult ? buildBaziCopyText(_lastBaziResult) : "";
+    } else if (secId === "sec-cn4"){
+      text = _lastQimenResult ? buildQimenCopyText(_lastQimenResult) : "";
+    } else if (secId === "sec-cn2"){
+      text = (_lastWugeResult && typeof buildWugeCopyText === "function") ? buildWugeCopyText(_lastWugeResult) : "";
+    } else if (secId === "sec-cn3"){
+      text = (_lastZhouyiResult && typeof buildZhouyiCopyText === "function") ? buildZhouyiCopyText(_lastZhouyiResult) : "";
+    } else if (secId === "sec-cn5"){
+      text = (_lastXiaoliurenResult && typeof buildXiaoliurenCopyText === "function") ? buildXiaoliurenCopyText(_lastXiaoliurenResult) : "";
+    } else if (secId === "sec-cn6"){
+      text = (_lastCeziResult && typeof buildCeziCopyText === "function") ? buildCeziCopyText(_lastCeziResult) : "";
+    } else if (secId === "sec-cn7"){
+      const mh = window._lastMeihuaResult || (typeof _lastMeihuaResult !== "undefined" ? _lastMeihuaResult : null);
+      text = (mh && typeof buildMeihuaCopyText === "function") ? buildMeihuaCopyText(mh) : "";
+    } else if (secId === "sec-cn1c"){
+      const gz = window._lastGongzhenResult || null;
+      text = (gz && typeof buildGongzhenCopyText === "function") ? buildGongzhenCopyText(gz) : "";
+    } else if (secId === "sec-wu2"){
+      text = (_lastZodiacResult && typeof buildZodiacCopyText === "function") ? buildZodiacCopyText(_lastZodiacResult) : "";
+    } else if (secId === "sec-wu3"){
+      const ls = window._lastLingshuResult || (typeof _lastLingshuResult !== "undefined" ? _lastLingshuResult : null);
+      text = (ls && typeof buildLingshuCopyText === "function") ? buildLingshuCopyText(ls) : "";
+    } else if (activePage && activePage.id === "page-al"){
+      const ab = document.getElementById("almanac-body");
+      const t = ab ? (ab.innerText || "").trim() : "";
+      if (t) text = "【知命V2 黄历】\n" + t.slice(0, 500);
+    } else if (activeSec){
+      // 其他排盘页（如六爻）若残留底部复制条：只复制当前区块可见结果，绝不串到八字或黄历
+      const resEl = activeSec.querySelector('.result');
+      if (resEl && getComputedStyle(resEl).display !== 'none'){
+        const t = (resEl.innerText || "").trim();
+        if (t.length >= 20) text = "【知命V2 " + (activeSec.querySelector('.card-title') ? activeSec.querySelector('.card-title').textContent.trim().slice(0,12) : "测算结果") + "】\n" + t.slice(0, 4000);
+      }
+    }
+  }catch(e){
+    try{ console.warn('copyResult route:', e); }catch(_){}
+    text = "";
+  }
+  if (!text || !String(text).replace(/\s+/g, "")){
+    try{ _alert2("当前页面还没有可复制的测算结果，请先排盘或起卦后再点复制"); }catch(_){}
+    return;
+  }
+  doCopy(text);
 }
 
 /* =========================================================
@@ -21851,7 +21925,7 @@ window.exportUserData = function(){
 window.__privacyDataLabels = {
   profiles:'人物档案', activeProfile:'当前档案', history:'占卜历史', diary:'占卜日记',
   growCheckin:'成长签到', growArchive:'成长归档', judge:'回测记录', growUnlock:'成长解锁',
-  growOnboard:'新手引导', streak:'连续签到', hbd:'写小说'
+  growOnboard:'新手引导', streak:'连续签到', hbd:'写日记'
 };
 window.openPrivacyModal = function(){
   try{
@@ -21933,7 +22007,7 @@ window.importUserData = function(input){
       }catch(pe){ _alert2('文件解析失败：'+pe.message); return; }
       var keys=Object.keys(parsed.data||{});
       if(!keys.length){ _alert2('备份文件里没有数据'); return; }
-      var names={profiles:'档案',activeProfile:'当前档案',history:'占卜历史',diary:'日记',growCheckin:'成长签到',growArchive:'成长归档',judge:'回测记录',growUnlock:'成长解锁',growOnboard:'引导状态',streak:'连签数据',hbd:'写小说'};
+      var names={profiles:'档案',activeProfile:'当前档案',history:'占卜历史',diary:'日记',growCheckin:'成长签到',growArchive:'成长归档',judge:'回测记录',growUnlock:'成长解锁',growOnboard:'引导状态',streak:'连签数据',hbd:'写日记'};
       var list=keys.map(function(k){ return names[k]||k; }).join('、');
       if(!confirm('将覆盖现有数据：\n\n'+list+'\n\n此操作不可撤销，确定继续？')){ input.value=''; return; }
       var applied=0;
@@ -23520,7 +23594,7 @@ function calcMeihua(opts){
   const tip = meihuaSimpleTip(rel.type, dongYao, ty.tiGua.wx, ty.yongGua.wx);
   const tiMark = guaName => guaName===ty.tiGua.name?'<span class="badge" style="background:#E8F5E9;color:#2E7D32;">体</span>':(guaName===ty.yongGua.name?'<span class="badge" style="background:#FFF3E0;color:#E65100;">用</span>':'');
   const r = {modeName, inputSummary, lunarInfo, question, benGua, huGua:huGuaR, bianGua:bianGuaR, dongYao, tiYong:ty, tiWx:ty.tiGua.wx, yongWx:ty.yongGua.wx, rel, huRel, bianRel, tip};
-  _lastMeihuaResult = r;
+  _lastMeihuaResult = r; try{ window._lastMeihuaResult = r; }catch(_e){}
   const benTiTopMark = (ty.ti==="top")?'<span class="badge" style="background:#E8F5E9;color:#2E7D32;">体</span>':'<span class="badge" style="background:#FFF3E0;color:#E65100;">用</span>';
   const benTiBotMark = (ty.ti==="bot")?'<span class="badge" style="background:#E8F5E9;color:#2E7D32;">体</span>':'<span class="badge" style="background:#FFF3E0;color:#E65100;">用</span>';
   const huYongShang = (ty.ti==="top")?'<span class="badge" style="background:#F3E5F5;color:#6A1B9A;">上互</span>':'<span class="badge" style="background:#FFF3E0;color:#E65100;">上互·用</span>';
@@ -23863,7 +23937,7 @@ function calcLingshu(){
   const lingshuColors = {1:"#E53935",2:"#7B68EE",3:"#FF8F00",4:"#558B2F",5:"#0097A7",6:"#D81B60",7:"#4527A0",8:"#C8A300",9:"#37474F","11":"#8E24AA","22":"#2E7D32","33":"#AD1457"};
   const mainColor = lingshuColors[String(lifeNum)] || "#6B5CA5";
   const r = {year:Y,month:M,day:D, lifeNum, isMaster, talentDigits, birthNum, personalYear, lifeInfo, pInfo, mainColor};
-  _lastLingshuResult = r;
+  _lastLingshuResult = r; try{ window._lastLingshuResult = r; }catch(_e){}
   const talentSum = talentDigits[0]+talentDigits[1];
   const birthTrait = {
     "1":"外在形象独立有主见，给人能干可靠的第一印象。",
@@ -24075,7 +24149,7 @@ try{ window.rebuildCurrentShareCard = rebuildCurrentShareCard; }catch(_){}
     'findXunShou','getDailyTarot','switchTodayOffset','saveProfiles','renderProfilesUI','initPWA'
   ]);
   // === 八字 / 奇门 / 回测 / 输入读取 ===
-  _mount(['buildTarotCopyText','buildGongzhenCopyText','buildWugeCopyText','buildZhouyiCopyText','buildCeziCopyText',
+  _mount(['buildTarotCopyText','buildGongzhenCopyText','buildWugeCopyText','buildZhouyiCopyText','buildCeziCopyText','buildMeihuaCopyText','buildLingshuCopyText','buildXiaoliurenCopyText',
     'dayGZLine','_readBazi','_readQM','_readGZ','_readXLR','_readMH','drawAllTarotCards',
     'readTarot','drawRandomTarot']);
   // === 节气日历 + 长按起卦 ===
@@ -25338,9 +25412,9 @@ function openStoryDiary(opts){
     if (typeof window.__ensureMod === 'function') {
       window.__ensureMod('extra').then(function(){
         try { if (typeof window.__hbdaryOpen === 'function') window.__hbdaryOpen(opts); } catch(_e2) {}
-      }).catch(function(){ try { _alert2('写小说模块加载失败，请稍后重试'); } catch(_e3) {} });
+      }).catch(function(){ try { _alert2('日记功能模块加载失败，请稍后重试'); } catch(_e3) {} });
     }
-  }catch(e){ try{ _alert2('打开写小说失败：' + (e && e.message || e)); }catch(_){} }
+  }catch(e){ try{ _alert2('打开日记失败：' + (e && e.message || e)); }catch(_){} }
 }
 function openGrowJournal(){
   try{
@@ -37329,11 +37403,11 @@ function _minorInnerSVG(suit, num) {
 </script>
 <script>
 /* @BUILD:extra */
-/* ═══ 写小说（极简多本码字器，v2.280.0）═══
+/* ═══ 写日记（极简多本日记本，v2.282.0 改名）═══
  * 砍掉聊天气泡/角色/心情/引导/统计等全部前置概念：
- * 1) 一上来就是当前书的正文编辑框，光标在末尾，打字实时自动保存，回车正常换行；
- * 2) 可写多本：「‹ 书架」看全部书，「+ 新建一本书」一键建好立刻开写（不弹起名窗），顶栏书名直接改；
- * 3) 同一套组件挂在两处：全屏 #hbdModal 与成长页「✎ 写小说」子签 #g-journal-pane，共享 localStorage。 */
+ * 1) 一上来就是当前日记本的正文编辑框，光标在末尾，打字实时自动保存，回车正常换行；
+ * 2) 可多本日记：「‹ 本子」看全部日记本，「+ 新建日记本」一键建好立刻写（不弹起名窗），名称在顶栏直接改；
+ * 3) 同一套组件挂在两处：全屏 #hbdModal 与成长页「✎ 写日记」子签 #g-journal-pane，共享 localStorage。 */
 (function(){
   'use strict';
 
@@ -37381,7 +37455,7 @@ function _minorInnerSVG(suit, num) {
 
   function defaultStore(){
     var now = Date.now();
-    var b = { id: mkId('bk'), name: '我的第一本书', content: '', createdAt: now, updatedAt: now };
+    var b = { id: mkId('bk'), name: '我的日记本', content: '', createdAt: now, updatedAt: now };
     return { v: 2, curBookId: b.id, books: [b] };
   }
   function findBookIn(st, id){
@@ -37495,7 +37569,7 @@ function _minorInnerSVG(suit, num) {
   function nextBookName(){
     var st = store(), k = 1;
     for (;;) {
-      var nm = '新书 ' + k, used = false;
+      var nm = '日记本 ' + k, used = false;
       for (var i = 0; i < st.books.length; i++) if (st.books[i].name === nm) { used = true; break; }
       if (!used) return nm;
       k++;
@@ -37511,7 +37585,7 @@ function _minorInnerSVG(suit, num) {
   }
   function ensureBook(){
     var st = store();
-    if (!st.books.length) { createBook('我的第一本书'); return st.books[0]; }
+    if (!st.books.length) { createBook('我的日记本'); return st.books[0]; }
     var b = findBookIn(st, st.curBookId);
     if (!b) { b = st.books[0]; st.curBookId = b.id; saveStore(); }
     return b;
@@ -37608,13 +37682,13 @@ function _minorInnerSVG(suit, num) {
         var h = '<div class="nw-writer nw-shelf-wrap" data-mode="' + mode + '">'
           + '<div class="nw-top">'
             + (list.length ? '<button type="button" class="nw-btn nw-back" data-nw="back-edit">‹ 继续写</button>' : '')
-            + '<div class="nw-shelf-head">我的书架' + (list.length ? ' <span class="nw-shelf-num">' + list.length + ' 本</span>' : '') + '</div>'
+            + '<div class="nw-shelf-head">我的日记本' + (list.length ? ' <span class="nw-shelf-num">' + list.length + ' 本</span>' : '') + '</div>'
             + (mode === 'full' ? '<button type="button" class="nw-btn nw-icon" data-nw="close" aria-label="关闭">✕</button>' : '<button type="button" class="nw-btn nw-icon" data-nw="fullscreen">全屏</button>')
           + '</div>'
           + '<div class="nw-shelf-body">'
-            + '<button type="button" class="nw-newbook" data-nw="newbook">+ 新建一本书</button>';
+            + '<button type="button" class="nw-newbook" data-nw="newbook">+ 新建日记本</button>';
         if (!list.length) {
-          h += '<div class="nw-empty">书架空了，点上面「+ 新建一本书」马上开写</div>';
+          h += '<div class="nw-empty">还没有日记本，点上面「+ 新建日记本」马上开始写</div>';
         } else {
           h += '<div class="nw-books">';
           for (var i = 0; i < list.length; i++) {
@@ -37627,7 +37701,7 @@ function _minorInnerSVG(suit, num) {
                 + '<span class="nw-cover" style="background:' + coverColorOf(b, i) + '">' + esc(bookName(b).slice(0, 1)) + '</span>'
                 + '<span class="nw-book-info">'
                   + '<span class="nw-book-name">' + esc(bookName(b)) + '</span>'
-                  + '<span class="nw-book-ex">' + esc(ex ? (ex.length > 42 ? ex.slice(0, 42) + '…' : ex) : '还没有正文，点进来开始写') + '</span>'
+                  + '<span class="nw-book-ex">' + esc(ex ? (ex.length > 42 ? ex.slice(0, 42) + '…' : ex) : '还是空的，点进来开始写') + '</span>'
                   + '<span class="nw-book-meta">' + fmtNum(countWords(b.content)) + ' 字' + (fmtTime(b.updatedAt) ? ' · ' + esc(fmtTime(b.updatedAt)) : '') + '</span>'
                 + '</span>'
               + '</button>'
@@ -37646,15 +37720,15 @@ function _minorInnerSVG(suit, num) {
       h = '';
       h = '<div class="nw-writer" data-mode="' + mode + '">'
         + '<div class="nw-top">'
-          + '<button type="button" class="nw-btn nw-back" data-nw="shelf">‹ 书架</button>'
-          + '<input type="text" class="nw-title" data-nw-title maxlength="80" aria-label="书名" title="点这里改书名" placeholder="给这本书起个名字">'
+          + '<button type="button" class="nw-btn nw-back" data-nw="shelf">‹ 本子</button>'
+          + '<input type="text" class="nw-title" data-nw-title maxlength="80" aria-label="日记本名称" title="点这里改名称" placeholder="给这本日记本起个名字">'
           + '<span class="nw-wc" data-nw-wc>' + fmtNum(countWords(cur.content)) + ' 字</span>'
           + '<button type="button" class="nw-btn nw-exp" data-nw="export" title="导出为 txt 文件">导出</button>'
           + (mode === 'embed'
               ? '<button type="button" class="nw-btn nw-icon" data-nw="fullscreen" title="全屏写作">全屏</button>'
               : '<button type="button" class="nw-btn nw-icon" data-nw="close" aria-label="关闭" title="关闭（已自动保存）">✕</button>')
         + '</div>'
-        + '<textarea class="nw-ta" data-nw-ta placeholder="从这里开始写你的故事……" spellcheck="false"></textarea>'
+        + '<textarea class="nw-ta" data-nw-ta placeholder="今天想记下什么？从这里开始写……" spellcheck="false"></textarea>'
         + '<div class="nw-foot"><span data-nw-saved>已自动保存</span><span class="nw-foot-tip">回车分段 · 自动保存到本机</span></div>'
       + '</div>';
       rootEl.innerHTML = h;
@@ -37804,7 +37878,7 @@ function _minorInnerSVG(suit, num) {
       var box = document.createElement('div');
       box.className = 'nw-modal-box';
       box.setAttribute('role', 'dialog');
-      box.setAttribute('aria-label', '写小说');
+      box.setAttribute('aria-label', '写日记');
       m.appendChild(box);
       document.body.appendChild(m);
     }
@@ -37854,7 +37928,7 @@ function _minorInnerSVG(suit, num) {
     }
   }, true);
 
-  /* ---------- 成长页「✎ 写小说」子签内嵌 ---------- */
+  /* ---------- 成长页「✎ 写日记」子签内嵌 ---------- */
   function ensureGrowDom(){
     var body = document.getElementById('grow-body');
     if (!body) return false;
@@ -37870,7 +37944,7 @@ function _minorInnerSVG(suit, num) {
       btn.style.cssText = 'flex:1;padding:9px 4px;border-radius:12px;border:1.5px solid var(--card-border);background:var(--card);color:var(--text-sub);font-size:13px;font-weight:700;cursor:pointer;opacity:.8;min-height:44px;white-space:nowrap;';
       tb.parentNode.insertBefore(btn, tb.nextSibling);
     }
-    if (btn.textContent !== '✎ 写小说') btn.textContent = '✎ 写小说';
+    if (btn.textContent !== '✎ 写日记') btn.textContent = '✎ 写日记';
     bar = btn.parentNode || bar;
     var pane = document.getElementById('g-journal-pane');
     if (!pane) {

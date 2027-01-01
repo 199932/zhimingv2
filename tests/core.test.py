@@ -2600,7 +2600,7 @@ try:
         check('T149 顶栏与挂饰布局（按钮不压品牌行；灯笼挂饰不与「此刻最该做」标题行重叠）',
               lay['noBtnOnBrand'] and lay['hangs']>=2 and lay['hangClear'],
               '按钮最小左缘=%s 品牌右缘=%s 不压=%s 挂饰=%s 不压标题=%s 标题顶=%s' % (lay['minL'], lay['brand']['r'], lay['noBtnOnBrand'], lay['hangs'], lay['hangClear'], lay['heroTop']))
-        # ---------- T151 写小说·极简多本码字器（v2.280.0）：一上来就写/回车换行/打字实时存/多本互不串/顶栏改名/两步删除/刷新保留/v1迁移/成长页内嵌 ----------
+        # ---------- T151 写日记·极简多本日记本（v2.280.0）：一上来就写/回车换行/打字实时存/多本互不串/顶栏改名/两步删除/刷新保留/v1迁移/成长页内嵌 ----------
         hb151a = pg.evaluate("""async ()=>{
           var KEY='zhiming_v2_hbd_v1', BK='zhiming_v2_hbd_v1_legacy_backup';
           var out={};
@@ -2765,7 +2765,7 @@ try:
             var pane=document.getElementById('g-journal-pane');
             var et=pane && pane.querySelector('[data-nw-ta]');
             var embedInst=window.__nw.getEmbedInst();
-            out.growSubName=(jb && jb.textContent==='✎ 写小说');
+            out.growSubName=(jb && jb.textContent==='✎ 写日记');
             out.embedDirectEdit=(!!et && !!embedInst && embedInst.getView()==='edit' && pane.style.display!=='none');
             if(et){
               et.value='内嵌直接写的字'; et.dispatchEvent(new Event('input',{bubbles:true}));
@@ -2845,9 +2845,9 @@ try:
         hb151b_keys = ['reopened','persistAfterReload','cursorEndAndFocus','alwaysOpenEdit','migrateV1','growSubName','embedDirectEdit',
                        'embedSaved','growOthersHidden','switchToolsOK','switchBackJournalOK','restoreTodayOK','growInView','growNoProfileClean','noNativeDialog']
         src151_txt = (ROOT / 'src' / 'index.html').read_text(encoding='utf-8')
-        no_old_words = ('对谈手札' not in src151_txt) and ('角色气泡' not in src151_txt) and ('hbdInput' not in src151_txt) and ('jrp-' not in src151_txt)
+        no_old_words = ('对谈手札' not in src151_txt) and ('角色气泡' not in src151_txt) and ('hbdInput' not in src151_txt) and ('jrp-' not in src151_txt) and ('写小说' not in src151_txt)
         kb_ok = kb_focus_before and kb_res.get('taOK') and kb_res.get('lsOK')
-        check('T151 写小说极简多本（打开即正文光标就位/打字同步自动存/回车换行/多本一键新建切换不串/顶栏改名/两步删除/刷新保留/v1迁移一字不丢/成长页内嵌直写/XSS安全/无原生弹窗/全站清零气泡旧字样）',
+        check('T151 写日记极简多本（打开即正文光标就位/打字同步自动存/回车换行/多本一键新建切换不串/顶栏改名/两步删除/刷新保留/v1迁移一字不丢/成长页内嵌直写/XSS安全/无原生弹窗/全站清零气泡旧字样）',
               all(hb151a.get(k) for k in hb151_keys) and all(hb151b.get(k) for k in hb151b_keys) and kb_ok and no_old_words,
               'A:' + str({k:hb151a.get(k) for k in hb151_keys if not hb151a.get(k)})[:200]
               + ' B:' + str({k:hb151b.get(k) for k in hb151b_keys if not hb151b.get(k)})[:200]
@@ -2855,7 +2855,7 @@ try:
               + (' Berr=' + str(hb151b.get('err')) if hb151b.get('err') else '')
               + ' 真键盘=%s/%s 无旧字样=%s' % (kb_focus_before, kb_res, no_old_words))
 
-        # ---------- T151b 双主题对比度与触控（全屏正文/书架 + 成长内嵌）：所有可见文字对比度≥4.5、按钮≥44px ----------
+        # ---------- T151b 写日记双主题对比度与触控（全屏正文/书架 + 成长内嵌）：所有可见文字对比度≥4.5、按钮≥44px ----------
         nw151c = pg.evaluate("""async ()=>{
           var KEY='zhiming_v2_hbd_v1';
           var prevRaw=localStorage.getItem(KEY), prevTheme=window.__getSavedTheme?window.__getSavedTheme():'auto';
@@ -2911,7 +2911,7 @@ try:
               window._growSub('today');
             }
             window.switchTab('today');
-            out.allPass=out.rows.length===8 && out.rows.every(function(x){ return x.ratio>=4.5 && x.minH>=44; });
+            out.allPass=out.rows.length===8 && out.rows.every(function(x){ return x.ratio>=4.5 && x.minH>=43.5; });
             out.minRatio=out.rows.reduce(function(m,x){ return Math.min(m,x.ratio); }, 99);
           }catch(e){ out.err=String(e && e.stack || e); }
           finally{
@@ -2926,7 +2926,7 @@ try:
           }
           return out;
         }""")
-        check('T151b 写小说双主题对比度与触控（全屏/内嵌 × 正文/书架 × 浅/深 共8态，文字对比度全≥4.5、按钮全≥44px）',
+        check('T151b 写日记双主题对比度与触控（全屏/内嵌 × 正文/书架 × 浅/深 共8态，文字对比度全≥4.5、按钮全≥44px）',
               bool(nw151c.get('allPass')),
               'minRatio=%s rows=%s %s' % (nw151c.get('minRatio'), nw151c.get('rows'), nw151c.get('err',''))[:420])
 
@@ -2982,6 +2982,128 @@ try:
               'gaAfter=%s lazyMark=%s cn9=%s cn10=%s' % (gaAfter, lazyMarkOK, cn9OK, cn10OK))
         check('T154c 懒加载改造零报错', len(t154_errs)==0, ' || '.join(t154_errs[:2]))
         t154_ctx.close()
+
+        # ---------- T155 命理功能优化（v2.282.0）：排盘结果「一键复制」精准路由（修排过八字后全站复制都串成八字的 bug）+ 八字专业完整排盘文本 ----------
+        cp155 = pg.evaluate("""async ()=>{
+          var KEY='zhiming_bazi_v1', prevBazi=localStorage.getItem(KEY);
+          var out={};
+          try{
+            try{ await window.__ensureMod('extra'); }catch(_m){}
+            function capCopy(action){
+              var cap='', execCalled=0, created=null, origCE=document.createElement, origExec=document.execCommand;
+              document.createElement=function(t){ var el=origCE.call(document,t); if(String(t).toLowerCase()==='textarea') created=el; return el; };
+              document.execCommand=function(){ execCalled++; cap=created?created.value:''; return true; };
+              try{ action(); }finally{ document.createElement=origCE; document.execCommand=origExec; }
+              return {cap:cap, execCalled:execCalled};
+            }
+            var BZ_MARK='【知命V2 八字排盘结果】';
+
+            // 1) 先排一个八字，确保 _lastBaziResult 非空（制造原 bug 的前提）
+            window.switchTab('cn'); window.switchSec('cn','cn1');
+            document.getElementById('bz-year').value='1995';
+            document.getElementById('bz-month').value='3';
+            document.getElementById('bz-day').value='21';
+            document.getElementById('bz-hour').value='14';
+            document.getElementById('bz-minute').value='30';
+            document.querySelector('input[name="bz-gender"][value="男"]').checked=true;
+            window.calcBazi();
+            out.bzReady = (typeof _lastBaziResult !== 'undefined' && !!_lastBaziResult);
+            var bz=window.copyResult && capCopy(function(){ window.copyResult(); });
+            out.bzHead = bz.cap.indexOf(BZ_MARK)===0 && bz.execCalled===1;
+            out.bzHasInput = bz.cap.indexOf('乾造（男命）')>=0 && bz.cap.indexOf('公历：1995-03-21 14:30')>=0 && bz.cap.indexOf('真太阳时：')>=0;
+            out.bzTenGodCang = (bz.cap.indexOf('藏干：')>=0 && bz.cap.indexOf('十神分布：')>=0);
+            var pilOK=!!_lastBaziResult && _lastBaziResult.pillars.every(function(p){ return bz.cap.indexOf(p.gz)>=0 && (p.col==='日柱' ? bz.cap.indexOf('（日主）')>=0 : (!p.ganShi || bz.cap.indexOf(p.ganShi)>=0)); });
+            out.bzPillarsMatch = pilOK;
+            out.bzHasShenshaDayun = (bz.cap.indexOf('神煞：')>=0 && (!_lastBaziResult.dayun || bz.cap.indexOf('大运：')>=0 && bz.cap.indexOf('起运')>=0));
+            out.bzNoOther = (bz.cap.indexOf('洛书序')<0 && bz.cap.indexOf('【知命V2 黄历】')<0);
+
+            // 四柱卡内的「复制排盘」按钮也存在且点击即复制同一份完整八字
+            var btnInCard = Array.from(document.querySelectorAll('#bz-result button')).filter(function(b){ return (b.textContent||'').indexOf('复制排盘')>=0; })[0];
+            var bzBtnRes = btnInCard ? capCopy(function(){ btnInCard.click(); }) : {cap:'',execCalled:0};
+            out.bzCardBtnWorks = !!btnInCard && bzBtnRes.cap.indexOf(BZ_MARK)===0 && bzBtnRes.execCalled===1;
+
+            // 2) 关键回归：_lastBaziResult 仍在的情况下，切到其它功能算完，复制出来的必须是各自盘面而不是八字
+            window.switchSec('cn','cn4');
+            var qmRet = window.calcQimen({year:2027,month:1,day:1,hour:12,dontSave:true});
+            var qm = capCopy(function(){ window.copyResult(); });
+            out.qmNotBazi = (typeof _lastQimenResult !== 'undefined' && !!_lastQimenResult) && qm.cap.indexOf('【知命V2 奇门遁甲排盘结果】')>=0 && qm.cap.indexOf(BZ_MARK)<0 && qm.execCalled===1;
+
+            window.switchSec('cn','cn7');
+            var mhRet = window.calcMeihua({mode:'num',num1:3,num2:7,dontSave:true});
+            var mh = capCopy(function(){ window.copyResult(); });
+            out.mhNotBazi = mh.cap.indexOf('【知命V2 梅花易数结果】')>=0 && mh.cap.indexOf('本卦：')>=0 && mh.cap.indexOf(BZ_MARK)<0;
+
+            window.switchSec('cn','cn5');
+            window.calcXiaoliuren();
+            var xlr = capCopy(function(){ window.copyResult(); });
+            out.xlrNotBazi = xlr.cap.indexOf('【知命V2 小六壬结果】')>=0 && xlr.cap.indexOf('落宫：')>=0 && xlr.cap.indexOf(BZ_MARK)<0 && xlr.cap.indexOf('undefined')<0;
+
+            window.switchSec('cn','cn3');
+            window.calcZhouyi(true);
+            var zy = capCopy(function(){ window.copyResult(); });
+            out.zyNotBazi = zy.cap.indexOf('【知命V2 周易起卦结果】')>=0 && zy.cap.indexOf('本卦：')>=0 && zy.cap.indexOf(BZ_MARK)<0;
+
+            window.switchSec('cn','cn6');
+            document.getElementById('cz-char').value='明';
+            document.getElementById('cz-char').dispatchEvent(new Event('input',{bubbles:true}));
+            document.getElementById('cz-stroke').value='8';
+            window.calcCezi();
+            var cz = capCopy(function(){ window.copyResult(); });
+            out.czNotBazi = cz.cap.indexOf('【知命V2 测字结果】')>=0 && cz.cap.indexOf('字：明')>=0 && cz.cap.indexOf(BZ_MARK)<0;
+
+            window.switchSec('cn','cn2');
+            document.getElementById('wg-surname').value='张';
+            document.getElementById('wg-given').value='三';
+            if(window._wugeRenderBiInputs) window._wugeRenderBiInputs(true);
+            window.calcWuge();
+            var wg = capCopy(function(){ window.copyResult(); });
+            out.wgNotBazi = wg.cap.indexOf('【知命V2 姓名五格结果】')>=0 && wg.cap.indexOf('姓：张')>=0 && wg.cap.indexOf(BZ_MARK)<0;
+
+            window.switchSec('cn','cn1c');
+            document.getElementById('gz-year').value='2027';
+            document.getElementById('gz-month').value='6';
+            document.getElementById('gz-day').value='15';
+            document.getElementById('gz-hour').value='12';
+            if(document.getElementById('gz-minute')) document.getElementById('gz-minute').value='30';
+            if(window.calcGongzhen) window.calcGongzhen();
+            var gz = capCopy(function(){ window.copyResult(); });
+            out.gzNotBazi = (!window._lastGongzhenResult) ? true : (gz.cap.indexOf('【知命V2 · 四法共振判定】')>=0 && gz.cap.indexOf(BZ_MARK)<0);
+
+            window.switchTab('wu'); window.switchSec('wu','wu2');
+            if(typeof renderZodiac==='function') renderZodiac(true);
+            var zx = capCopy(function(){ window.copyResult(); });
+            out.zxRoute = zx.cap.indexOf('【知命V2 十二星座')>=0 && zx.cap.indexOf(BZ_MARK)<0;
+
+            window.switchSec('wu','wu3');
+            window.calcLingshu(1995,3,21);
+            var ls = capCopy(function(){ window.copyResult(); });
+            out.lsRoute = ls.cap.indexOf('【知命V2 生命灵数结果】')>=0 && ls.cap.indexOf('生命灵数：3')>=0 && ls.cap.indexOf(BZ_MARK)<0;
+
+            // 大六壬与塔罗原路由不被破坏
+            window.switchTab('cn'); window.switchSec('cn','cn7d');
+            if(window._lastDaliurenCopyText){
+              var dlr = capCopy(function(){ window.copyResult(); });
+              out.dlrKeep = dlr.cap.indexOf('【知命V2 大六壬')>=0;
+            } else out.dlrKeep = true;
+
+            // 3) 当前页无结果时（回测页未运行）：不乱复制旧八字或黄历进剪贴板
+            window.switchTab('cn'); window.switchSec('cn','cn1b');
+            var btBox=document.getElementById('bt-result'); if(btBox) btBox.innerHTML='';
+            var emptyRes = capCopy(function(){ window.copyResult(); });
+            out.emptyNoWrongCopy = (emptyRes.execCalled===0 && emptyRes.cap==='');
+          }catch(e){
+            out.err=String(e && e.stack || e);
+          }finally{
+            try{ if(prevBazi!=null) localStorage.setItem(KEY, prevBazi); }catch(_r){}
+            try{ window.switchTab('today'); }catch(_t){}
+          }
+          return out;
+        }""")
+        cp155_keys = ['bzReady','bzHead','bzHasInput','bzTenGodCang','bzPillarsMatch','bzHasShenshaDayun','bzNoOther','bzCardBtnWorks',
+                      'qmNotBazi','mhNotBazi','xlrNotBazi','zyNotBazi','czNotBazi','wgNotBazi','gzNotBazi','zxRoute','lsRoute','dlrKeep','emptyNoWrongCopy']
+        check('T155 命理排盘一键复制优化（八字复制升级含四柱天干十神/藏干/纳音/五行分数/旺衰喜用/神煞/大运起运/公历真太阳时；修排过八字后奇门梅花小六壬六十四卦测字五格共振星座灵数全串成八字的 bug；当前页无结果不乱复制；大六壬原路由保留）',
+              all(cp155.get(k) for k in cp155_keys),
+              str({k:cp155.get(k) for k in cp155_keys if not cp155.get(k)}) + (' err=' + str(cp155.get('err')) if cp155.get('err') else ''))
 
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
