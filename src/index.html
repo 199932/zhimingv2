@@ -2155,7 +2155,7 @@ body.theme-light .subtab.active,body.theme-today .subtab.active{background:var(-
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.275.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.276.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -3256,7 +3256,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.275.0-20261231'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.276.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -26696,15 +26696,13 @@ function _lenormandAIEnhance(cards, spreadType){
 /* v2.274.0：日记/打赏旧名桥接（v2.273 顶栏按钮调用的 openDiary/openDonate 实际函数名是 openDiaryModal/openDonateModal，按钮此前点了无反应） */
 try{ window.openDiary = window.openDiary || openDiaryModal; window.openDonate = window.openDonate || openDonateModal; }catch(_eB){}
 
-/* ---------- 5b. 新春皮肤控制器（v2.275.0）：默认常开；徽标即开关（常开→自动→关闭）；装饰层与恭贺新禧横幅随皮肤显隐 ---------- */
 window.__skinCtl={};
+/* ---------- 5b. 新春皮肤控制器（v2.275.0 纯自动版）：腊八（2027-1-15）自动亮、元宵（2027-2-20）后自动收；无任何按钮与开关 UI，TA 反馈「不整按钮了」 ---------- */
 (function(){
-  var KEY='zhiming_v2_skin';
-  function state(){ try{ var v=localStorage.getItem(KEY); return (v==='on'||v==='off'||v==='auto')?v:'on'; }catch(_e){ return 'on'; } }
-  function setState(v){ try{ localStorage.setItem(KEY, v); }catch(_e2){} apply(); }
-  function inWindow(y,m,d){ var t=y*10000+m*100+d; return t>=20270115 && t<=20270220; }   /* 腊八 2027-01-15 ～ 元宵 2027-02-20（2027 春节 2/6、元宵 2/20） */
-  function effective(){ if(state()==='off') return false; if(state()==='on') return true; var d=new Date(); return inWindow(d.getFullYear(), d.getMonth()+1, d.getDate()); }
-  function lantern(color){ return '<svg class="cny-lan" width="12" height="15" viewBox="0 0 12 16" fill="none" stroke="'+color+'" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+'<path d="M6 1v2M3 3h6M6 3C3.8 3 2.5 4.6 2.5 7S3.8 11 6 11s3.5-1.6 3.5-4S8.2 3 6 3Z"/><path d="M2 6h8M2 8h8M6 11v2.6M4.3 14.6h3.4"/>'+'</svg>'; }
+  function inWindow(y,m,d){ var t=y*10000+m*100+d; return t>=20270115 && t<=20270220; }   /* 腊八 2027-01-15 ～ 元宵 2027-02-20（2027 春节 2/6，正月十五=2/20） */
+  var forced=null;
+  function effective(){ if(forced!==null) return forced; var d=new Date(); return inWindow(d.getFullYear(), d.getMonth()+1, d.getDate()); }
+  function lantern(color){ return '<svg class="cny-lan" width="12" height="15" viewBox="0 0 12 16" fill="none" stroke="'+color+'" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1v2M3 3h6M6 3C3.8 3 2.5 4.6 2.5 7S3.8 11 6 11s3.5-1.6 3.5-4S8.2 3 6 3Z"/><path d="M2 6h8M2 8h8M6 11v2.6M4.3 14.6h3.4"/></svg>'; }
   function cnyDays(now){ var cny=new Date(2027,1,6); return Math.round((cny-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/86400000); }
   function updateCountdown(){
     var box=document.getElementById('cnyCountdown'); if(!box) return;
@@ -26719,20 +26717,6 @@ window.__skinCtl={};
   }
   function hangSVG(){ return '<svg width="24" height="44" viewBox="0 0 24 44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+'<path d="M12 0v5"/><path d="M7.6 5h8.8"/><path d="M12 5C7.4 5 5 8.2 5 13S7.4 21 12 21s7-3.2 7-8S16.6 5 12 5Z" fill="currentColor" fill-opacity=".16"/><path d="M5.4 10.6h13.2M5.4 15.4h13.2"/><path d="M12 21v4"/><path d="M9 25v11M12 25v16M15 25v11" style="stroke:var(--cny-gold)"/>'+'</svg>'; }
   function wmSVG(){ var p=''; for(var i=0;i<8;i++){ p+='<path d="M12 12c1.7-3.4 1.7-6.6 0-9.4-1.7 2.8-1.7 6 0 9.4z" transform="rotate('+(i*45)+' 12 12)"/>'; } return '<svg viewBox="0 0 24 24" width="164" height="164" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+'<circle cx="12" cy="12" r="10.4"/><circle cx="12" cy="12" r="3.4"/>'+p+'</svg>'; }
-  function bannerText(){
-    var n=cnyDays(new Date()), sub;
-    if(n===0) sub='今日大年初一 · 丁未羊年';
-    else if(n===1) sub='今日除夕 · 明天就是春节';
-    else if(n>0) sub='丁未羊年 · 距春节还有 '+n+' 天';
-    else sub='丁未羊年 · 新春大吉';
-    return '<div class="t">'+lantern('#FFE9B8')+'<span>恭贺新禧</span>'+lantern('#FFE9B8')+'</div><div class="s">'+sub+'</div>';
-  }
-  function topBanner(){ var bn=document.getElementById('cnyBanner'); if(!bn) return; var anchor=document.getElementById('heroNowSlot')||document.getElementById('page-today'); if(!anchor||!anchor.parentNode) return; try{ if(bn.nextSibling!==anchor){ anchor.parentNode.insertBefore(bn, anchor); } }catch(_e){} }
-  function patchRender(){ var _o=window.renderToday; if(typeof _o!=='function'||_o.__cnyPatched) return; var f=function(){ var r=_o.apply(this, arguments); try{ if(effective()) topBanner(); }catch(_e){} return r; }; f.__cnyPatched=true; window.renderToday=f; }
-  try{ patchRender(); }catch(_e5){}
-  if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', function(){ try{ patchRender(); }catch(_e6){} }); }
-  setTimeout(function(){ try{ patchRender(); if(effective()) topBanner(); }catch(_e7){} }, 400);
-  setTimeout(function(){ try{ if(effective()) topBanner(); }catch(_e8){} }, 1500);
   function ensureDeco(on){
     var bar=document.querySelector('.topbar'), bg=document.querySelector('.cny-bg'), wms=document.querySelectorAll('.cny-wm');
     var hangs=document.querySelectorAll('.cny-hang'), bn=document.getElementById('cnyBanner');
@@ -26753,37 +26737,28 @@ window.__skinCtl={};
       if(bn) bn.remove();
     }
   }
-  function decorate(){
-    var on=effective(), st=state();
-    var brand=document.querySelector('.brand');
-    var el=document.getElementById('cnyBadge');
-    if(brand && !el){
-      el=document.createElement('span'); el.id='cnyBadge'; el.style.cursor='pointer';
-      el.setAttribute('role','button'); el.setAttribute('aria-label','新春皮肤切换');
-      el.addEventListener('click', function(){ try{ toggle(); }catch(_e4){} });
-      brand.appendChild(el);
-    }
-    if(el){
-      if(on){
-        el.className='cny-tag'; el.innerHTML=lantern('#FFF3E0')+'<span>丁未新春</span>';
-        el.title='新春皮肤：'+(st==='on'?'常开':'自动（腊八～元宵）')+'（点击切换）';
-      } else {
-        el.className='cny-tag-off'; el.innerHTML=lantern('currentColor');
-        el.title='新春皮肤已关闭（点击开启）';
-      }
-    }
-    updateCountdown();
-    ensureDeco(on);
-  }
-  function apply(){ try{ document.body.classList.toggle('skin-cny', effective()); }catch(_e3){} decorate(); }
-  function toggle(){ var st=state(); setState(st==='on'?'auto':st==='auto'?'off':'on'); }
-  window.__skinCtl.state=state; window.__skinCtl.setState=setState;
+  function apply(){ var on=effective(); try{ document.body.classList.toggle('skin-cny', on); }catch(_e3){} updateCountdown(); ensureDeco(on); }
+  function apply(){ var on=effective(); try{ document.body.classList.toggle('skin-cny', on); }catch(_e3){} updateCountdown(); ensureDeco(on); }
+  /* 测试钩子：临时强制皮肤开/关（无 UI 入口，仅回归测试用，不落盘） */
+  function testForce(on){ forced=(on===null?null:!!on); apply(); }
   window.__skinCtl.inWindow=inWindow; window.__skinCtl.effective=effective;
   window.__skinCtl.apply=apply; window.__skinCtl.updateCountdown=updateCountdown;
-  window.__skinCtl.toggle=toggle;
+  window.__skinCtl._testForce=testForce;
+  function bannerText(){
+    var n=cnyDays(new Date()), sub;
+    if(n===0) sub='今日大年初一 · 丁未羊年';
+    else if(n===1) sub='今日除夕 · 明天就是春节';
+    else if(n>0) sub='丁未羊年 · 距春节还有 '+n+' 天';
+    else sub='丁未羊年 · 新春大吉';
+    return '<div class="t">'+lantern('#FFE9B8')+'<span>恭贺新禧</span>'+lantern('#FFE9B8')+'</div><div class="s">'+sub+'</div>';
+  }
+  function topBanner(){ var bn=document.getElementById('cnyBanner'); if(!bn) return; var anchor=document.getElementById('heroNowSlot')||document.getElementById('page-today'); if(!anchor||!anchor.parentNode) return; try{ if(bn.nextSibling!==anchor){ anchor.parentNode.insertBefore(bn, anchor); } }catch(_e){} }
+  function patchRender(){ var _o=window.renderToday; if(typeof _o!=='function'||_o.__cnyPatched) return; var f=function(){ var r=_o.apply(this, arguments); try{ if(effective()) topBanner(); }catch(_e){} return r; }; f.__cnyPatched=true; window.renderToday=f; }
+  try{ patchRender(); }catch(_e5){}
+  if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', function(){ try{ patchRender(); }catch(_e6){} }); }
+  setTimeout(function(){ try{ patchRender(); if(effective()) topBanner(); }catch(_e7){} }, 400);
   if(document.body){ apply(); } else { document.addEventListener('DOMContentLoaded', apply); }
 })();
-window.toggleSkin=function(){ window.__skinCtl.toggle(); };
 
 /* ---------- 6. Widget HTML Generator ---------- */
 (function(){

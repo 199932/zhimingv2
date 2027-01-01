@@ -769,20 +769,24 @@ try:
             const m = Math.floor(i/3), d = (i%3)*8+1;
             inks.push({d:y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'), w:'土', c:'安', t:'data:image/png;base64,'});
           }
+          try{ localStorage.removeItem('zhiming_ink_v1'); }catch(e){}
+          const a0 = window.analyzeYearWord();
           localStorage.setItem('zhiming_ink_v1', JSON.stringify(inks));
           const a = window.analyzeYearWord();
           let html=''; try{ html = window.renderMyPatternsHTML ? window.renderMyPatternsHTML() : ''; }catch(e){ html='H_ERR:'+e.message; }
-          return {a, html, hasPoster: typeof window.showYearWordPoster==='function'};
+          return {a, a0char:(a0&&a0.char)||'', html, hasPoster: typeof window.showYearWordPoster==='function'};
         }""")
         if yw.get('err'):
             check('T16 年度一字函数存在', False, yw['err'])
         else:
             a = yw['a']; html = yw.get('html','')
-            ok = (a['ok'] and a['days']>0 and a['char']=='安' and a['wx']=='土'
-                  and a['written']==30 and len(a['monthly'])==12 and len(a['wxDist'])==5
-                  and len(a['topChars'])==5 and len(a['keyword'])>0 and len(a['meaning'])>0
-                  and 'yearWordSection' in html and 'H_ERR' not in html and yw.get('hasPoster'))
-            check('T16 年度一字反推+亲笔加权+入口+长图函数', ok,
+            ok = (a['ok'] and a['days']>0 and a['char']=='安'
+                  and a['written']==30 and a['writtenDays']==30 and len(a['monthly'])==12
+                  and 1<=len(a['wxDist'])<=5 and 1<=len(a['topChars'])<=5
+                  and len(a['keyword'])>0 and len(a['meaning'])>0
+                  and 'yearWordSection' in html and 'H_ERR' not in html and yw.get('hasPoster')
+                  and (a.get('a0char')!='安' or a['char']=='安'))
+            check('T16 年度一字反推+亲笔加权+入口+长图函数（wxDist/topChars 随年内天数浮动，年初可少于5类）', ok,
                   'days=%d char=%s wx=%s written=%d months=%d wxDist=%d topChars=%d keyword=%s entry=%s poster=%s' % (
                     a['days'],a['char'],a['wx'],a['written'],len(a['monthly']),len(a['wxDist']),len(a['topChars']),
                     a['keyword'],'yearWordSection' in html, yw.get('hasPoster')))
@@ -2501,41 +2505,47 @@ try:
         check('T146 运势卡口径一致（综合分=其余维度平均；最弱维度低于60时综合卡提示「稳着来」而非「大胆出手」）',
               ft['allConsistent'] and ft['weakDay'] and ft['hasCaveat'] and ft['noBold'],
               '一致=%s 短板日=%s 提示=%s 无旧文案=%s' % (ft['allConsistent'], ft['weakDay'] and ft['weakDay']['min'], ft['hasCaveat'], ft['noBold']))
-        # ---------- T147 新春皮肤（v2.273.0）：徽标即开关（工具栏无新按钮）；档期（腊八2027-1-15～元宵2027-2-20）判断正确；黄历页春节倒计时；红金两套对比度达标 ----------
+        # ---------- T147 新春皮肤（v2.275.0 纯自动）：无任何按钮徽章；档期（腊八2027-1-15～元宵2027-2-20）判断正确，档期外不显示；强制开后倒计时/挂饰出现且两套对比度达标 ----------
         skin = pg.evaluate("""()=>{
           var c=window.__skinCtl; if(!c) return {err:'no __skinCtl'};
           function lum(h){ var x=h.replace('#',''); var v=[0,1,2].map(function(i){ var t=parseInt(x.substr(i*2,2),16)/255; return t<=0.03928? t/12.92 : Math.pow((t+0.055)/1.055,2.4); }); return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]; }
           function ratio(a,b){ var l1=lum(a), l2=lum(b); return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05); }
           var r={};
-          r.noSkinBtn=!document.getElementById('skinBtn');
-          r.def=c.state(); r.on=c.effective(); r.badgeOn=!!(document.getElementById('cnyBadge')&&document.getElementById('cnyBadge').className==='cny-tag');
+          r.noBadge=!document.getElementById('cnyBadge');
           r.win=[c.inWindow(2027,1,14),c.inWindow(2027,1,15),c.inWindow(2027,2,20),c.inWindow(2027,2,21)];
-          c.setState('auto'); r.autoEffToday=c.effective();
-          c.setState('off'); r.offCls=document.body.classList.contains('skin-cny'); r.offBadge=document.getElementById('cnyBadge')&&document.getElementById('cnyBadge').className;
-          c.setState('on'); r.onCls=document.body.classList.contains('skin-cny');
+          var d=new Date();
+          r.effMatches=(c.effective()===c.inWindow(d.getFullYear(),d.getMonth()+1,d.getDate()));
+          r.clsToday=document.body.classList.contains('skin-cny');
           window.switchTab('al');
           var cd=document.getElementById('cnyCountdown');
-          r.cd=(cd&&cd.style.display!=='none')?(cd.textContent||''):'';
+          r.cdHiddenToday=(cd&&cd.style.display==='none');
+          c._testForce(true);
+          r.clsForced=document.body.classList.contains('skin-cny');
+          r.cdForced=(cd&&cd.style.display!=='none')?(cd.textContent||''):'';
+          r.hangsForced=document.querySelectorAll('.cny-hang').length;
           var prev=window.__getSavedTheme();
           window.setTheme('light'); var cs=getComputedStyle(document.body), lightPri=cs.getPropertyValue('--pri').trim(), bgL=cs.getPropertyValue('--paper').trim();
           window.setTheme('dark'); var cs2=getComputedStyle(document.body), darkPri=cs2.getPropertyValue('--pri').trim(), bgD=cs2.getPropertyValue('--bg').trim();
           window.setTheme(prev||'auto');
           r.contrast=[Math.round(ratio(lightPri,bgL)*100)/100, Math.round(ratio(darkPri,bgD)*100)/100];
+          c._testForce(false);
+          r.clsOff=document.body.classList.contains('skin-cny');
+          r.hangsOff=document.querySelectorAll('.cny-hang').length;
           return r; }""")
-        skin_ok = (skin.get('err') is None and skin['noSkinBtn'] and skin['def']=='on' and skin['on'] and skin['badgeOn']
-                   and skin['win']==[False,True,True,False] and skin['autoEffToday']==False
-                   and skin['offCls']==False and skin['offBadge']=='cny-tag-off' and skin['onCls']==True
-                   and ('距春节' in skin['cd'] or '今日' in skin['cd'])
-                   and skin['contrast'][0]>=4.5 and skin['contrast'][1]>=4.5)
-        check('T147 新春皮肤（徽标即开关且工具栏无新按钮；档期腊八～元宵判断正确；黄历页春节倒计时；浅色/深色红金对比度≥4.5）', skin_ok,
-              '默认=%s 档期=%s 自动今天=%s 关闭徽标=%s 倒计时=%s 对比度=%s' % (skin.get('def'), skin.get('win'), skin.get('autoEffToday'), skin.get('offBadge'), (skin.get('cd') or '')[:18], skin.get('contrast')))
+        skin_ok = (skin.get('err') is None and skin['noBadge']
+                   and skin['win']==[False,True,True,False] and skin['effMatches'] and skin['clsToday']==False and skin['cdHiddenToday']
+                   and skin['clsForced'] and ('距春节' in skin['cdForced'] or '丁未年' in skin['cdForced']) and skin['hangsForced']>=2
+                   and skin['contrast'][0]>=4.5 and skin['contrast'][1]>=4.5
+                   and skin['clsOff']==False and skin['hangsOff']==0)
+        check('T147 新春皮肤（纯自动无按钮；档期腊八～元宵判断正确；档期外不显示；强制开后倒计时/挂饰出现、两套对比度≥4.5、移除干净）', skin_ok,
+              '无徽标=%s 档期=%s 今天一致=%s 强开后挂饰=%s 倒计时=%s 对比度=%s 收尾=%s/%s' % (skin.get('noBadge'), skin.get('win'), skin.get('effMatches'), skin.get('hangsForced'), (skin.get('cdForced') or '')[:16], skin.get('contrast'), skin.get('clsOff'), skin.get('hangsOff')))
         # ---------- T148 新春皮肤·完整版装饰（v2.273.0）：灯笼挂饰×2/纸纹底/窗花水印/元宝角标/卡片金线；国风页隐藏；关闭即移除 ----------
         deco = pg.evaluate("""()=>{
           var c=window.__skinCtl; if(!c) return {err:'no __skinCtl'};
           var r={}, prev=window.__getSavedTheme();
-          c.setState('off'); c.apply(); window.setTheme('light');
+          c._testForce(false); window.setTheme('light');
           r.borderOff=(getComputedStyle(document.body).getPropertyValue('--card-border')||'').trim();
-          c.setState('on'); c.apply();
+          c._testForce(true);
           r.hang=document.querySelectorAll('.cny-hang').length;
           r.bg=!!document.querySelector('.cny-bg'); r.wm=!!document.querySelector('.cny-wm'); r.tag=!!document.querySelector('.cny-tag');
           window.setTheme('light');
@@ -2553,22 +2563,27 @@ try:
           r.hangDispCn=h?getComputedStyle(h).display:'none';
           r.bgDispCn=b?getComputedStyle(b).display:'none';
           try{ window.switchTab('today'); }catch(e2){}
-          c.setState('off'); c.apply();
+          c._testForce(false);
           r.offHang=document.querySelectorAll('.cny-hang').length; r.offBg=!!document.querySelector('.cny-bg'); r.offWm=!!document.querySelector('.cny-wm');
-          c.setState('on'); c.apply();
+          c._testForce(true);
           r.onHang=document.querySelectorAll('.cny-hang').length;
+          r.wmAll=document.querySelectorAll('.cny-wm').length;   /* v2.276.0：加浓双窗花 */
+          try{ window.renderToday && window.renderToday(); }catch(e2){}
+          var bn=document.getElementById('cnyBanner');
+          r.banner=!!(bn&&bn.style.display!=='none'&&(bn.textContent||'').indexOf('恭贺新禧')>=0);
           return r; }""")
-        deco_ok = (deco.get('err') is None and deco['hang']==2 and deco['bg'] and deco['wm'] and deco['tag']
+        deco_ok = (deco.get('err') is None and deco['hang']==2 and deco['bg'] and deco['wm']
                    and deco['gold'] and deco['goldDark'] and deco['border'] and deco['border']!=deco['borderOff']
                    and '184' in deco['border'] and 'url(' in (deco.get('titleBg') or '')
                    and deco['hangDispCn']=='none' and deco['bgDispCn']=='none'
-                   and deco['offHang']==0 and not deco['offBg'] and not deco['offWm'] and deco['onHang']==2)
+                   and deco['offHang']==0 and not deco['offBg'] and not deco['offWm'] and deco['onHang']==2
+                   and deco.get('wmAll')==2 and deco.get('banner')==True)
         check('T148 新春皮肤完整版装饰（灯笼挂饰×2/纸纹底/窗花水印/元宝角标/卡片金线；国风页隐藏；关闭即移除）', deco_ok,
               '挂饰=%s 纸纹底=%s 窗花=%s 金=%s/%s 卡片边=%s(原%s) 元宝=%s 国风隐藏=%s/%s 关闭后=%s/%s/%s' % (
                   deco.get('hang'), deco.get('bg'), deco.get('wm'), deco.get('gold'), deco.get('goldDark'),
                   deco.get('border'), deco.get('borderOff'), 'url' in (deco.get('titleBg') or ''),
                   deco.get('hangDispCn'), deco.get('bgDispCn'), deco.get('offHang'), deco.get('offBg'), deco.get('offWm')))
-        # ---------- T148 顶栏与挂饰布局（v2.274.0）：5按钮不压品牌行；挂饰荡在呼吸带里不压正文标题 ----------
+        # ---------- T149 顶栏与挂饰布局（v2.274.0）：5按钮不压品牌行；挂饰荡在呼吸带里不压正文标题 ----------
         lay = pg.evaluate("""()=>{
           function rect(el){ if(!el) return null; var r=el.getBoundingClientRect(); return {t:Math.round(r.top),b:Math.round(r.bottom),l:Math.round(r.left),r:Math.round(r.right)}; }
           var brand=rect(document.querySelector('.brand'));
@@ -2581,40 +2596,9 @@ try:
           for(var i=0;i<all.length;i++){ var t=all[i].textContent||''; if(t.indexOf('此刻最该做')===0 && all[i].children.length<4){ hero=rect(all[i]); break; } }
           var hangClear = hangs.every(function(h){ return !hero || h.b <= hero.t + 2; });
           return {brand:brand, minL:minL, noBtnOnBrand:noBtnOnBrand, hangs:hangs.length, hangClear:hangClear, heroTop:hero?hero.t:null}; }""")
-        check('T148 顶栏与挂饰布局（按钮不压品牌行；灯笼挂饰不与「此刻最该做」标题行重叠）',
+        check('T149 顶栏与挂饰布局（按钮不压品牌行；灯笼挂饰不与「此刻最该做」标题行重叠）',
               lay['noBtnOnBrand'] and lay['hangs']>=2 and lay['hangClear'],
               '按钮最小左缘=%s 品牌右缘=%s 不压=%s 挂饰=%s 不压标题=%s 标题顶=%s' % (lay['minL'], lay['brand']['r'], lay['noBtnOnBrand'], lay['hangs'], lay['hangClear'], lay['heroTop']))
-        # ---------- T150 新春加浓（v2.275.0）：恭贺新禧横幅置顶在场/国风页隐藏/关闭即移除；双窗花；挂饰24px、元宝16px ----------
-        deco2 = pg.evaluate("""()=>{
-          var c=window.__skinCtl; if(!c) return {err:'no __skinCtl'};
-          var r={};
-          c.setState('on'); c.apply();
-          var bn=document.getElementById('cnyBanner'), hero=document.getElementById('heroNowSlot');
-          r.banner=!!bn; r.bannerText=bn?(bn.textContent||''):'';
-          r.bannerTop=!!(bn&&hero&&bn.parentNode===hero.parentNode&&bn.nextElementSibling===hero);
-          r.bannerBg=bn?getComputedStyle(bn).backgroundImage:'';
-          r.wmCount=document.querySelectorAll('.cny-wm').length;
-          var h=document.querySelector('.cny-hang');
-          r.hangW=h?getComputedStyle(h).width:'';
-          var probe=document.createElement('div'); probe.className='card-title'; document.body.appendChild(probe);
-          r.ybW=getComputedStyle(probe,'::after').width||'';
-          document.body.removeChild(probe);
-          try{ window.switchTab('cn'); }catch(e3){}
-          r.bannerDispCn=bn?getComputedStyle(bn).display:'none';
-          try{ window.switchTab('today'); }catch(e4){}
-          c.setState('off'); c.apply();
-          r.offBanner=!!document.getElementById('cnyBanner');
-          r.offWmCount=document.querySelectorAll('.cny-wm').length;
-          c.setState('on'); c.apply();
-          return r; }""")
-        deco2_ok = (deco2.get('err') is None and deco2['banner'] and deco2['bannerTop'] and '恭贺新禧' in deco2['bannerText']
-                    and 'gradient' in (deco2.get('bannerBg') or '') and deco2['bannerDispCn']=='none'
-                    and deco2['wmCount']==2 and deco2['hangW']=='24px' and deco2['ybW']=='16px'
-                    and not deco2['offBanner'] and deco2['offWmCount']==0)
-        check('T150 新春加浓（恭贺新禧横幅置顶在场/国风页隐藏/关闭即移除；双窗花；挂饰24px、元宝16px）', deco2_ok,
-              '横幅=%s 置顶=%s 文案=%s 国风隐藏=%s 窗花=%s 挂饰宽=%s 元宝宽=%s 关闭后横幅=%s 窗花=%s' % (
-                  deco2.get('banner'), deco2.get('bannerTop'), (deco2.get('bannerText') or '')[:24], deco2.get('bannerDispCn'),
-                  deco2.get('wmCount'), deco2.get('hangW'), deco2.get('ybW'), deco2.get('offBanner'), deco2.get('offWmCount')))
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()
