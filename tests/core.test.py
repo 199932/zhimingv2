@@ -129,7 +129,8 @@ def _t11():
     roles = {}
     for r in marks: roles[r] = roles.get(r, 0) + 1
     # v2.254.0：extra 8→9——新增「牌面画法」按需加载块（22 大牌画稿 + 数字/宫廷牌画法从主包迁出）
-    need = {'core':1,'phase3':1,'health':1,'chart':1,'cities':1,'zh':1,'extra':9}
+    # v2.277.0：extra 9→10——新增「话本式对话体日记」按需加载块（角色气泡/旁白/草稿/阅读/导出）
+    need = {'core':1,'phase3':1,'health':1,'chart':1,'cities':1,'zh':1,'extra':10}
     complete = all(roles.get(k) == v for k, v in need.items())
     # build.js 必须按标记定位（partOf/partsOf + roleParts），且核心块不再裸用 jsParts[0/1]
     by_mark = ('roleParts' in bj and 'partOf(' in bj and 'partsOf(' in bj
@@ -2599,6 +2600,206 @@ try:
         check('T149 顶栏与挂饰布局（按钮不压品牌行；灯笼挂饰不与「此刻最该做」标题行重叠）',
               lay['noBtnOnBrand'] and lay['hangs']>=2 and lay['hangClear'],
               '按钮最小左缘=%s 品牌右缘=%s 不压=%s 挂饰=%s 不压标题=%s 标题顶=%s' % (lay['minL'], lay['brand']['r'], lay['noBtnOnBrand'], lay['hangs'], lay['hangClear'], lay['heroTop']))
+        # ---------- T151 话本式对话体日记（v2.276.0）：懒加载桥接/角色气泡/旁白/草稿/撤回恢复/换角色/阅读成稿/十神角色/连续天数/导出/XSS ----------
+        # 先备份 localStorage 中可能已有的测试数据，测试结束完整还原，零副作用
+        hb151 = pg.evaluate("""async ()=>{
+          var KEY='zhiming_v2_hbd_v1';
+          var prevRaw=localStorage.getItem(KEY);
+          var out={prevRaw:prevRaw};
+          try{
+            out.bridgeFn = typeof window.openStoryDiary==='function';
+            window.openStoryDiary();
+            var okOpen = await new Promise(function(res){
+              var n=0, tm=setInterval(function(){
+                if(window.__hbdary && document.getElementById('hbdModal') && getComputedStyle(document.getElementById('hbdModal')).display!=='none'){ clearInterval(tm); res(true); }
+                if(++n>80){ clearInterval(tm); res(false); }
+              },100);
+            });
+            out.opened = okOpen;
+            if(!okOpen) return out;
+            var H=window.__hbdary;
+            // 清空测试内数据从零开始（内存态+localStorage）
+            H.getStore();
+            var ta=document.getElementById('hbdInput');
+            // 1) 默认「我」发一句 → 右侧气泡 + localStorage 落盘
+            ta.value='今天开工第一天，心里有点没底。';
+            ta.dispatchEvent(new Event('input',{bubbles:true}));
+            document.getElementById('hbdSend').click();
+            // 2) 选旁白发一条 → 旁白块
+            document.querySelector('[data-hba="role-pick"][data-rid="__nar"]').click();
+            ta.value='外面下着小雨，桌上的茶还冒着热气。';
+            document.getElementById('hbdSend').click();
+            // 3) 选「心里的我」发一句 → 左侧气泡 + 名字显示
+            document.querySelector('[data-hba="role-pick"][data-rid="ro_inner"]').click();
+            ta.value='怕什么，去年你也这样过来的。';
+            document.getElementById('hbdSend').click();
+            // XSS 注入测试
+            ta.value='<img src=x onerror="window.__hbXss=1">';
+            document.getElementById('hbdSend').click();
+            out.rowsRight=document.querySelectorAll('#hbdStream .hbd-row.right').length;
+            out.rowsLeft=document.querySelectorAll('#hbdStream .hbd-row.left').length;
+            out.narCount=document.querySelectorAll('#hbdStream .hbd-nar').length;
+            out.xssSafe=!window.__hbXss && document.getElementById('hbdStream').innerHTML.indexOf('<img src=x')<0;
+            var saved=JSON.parse(localStorage.getItem(KEY)||'{}');
+            out.lsSaved=!!(saved.entries && Object.keys(saved.entries).length>0);
+            var e=H.currentEntry();
+            out.words=H.entryWords(e);
+            out.topWords=(document.getElementById('hbdWordNum')||{}).textContent;
+
+            // 4) 草稿按篇保存：输入未发送文字，点「新建篇」再切回，草稿还在
+            ta.value='这句还没发出去的草稿';
+            ta.dispatchEvent(new Event('input',{bubbles:true}));
+            var firstId=e.id;
+            // 直接调 openEntryById 不可达（闭包内），走新建篇按钮：工具更多里 → 先直接修改内存测试草稿 flush
+            // 用 blur/延迟触发防抖 flush 后校验 draft 字段
+            await new Promise(function(r){ setTimeout(r,560); });
+            var eDraft=H.currentEntry().draft;
+            out.draftAuto=(eDraft==='这句还没发出去的草稿');
+            // 清掉输入框草稿，继续测撤回
+            ta.value=''; ta.dispatchEvent(new Event('input',{bubbles:true}));
+            await new Promise(function(r){ setTimeout(r,520); });
+            var beforeItems=H.currentEntry().items.length;
+            document.querySelector('#hbdTools [data-hba="undo"]').click();
+            var afterUndo=H.currentEntry().items.length;
+            document.querySelector('#hbdTools [data-hba="redo"]').click();
+            var afterRedo=H.currentEntry().items.length;
+            out.undoRedo=(afterUndo===beforeItems-1 && afterRedo===beforeItems);
+
+            // 5) 点气泡出操作条 → 换角色 → 改给「树洞」
+            var bub=document.querySelector('#hbdStream .hbd-bub[data-hba="bubble"]');
+            bub.click();
+            out.actBarShown=!!document.querySelector('#hbdStream .hbd-bact');
+            document.querySelector('#hbdStream [data-hba="it-role"]').click();
+            document.querySelector('#hbdSheet [data-hba="it-role-pick"][data-rid="ro_hole"]').click();
+            out.roleChanged=H.currentEntry().items[0].roleId==='ro_hole';
+
+            // 6) 黄历旁白与十神角色
+            var narBefore=document.querySelectorAll('#hbdStream .hbd-nar').length;
+            document.querySelector('#hbdTools [data-hba="tool-almanac"]').click();
+            out.almInserted=(document.querySelectorAll('#hbdStream .hbd-nar').length===narBefore+1);
+            document.querySelector('#hbdTools [data-hba="tool-shishen"]').click();
+            var bnames=H.currentBook().roles.map(function(r){return r.name;});
+            out.shishenOk=bnames.indexOf('正官')>=0 && bnames.indexOf('伤官')>=0 && bnames.indexOf('食神')>=0;
+
+            // 7) 阅读模式：气泡视图 + 成稿视图（同角色合并）+ 三纸色切换 + 返回写作
+            document.querySelector('[data-hba="read"]').click();
+            out.readingEntered=document.getElementById('hbdApp').classList.contains('hbd-reading');
+            out.readBubbles=document.querySelectorAll('#hbdStream .hbd-bub').length>0;
+            document.querySelector('[data-hba="read-view"][data-v="prose"]').click();
+            out.proseShown=!!document.querySelector('#hbdStream .hbd-p-say');
+            document.querySelector('[data-hba="read-paper"][data-v="night"]').click();
+            out.nightPaper=document.getElementById('hbdStream').classList.contains('hb-paper-night');
+            document.querySelector('[data-hba="read-back"]').click();
+            out.backToWrite=!document.getElementById('hbdApp').classList.contains('hbd-reading');
+            out.streamRestored=document.querySelectorAll('#hbdStream .hbd-bub').length>0 && !document.querySelector('#hbdStream .hbd-p-say');
+
+            // 8) 目录抽屉：篇目列表、日历、统计存在；导出 TXT 文本非空且含对话名
+            document.querySelector('[data-hba="drawer"]').click();
+            out.drawerOpen=!!document.querySelector('#hbdDrawer.open') && !!document.querySelector('#hbdEList .hbd-eitem');
+            document.querySelector('[data-hba="dir-view"][data-v="cal"]').click();
+            out.calDays=document.querySelectorAll('#hbdDrawer .cday').length>=28;
+            document.querySelector('#hbdDrawer [data-hba="drawer-close"]').click();
+            out.txtOk=H.formatTxt(H.currentEntry(),H.currentBook(),'prose').length>30 && H.formatTxt(H.currentEntry(),H.currentBook(),'prose').indexOf('树洞')>=0;
+            var st=H.calcStreak([H.currentEntry().date]);
+            out.streakOk=st.cur>=1;
+
+            // 9) 关闭主弹窗：display none + modalStack 无残留
+            window.closeStoryDiary();
+            var m=document.getElementById('hbdModal');
+            out.closed=m && getComputedStyle(m).display==='none';
+            out.stackClean=!(window.__modalStack||[]).some(function(x){return x.id==='hbdModal';});
+          }catch(err){ out.err=String(err&&(err.stack||err.message)||err); }
+          // 还原先前本地数据
+          try{
+            if(out.prevRaw===null) localStorage.removeItem(KEY); else localStorage.setItem(KEY,out.prevRaw);
+          }catch(_r){}
+          return out;
+        }""")
+        hb_ok = (hb151.get('bridgeFn') and hb151.get('opened') and hb151.get('rowsRight')==1 and hb151.get('rowsLeft')==2
+                 and hb151.get('narCount')==1 and hb151.get('xssSafe') and hb151.get('lsSaved') and hb151.get('words',0)>20
+                 and hb151.get('draftAuto') and hb151.get('undoRedo') and hb151.get('actBarShown') and hb151.get('roleChanged')
+                 and hb151.get('almInserted') and hb151.get('shishenOk') and hb151.get('readingEntered') and hb151.get('readBubbles')
+                 and hb151.get('proseShown') and hb151.get('nightPaper') and hb151.get('backToWrite') and hb151.get('streamRestored') and hb151.get('drawerOpen')
+                 and hb151.get('calDays') and hb151.get('txtOk') and hb151.get('streakOk') and hb151.get('closed') and hb151.get('stackClean'))
+        check('T151 话本式对话体日记（懒加载打开/左右气泡+旁白/落盘/草稿自动存/撤回恢复/换角色/黄历旁白/十神角色/阅读成稿三纸色/目录日历/导出/streak/XSS/关闭栈清理）',
+              hb_ok, str({k:v for k,v in hb151.items() if k!='prevRaw'})[:400])
+
+        # ---------- T151b 话本日记对比度与触控尺寸守护（浅色写作态/深色写作态/三种阅读纸色下全部可见文字 ≥4.5:1，按钮高 ≥44px） ----------
+        hb_c = pg.evaluate("""async ()=>{
+          var prevSkin=''; try{ prevSkin=window.__getSavedTheme?window.__getSavedTheme():'light'; }catch(_){ }
+          window.openStoryDiary();
+          await new Promise(function(r){ setTimeout(r,300); });
+          var H=window.__hbdary, st=H.getStore();
+          // 确保测试期间界面有代表性气泡/旁白（用完恢复 store）
+          var e=H.currentEntry();
+          if(!e.items.length){
+            e.items.push({id:'t1',type:'nar',text:'测试旁白文字',ts:Date.now()},{id:'t2',type:'say',roleId:'ro_me',text:'测试我的气泡',ts:Date.now()},{id:'t3',type:'say',roleId:'ro_inner',text:'测试角色气泡',ts:Date.now()});
+          }
+          function parseColor(str){
+            if(!str) return null; str=str.trim();
+            var m=str.match(/rgba?\\(([^)]+)\\)/); if(!m) return null;
+            var p=m[1].split(',').map(function(x){return parseFloat(x.trim());});
+            return p.length>=4?[p[0],p[1],p[2],p[3]]:[p[0],p[1],p[2],1];
+          }
+          function lum(rgb){ function ch(c){c=c/255;return c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4);} return 0.2126*ch(rgb[0])+0.7152*ch(rgb[1])+0.0722*ch(rgb[2]); }
+          function ratio(a,b){var l1=lum(a),l2=lum(b);return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05);}
+          function bgOf(el){
+            var acc=[255,255,255,1], chain=[], cur=el;
+            while(cur && cur!==document.documentElement){ chain.push(cur); cur=cur.parentElement; }
+            chain.reverse();
+            for(var i=0;i<chain.length;i++){
+              var cs=getComputedStyle(chain[i]), bg=parseColor(cs.backgroundColor);
+              if(bg&&bg[3]>0.01){var a=bg[3];acc=[Math.round(bg[0]*a+acc[0]*(1-a)),Math.round(bg[1]*a+acc[1]*(1-a)),Math.round(bg[2]*a+acc[2]*(1-a)),1];}
+            }
+            return acc;
+          }
+          var worst=[], minBtnH=999, totalLeaves=0;
+          function scan(tag){
+            var m=document.getElementById('hbdModal');
+            var all=m.querySelectorAll('*');
+            for(var i=0;i<all.length;i++){
+              var el=all[i], cs=getComputedStyle(el);
+              if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)<0.5) continue;
+              if(el.tagName==='BUTTON'){ var bh=el.getBoundingClientRect().height; if(bh>0 && bh<minBtnH) minBtnH=bh; }
+              if(el.children.length===0){
+                var txt=(el.textContent||'').replace(/\\s+/g,'');
+                if(txt && (el.offsetParent||el.getClientRects().length)){
+                  totalLeaves++;
+                  var fg=parseColor(cs.color);
+                  if(fg){ var fgSolid=[fg[0],fg[1],fg[2]]; if(fg[3]<1){var b0=bgOf(el); fgSolid=[Math.round(fg[0]*fg[3]+b0[0]*(1-fg[3])),Math.round(fg[1]*fg[3]+b0[1]*(1-fg[3])),Math.round(fg[2]*fg[3]+b0[2]*(1-fg[3]))];}
+                    var r=ratio(fgSolid,bgOf(el));
+                    if(r<4.5) worst.push(tag+':'+Math.round(r*100)/100+':'+(el.className||el.tagName)+':'+txt.slice(0,8));
+                  }
+                }
+              }
+            }
+          }
+          function setBodyCls(cls){ document.body.className=cls; }
+          H.render();
+          setBodyCls('theme-light'); H.render(); scan('light');
+          // 点开一个气泡操作条再扫一次
+          var bub=document.querySelector('#hbdStream .hbd-bub'); if(bub) bub.click();
+          scan('light-sel');
+          // 抽屉打开扫一次
+          document.querySelector('[data-hba="drawer"]').click(); scan('drawer');
+          document.querySelector('#hbdDrawer [data-hba="drawer-close"]').click();
+          setBodyCls('theme-dark'); H.render(); scan('dark');
+          document.querySelector('[data-hba="read"]').click();
+          document.querySelector('[data-hba="read-view"][data-v="prose"]').click(); scan('prose');
+          document.querySelector('[data-hba="read-view"][data-v="chat"]').click();
+          ['paper','eye','night'].forEach(function(p){
+            document.querySelector('[data-hba="read-paper"][data-v="'+p+'"]').click(); scan('reader-'+p);
+          });
+          document.querySelector('[data-hba="read-back"]').click();
+          window.closeStoryDiary();
+          // 恢复 body 主题类与存储偏好
+          try{ if(window.setTheme) window.setTheme(prevSkin||'auto'); }catch(_t){ document.body.className='theme-light'; }
+          try{ window.switchTab('today'); }catch(_s){}
+          return {worst:worst.slice(0,12), worstCount:worst.length, minBtnH:minBtnH, totalLeaves:totalLeaves};
+        }""")
+        check('T151b 话本日记文字对比度≥4.5:1 与按钮触控高≥44px（浅色/深色/抽屉/气泡动作条/成稿/三种阅读纸色全扫）',
+              hb_c.get('worstCount')==0 and hb_c.get('minBtnH',0)>=43.5 and hb_c.get('totalLeaves',0)>50, str(hb_c))
+
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()

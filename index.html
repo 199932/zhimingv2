@@ -32,7 +32,7 @@
 <meta name="theme-color" content="#8B6F47">
 <link rel="icon" type="image/png" href="./icon-192.png">
 <link rel="apple-touch-icon" id="pwaAppleIcon">
-<link rel="preload" href="assets/app.6b46f29b.js" as="script"><style>#boot{position:fixed;inset:0;z-index:99999;background:#f5f1e8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .35s ease;}#boot.off{opacity:0;pointer-events:none;}#boot .b-logo{font-size:44px;font-weight:900;letter-spacing:6px;color:#6B5CA5;font-family:serif;}#boot .b-sub{font-size:12px;color:#9a917f;letter-spacing:2px;}#boot .b-spin{width:26px;height:26px;border:3px solid #e3dccd;border-top-color:#6B5CA5;border-radius:50%;animation:bspin .8s linear infinite;}@keyframes bspin{to{transform:rotate(360deg)}}@media(prefers-color-scheme:dark){#boot{background:#17141f}#boot .b-sub{color:#5f5870}}  @keyframes maiBeat{ 0%{transform:translate(-50%,-50%) scale(.75);opacity:.7;} 18%{transform:translate(-50%,-50%) scale(1.45);opacity:1;} 55%{transform:translate(-50%,-50%) scale(1.05);opacity:.85;} 100%{transform:translate(-50%,-50%) scale(1);opacity:.9;} }
+<link rel="preload" href="assets/app.669cc53f.js" as="script"><style>#boot{position:fixed;inset:0;z-index:99999;background:#f5f1e8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .35s ease;}#boot.off{opacity:0;pointer-events:none;}#boot .b-logo{font-size:44px;font-weight:900;letter-spacing:6px;color:#6B5CA5;font-family:serif;}#boot .b-sub{font-size:12px;color:#9a917f;letter-spacing:2px;}#boot .b-spin{width:26px;height:26px;border:3px solid #e3dccd;border-top-color:#6B5CA5;border-radius:50%;animation:bspin .8s linear infinite;}@keyframes bspin{to{transform:rotate(360deg)}}@media(prefers-color-scheme:dark){#boot{background:#17141f}#boot .b-sub{color:#5f5870}}  @keyframes maiBeat{ 0%{transform:translate(-50%,-50%) scale(.75);opacity:.7;} 18%{transform:translate(-50%,-50%) scale(1.45);opacity:1;} 55%{transform:translate(-50%,-50%) scale(1.05);opacity:.85;} 100%{transform:translate(-50%,-50%) scale(1);opacity:.9;} }
   @keyframes maiRing{ 0%{opacity:.75;transform:translate(-50%,-50%) scale(.9);} 100%{opacity:0;transform:translate(-50%,-50%) scale(2.6);} }
   .pd-face{position:absolute;left:0;top:0;width:150px;height:200px;background:linear-gradient(165deg,#262A33,#1B1E26);border:1px solid #3A3F4A;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;backface-visibility:hidden;box-shadow:inset 0 0 30px rgba(0,0,0,.35);}
 
@@ -52,7 +52,7 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
 .pab-qc{border-style:solid !important;}
 .pab-qc:hover{color:var(--text-sub);}
 </style>
-<link rel="stylesheet" href="assets/style.5ffb385f.css">
+<link rel="stylesheet" href="assets/style.7ccc195f.css">
 </head>
 <body class="theme-light">
 <h1 style="position:absolute;left:-9999px;top:0;">知命V2 · 纯本机命理与自我观察工具集</h1>
@@ -78,7 +78,7 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.276.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.277.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -1116,6 +1116,11 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
       <button class="modal-close" onclick="window.closeDiaryModal()">✕</button>
     </div>
     <div class="modal-body" id="diaryModalBody" style="padding:10px 12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;padding:10px 12px;border:1px solid var(--card-border);border-radius:8px;background:var(--input-bg);">
+        <div style="min-width:0;"><div style="font-size:13px;font-weight:700;color:var(--text);">话本日记 · 对话体写作</div>
+        <div style="font-size:11px;color:var(--text-sub);margin-top:2px;line-height:1.5;">像聊天一样和自己、树洞或十神角色写日记，写完一键预览成稿</div></div>
+        <button type="button" class="btn-primary" style="flex:none;width:auto;min-height:44px;padding:0 13px;font-size:12px;margin-top:0;" onclick="window.openStoryDiary&&window.openStoryDiary()">去写</button>
+      </div>
       <div id="diaryCalendar"></div>
       <div id="diaryDayDetail"></div>
       <div id="diaryStats"></div>
@@ -1123,7 +1128,7 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
   </div>
 </div>
 
-<script src="assets/app.6b46f29b.js" defer></script>
+<script src="assets/app.669cc53f.js" defer></script>
 <div id="liupaiModal" class="liupai-panel-overlay" style="display:none;" onclick="if(event.target===this)closeLiupaiModal()">
   <div class="liupai-card">
     <div class="liupai-title"><span>🧩 流派参数面板</span><button class="liupai-close" onclick="window.closeLiupaiModal()">×</button></div>
@@ -1264,8 +1269,9 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
 <!-- Block12 已合并进 assets/app.js -->
 <!-- Block13 已合并进 assets/app.js -->
 <!-- Block14 已合并进 assets/app.js -->
-
 <!-- Block15 已合并进 assets/app.js -->
+
+<!-- Block16 已合并进 assets/app.js -->
 
 
 <!-- 城市搜索弹层 (v2.129.3) -->
@@ -1310,6 +1316,6 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
 .cpm-anchor{flex-shrink:0;padding:4px 10px;border-radius:12px;border:1px solid var(--card-border);background:var(--bg,#f7f7f7);color:var(--text-sub);font-size:11.5px;cursor:pointer;white-space:nowrap;}
 .cpm-item{margin-left:6px;}
 </style>
-<!-- Block16 已合并进 assets/app.js -->
+<!-- Block17 已合并进 assets/app.js -->
 </body>
 </html>
