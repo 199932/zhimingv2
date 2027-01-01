@@ -3517,7 +3517,7 @@ try:
               all(kind158b.get('ok_'+t) for t in ['theme-light','theme-dark','theme-today','theme-wu']),
               str(kind158b))
 
-        # ---------- T159 多皮肤衣橱守护（v2.289.0：结构级皮肤 2.0）：首屏零弹窗节点/6皮肤各异且持久化/跨Tab与刷新保持/经典主题逃生口/基础对比度≥4.5 ----------
+        # ---------- T159 多皮肤衣橱守护（v2.290.0：结构级皮肤 2.0 + 第7套「铅字朱批」）：首屏零弹窗节点/7皮肤各异且持久化/跨Tab与刷新保持/经典主题逃生口/基础对比度≥4.5 ----------
         t159_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
         t159_pg = t159_ctx.new_page()
         t159_errs = []
@@ -3534,8 +3534,8 @@ try:
                    cards: document.querySelectorAll('#skinStudioModal .sk-card').length,
                    defCard: !!document.querySelector('#skinStudioModal .sk-def-card') };
         }""")
-        # 逐套应用 6 皮肤，检查 --bg 各异、data-skin 与 localStorage 落盘
-        keys158 = ['celadon','bluewhite','forest','dunhuang','obsidian','cyber']
+        # 逐套应用 7 皮肤，检查 --bg 各异、data-skin 与 localStorage 落盘（cyber 留最后以复用跨 Tab 持久化断言）
+        keys158 = ['celadon','bluewhite','forest','dunhuang','obsidian','letterpress','cyber']
         bgs = []
         apply_ok = True
         for k in keys158:
@@ -3546,7 +3546,7 @@ try:
             }}""")
             bgs.append(st['bg'])
             if st['attr'] != k or st['ls'] != k: apply_ok = False
-        distinct_bg = len(set(bgs)) == 6
+        distinct_bg = len(set(bgs)) == 7
         # 跨 Tab 切换保持皮肤不被 switchTab 抹掉
         persist_tab = t159_pg.evaluate("""() => {
           window.switchTab('cn'); window.switchSec('cn','cn1'); window.switchTab('wu'); window.switchTab('al'); window.switchTab('today');
@@ -3590,8 +3590,8 @@ try:
         t159_pg.keyboard.press('Escape')
         t159_pg.wait_for_timeout(300)
         esc_closed = t159_pg.evaluate("(()=>{ const m=document.getElementById('skinStudioModal'); return m && m.style.display==='none'; })()")
-        check('T159a 皮肤衣橱懒创建DOM（首屏0新增）+ 6皮肤各异且按钮开箱可用',
-              (not pre158['modalExists']) and pre158['skinAttr'] is None and pre158['themeFn'] and open158['opened'] and open158['cards']==6 and open158['defCard'] and apply_ok and distinct_bg,
+        check('T159a 皮肤衣橱懒创建DOM（首屏0新增）+ 7皮肤各异且按钮开箱可用',
+              (not pre158['modalExists']) and pre158['skinAttr'] is None and pre158['themeFn'] and open158['opened'] and open158['cards']==7 and open158['defCard'] and apply_ok and distinct_bg,
               'pre=%s open=%s distinctBg=%s applyOk=%s' % (pre158, open158, distinct_bg, apply_ok))
         check('T159b 皮肤跨Tab与刷新持久化 + 核心文字对比度≥4.5 + 经典主题逃生与Esc关闭',
               persist_tab and persist_reload and contrast_ok and classic_ok and esc_closed and len(t159_errs)==0,
@@ -3838,6 +3838,32 @@ try:
         check('T162b 未来7天温柔预报展开态 4 主题（light/dark/today/wu）文字对比度全 ≥4.5',
               all(wk162b.get('ok_'+t) for t in ['theme-light','theme-dark','theme-today','theme-wu']),
               str(wk162b))
+
+        t163 = pg.evaluate("""() => {
+          window.setSkin('letterpress', true); window.switchTab('today');
+          const top = document.querySelector('.topbar');
+          const tabs = document.querySelector('.bottom-tabs');
+          const card = document.querySelector('#page-today .card');
+          const title = document.querySelector('#page-today .card-title');
+          const date = document.querySelector('.today-main-card .tmc-date');
+          window.openSkinStudio();
+          const modal = document.getElementById('skinStudioModal');
+          const last = modal.querySelector('.sk-card[data-skinkey="letterpress"]');
+          const grid = modal.querySelector('.sk-grid');
+          const wide = !!last && Math.abs(last.getBoundingClientRect().width - grid.getBoundingClientRect().width) < 2;
+          const prev = last ? last.querySelector('.pv-letterpress') : null;
+          const cnt = modal.querySelectorAll('.sk-card').length;
+          window.closeSkinStudio();
+          const out = { topRaw: top?getComputedStyle(top).backgroundColor:'', tabRaw: tabs?getComputedStyle(tabs).backgroundColor:'',
+                        border: card?getComputedStyle(card).borderTopWidth:'', titleRaw: title?getComputedStyle(title).backgroundColor:'',
+                        dateSize: date?parseFloat(getComputedStyle(date).fontSize):0, wide, prev: !!prev, cnt };
+          window.setSkin('default', true);
+          return out;
+        }""")
+        check('T163 「铅字朱批」结构级皮肤：黑报头/黑底栏/2px纸块硬框/黑带标题/76px大字/衣橱第7张宽幅预览',
+              t163.get('topRaw')=='rgb(22, 19, 15)' and t163.get('tabRaw')=='rgb(22, 19, 15)' and t163.get('border')=='2px'
+              and t163.get('titleRaw')=='rgb(22, 19, 15)' and t163.get('dateSize',0)>=70 and t163.get('wide') and t163.get('prev') and t163.get('cnt')==7,
+              str(t163))
 
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
