@@ -1,5 +1,5 @@
-const CACHE = 'zhiming_v2_47b828645cde';
-const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.bb514295.js', './assets/mod-health.fb9307db.js', './assets/mod-chart.d61f2260.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.5f8ea942.js', './assets/mod-strokes.86f24d39.js', './assets/mod-extra.aac1e2d1.js', './assets/mod-tarot.fb636863.js', './assets/style.dcd59911.css'];
+const CACHE = 'zhiming_v2_6622533565fd';
+const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.15b10e88.js', './assets/mod-health.fb9307db.js', './assets/mod-chart.d61f2260.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.5f8ea942.js', './assets/mod-strokes.86f24d39.js', './assets/mod-extra.aac1e2d1.js', './assets/mod-tarot.fb636863.js', './assets/mod-liuyao.721715af.js', './assets/style.6b7f6f96.css'];
 
 self.addEventListener('install', e => {
   e.waitUntil(

@@ -131,7 +131,7 @@ def _t11():
     # v2.254.0：extra 8→9——新增「牌面画法」按需加载块（22 大牌画稿 + 数字/宫廷牌画法从主包迁出）
     # v2.277.0：extra 9→10——新增「对谈手札（对话体日记）」按需加载块（角色气泡/旁白/草稿/阅读/导出）
     # v2.287.0：新增独立角色 tarot（星穹牌殿·沉浸式 3D 塔罗），extra 保持 10
-    need = {'core':1,'phase3':1,'health':1,'chart':1,'cities':1,'zh':1,'extra':10,'tarot':1}
+    need = {'core':1,'phase3':1,'health':1,'chart':1,'cities':1,'zh':1,'extra':10,'tarot':1,'liuyao':1}
     complete = all(roles.get(k) == v for k, v in need.items())
     # build.js 必须按标记定位（partOf/partsOf + roleParts），且核心块不再裸用 jsParts[0/1]
     by_mark = ('roleParts' in bj and 'partOf(' in bj and 'partsOf(' in bj
@@ -3864,6 +3864,87 @@ try:
               t163.get('topRaw')=='rgb(22, 19, 15)' and t163.get('tabRaw')=='rgb(22, 19, 15)' and t163.get('border')=='2px'
               and t163.get('titleRaw')=='rgb(22, 19, 15)' and t163.get('dateSize',0)>=70 and t163.get('wide') and t163.get('prev') and t163.get('cnt')==7,
               str(t163))
+
+
+        # ---------- T164 玄机卦庭（v2.291.0）：沉浸式六爻摇卦全链路 ----------
+        # 守护点：①入口按需懒加载 mod-liuyao（首屏不拉）；②入庭→摇一爻→自动摇完→成卦落印；
+        #        ③解读复用核心六爻引擎（无 emoji 方框）；④关闭后零残留、全程零报错。
+        t164_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        t164_pg = t164_ctx.new_page()
+        t164_errs = []
+        t164_reqs = []
+        t164_pg.on('pageerror', lambda e: t164_errs.append(str(e)))
+        t164_pg.on('request', lambda r: t164_reqs.append(r.url.split('/')[-1]) if '/assets/mod-liuyao' in r.url else None)
+        t164_pg.goto(f'http://localhost:{PORT}/index.html?v=t163' + str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        t164_pg.wait_for_timeout(2200)
+        early163 = list(t164_reqs)
+        t164_boot = t164_pg.evaluate("""() => ({
+          entry: !!document.querySelector('.ly-entry'),
+          hook: typeof window.__openLiuyaoSanctum === 'function',
+          notLoaded: typeof window.__liuyaoSanctum === 'undefined',
+          cssNotInjected: !document.getElementById('lyStyle')
+        })""")
+        t164_pg.evaluate("window.switchTab('cn'); window.switchSec('cn','cn8');")
+        t164_pg.evaluate("window.__openLiuyaoSanctum()")
+        t164_pg.wait_for_function("typeof window.__liuyaoSanctum === 'object'", timeout=15000)
+        t164_pg.wait_for_timeout(700)
+        ly_open = t164_pg.evaluate("""() => ({
+          on: document.querySelector('.ly-root').classList.contains('on'),
+          phase: document.querySelector('.ly-root').getAttribute('data-phase'),
+          coins: document.querySelectorAll('.ly-coin').length,
+          faces: [...document.querySelectorAll('.ly-coin')].every(c => c.querySelectorAll('.ly-cf').length === 2),
+          css: !!document.getElementById('lyStyle'),
+          locked: document.body.style.overflow === 'hidden'
+        })""")
+        t164_pg.fill('.ly-q', '这份工作我该接吗？')
+        t164_pg.click('.ly-btn[data-act="begin"]')
+        t164_pg.wait_for_timeout(400)
+        t164_pg.click('.ly-btn[data-act="cast"]')
+        t164_pg.wait_for_function("document.querySelectorAll('.ly-line.done').length===1", timeout=10000)
+        one = t164_pg.evaluate("""() => {
+          const l = document.querySelector('.ly-line.done');
+          const segs = l.querySelectorAll('.ly-seg').length;
+          return { segs: segs, mv: l.classList.contains('mv'), cls: l.className,
+                   hint: (document.querySelector('.ly-hint')||{}).textContent || '' };
+        }""")
+        t164_pg.click('.ly-btn[data-act="auto"]')
+        t164_pg.wait_for_function("document.querySelector('.ly-root').getAttribute('data-phase')==='hex'", timeout=25000)
+        t164_pg.wait_for_timeout(900)
+        hexed = t164_pg.evaluate("""() => ({
+          lines: document.querySelectorAll('.ly-line.done').length,
+          seal: ((document.querySelector('.ly-seal')||{}).textContent || '').trim(),
+          cta: !!document.querySelector('.ly-btn[data-act="read"]')
+        })""")
+        t164_pg.click('.ly-btn[data-act="read"]')
+        t164_pg.wait_for_timeout(1000)
+        ly_read = t164_pg.evaluate("""() => {
+          const bd = document.querySelector('.ly-sbd');
+          const txt = bd ? bd.textContent : '';
+          return {
+            sheet: document.querySelector('.ly-sheet').classList.contains('on'),
+            len: txt.length,
+            hasGua: ['卦', '爻'].some(k => txt.indexOf(k) >= 0),
+            hasName: ['乾','坤','震','巽','坎','离','艮','兑'].some(k => txt.indexOf(k) >= 0),
+            noEmoji: !/[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{2647}\\u{2654}-\\u{27BF}]/u.test(txt)
+          };
+        }""")
+        ly_closed = t164_pg.evaluate("""() => { window.__liuyaoSanctum.close(); return {
+          hidden: document.querySelector('.ly-root').style.display === 'none',
+          bodyRestored: document.body.style.overflow !== 'hidden',
+          notOpen: !window.__liuyaoSanctum.isOpen() }; }""")
+        check('T164a 玄机卦庭入口按需懒加载（首屏不拉 mod-liuyao / 不注入样式）',
+              all(t164_boot.values()) and len(early163) == 0, 'boot=%s earlyReqs=%s' % (t164_boot, early163[:3]))
+        check('T164b 入庭（6 爻位 / 3 枚双面铜钱 / 样式注入 / 锁滚动）',
+              ly_open['on'] and ly_open['phase'] == 'intro' and ly_open['coins'] == 3 and ly_open['faces'] and ly_open['css'] and ly_open['locked'],
+              str(ly_open))
+        check('T164c 摇一爻（阴 2 划 / 阳 1 划 / 动爻标记 / 提示推进）',
+              one['segs'] in (1, 2) and ('第 2 爻' in one['hint'] or '爻 ·' in one['hint']), str(one))
+        check('T164d 摇满六爻成卦落印（6 爻齐 / 朱印有卦名 / 可看卦辞）',
+              hexed['lines'] == 6 and len(hexed['seal']) >= 2 and hexed['cta'], str(hexed))
+        check('T164e 卦辞复用核心六爻引擎（无 emoji 方框 / 有关键内容 / 关闭零残留）',
+              ly_read['sheet'] and ly_read['len'] > 200 and ly_read['hasGua'] and ly_read['hasName'] and ly_read['noEmoji'] and all(ly_closed.values()) and len(t164_errs) == 0,
+              'read=%s closed=%s errs=%s' % ({k: ly_read[k] for k in ('sheet','len','hasGua','hasName','noEmoji')}, ly_closed, t164_errs[:2]))
+        t164_ctx.close()
 
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))

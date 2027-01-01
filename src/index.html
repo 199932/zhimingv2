@@ -527,6 +527,19 @@ body.theme-wu .tarot-spread-tab.active{background:var(--pri-light);border-color:
 .ts-entry-go{flex-shrink:0;height:34px;padding:0 14px;border-radius:17px;display:flex;align-items:center;
   font-size:12.5px;font-weight:700;letter-spacing:.08em;color:#1A1206;
   background:linear-gradient(180deg,#F3DC9C,#D4A94A);}
+/* v2.291.0 玄机卦庭入口（沉浸式六爻摇卦，按需加载 mod-liuyao） */
+.ly-entry{display:flex;align-items:center;gap:12px;padding:14px 16px;margin-bottom:12px;cursor:pointer;
+  border-radius:var(--radius);border:1px solid rgba(201,162,39,.55);
+  background:linear-gradient(135deg,#2B2018 0%,#191210 55%,#0B0806 100%);
+  box-shadow:0 6px 22px rgba(20,12,6,.3);transition:transform .18s ease,border-color .2s ease;}
+.ly-entry:hover{transform:translateY(-1px);border-color:#E8C878;}
+.ly-entry:active{transform:scale(.985);}
+.ly-entry-txt{flex:1;min-width:0;}
+.ly-entry-txt b{display:block;font-size:16px;letter-spacing:.26em;color:#F3E0B8;font-weight:800;}
+.ly-entry-txt i{display:block;font-style:normal;font-size:11.5px;color:#B49B7C;margin-top:4px;letter-spacing:.04em;}
+.ly-entry-go{flex-shrink:0;height:34px;padding:0 14px;border-radius:17px;display:flex;align-items:center;
+  font-size:12.5px;font-weight:700;letter-spacing:.08em;color:#1E1408;
+  background:linear-gradient(180deg,#F0D79A,#D2A24A);}
 @media (prefers-reduced-motion:reduce){
   .section.active{animation:none;}
   .tarot-card{transition:none;}
@@ -3124,7 +3137,7 @@ body[data-skin] #dailyStickCard .card-title{white-space:nowrap;flex-shrink:0;}
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.290.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.291.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -3584,6 +3597,10 @@ body[data-skin] #dailyStickCard .card-title{white-space:nowrap;flex-shrink:0;}
         <button class="btn-secondary" onclick="window.lyReset()">↺ 重摇</button>
       </div>
       <div class="hint" style="margin-top:8px;" id="lyYaoHint">点击三枚硬币切换字/背，再点「摇·记一爻」，逐爻从初爻摇至上爻</div>
+    </div>
+    <div class="ly-entry" role="button" tabindex="0" aria-label="进入玄机卦庭沉浸式摇卦" onclick="window.__openLiuyaoSanctum && window.__openLiuyaoSanctum()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.__openLiuyaoSanctum&&window.__openLiuyaoSanctum();}">
+      <div class="ly-entry-txt"><b>玄机卦庭</b><i>沉浸式摇卦 · 亲手掷三枚铜钱、六爻成卦</i></div>
+      <span class="ly-entry-go">入庭 ›</span>
     </div>
     <div class="result" id="ly-result"></div>
     <div class="foot-disclaimer">※ 六爻结果基于公开的纳甲装卦规则推演，仅供娱乐与自我觉察，请理性参考、不构成人生决策建议</div>
@@ -4234,7 +4251,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.290.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.291.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -8219,8 +8236,8 @@ function lyTodayGzIdx(){
     return 0;
   }
 }
-function lyCalc(){
-  if (_lyYaos.length !== 6){ try{ _alert2("请先摇满 6 爻"); }catch(_){} return; }
+function lyCalc(quiet){
+  if (_lyYaos.length !== 6){ try{ if(!quiet) _alert2("请先摇满 6 爻"); }catch(_){} return; }
   const q = (document.getElementById("ly-question").value || "").trim();
   const t = document.getElementById("ly-type").value || "other";
   const r = lyBuild(_lyYaos, t, lyTodayGzIdx());
@@ -8240,8 +8257,10 @@ function lyCalc(){
       });
     }
   }catch(_hc){}
-  document.getElementById("ly-result").scrollIntoView({behavior:"smooth", block:"start"});
-  try{ showToast("🔮 六爻装卦完成", "info", 900); }catch(_){}
+  if (!quiet){
+    try{ document.getElementById("ly-result").scrollIntoView({behavior:"smooth", block:"start"}); }catch(_) {}
+    try{ showToast("🔮 六爻装卦完成", "info", 900); }catch(_){}
+  }
 }
 function lyCopy(){
   if (!_lyLast) return;
@@ -8276,6 +8295,23 @@ function lySave(){
 }
 try{ TYPE_LABEL["liuyao"] = "六爻纳甲"; }catch(_){}
 try{ window.lyFlip = lyFlip; window.lyCast = lyCast; window.lyAuto = lyAuto; window.lyReset = lyReset; window.lyCopy = lyCopy; window.lySave = lySave; }catch(_){}
+/* v2.291.0 玄机卦庭（懒加载模块 mod-liuyao）复用核心六爻引擎所需：算法/渲染/存档全部走原路径，零改动 */
+window.__lyApply = function(yaos, q, t, quiet){
+  try{
+    _lyYaos = (yaos || []).slice(0, 6);
+    if (_lyYaos.length !== 6) return;
+    var qi = document.getElementById("ly-question"); if (qi && q != null) qi.value = q;
+    var ti = document.getElementById("ly-type"); if (ti && t) ti.value = t;
+    lyCalc(!!quiet);
+  }catch(_e){}
+};
+window.__openLiuyaoSanctum = function(){
+  try{
+    if (!window.__ensureMod) return;
+    window.__ensureMod('liuyao').then(function(){ if (window.__liuyaoSanctum) window.__liuyaoSanctum.open(); })
+      .catch(function(){ try{ showToast('卦庭加载失败，请刷新后重试', 'warn', 2200); }catch(_e){} });
+  }catch(_e){}
+};
 
 /* =========================================================
  * Section LY-02 每日卦签 + 十二生肖今日运势（新增模块）
@@ -43373,6 +43409,601 @@ function close(){
 
 window.__tarotSanctum = { open:open, close:close, isOpen:function(){ return S.open; } };
 /* 入口钩子 window.__openTarotSanctum 在核心块（负责懒加载本模块），此处不重复定义 */
+})();
+</script>
+<script>
+/* @BUILD:liuyao */
+/* ═══════════════════════════════════════════════════════════════════════════
+   玄机卦庭 · 沉浸式六爻摇卦（懒加载模块，勿手改）
+   - 三枚方孔铜钱真实抛掷（自转多圈落定），字=3 背=2，六爻自下而上成卦
+   - 阴爻断开、阳爻连一划；老阴老阳为动爻，朱砂标 ○× ，成卦落朱印
+   - 解读完全复用核心引擎：window.__lyApply → lyCalc → lyRender（算法零改动）
+   - 铜钱撞击/落笔/落印/成卦钟声 全部 Web Audio 实时合成（零音频文件）
+   入口：window.__liuyaoSanctum.open()
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function(){
+'use strict';
+if(window.__liuyaoSanctum) return;
+
+var $ = function(s, r){ return (r || document).querySelector(s); };
+var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); };
+var reduceMotion = function(){ try{ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(_e){ return false; } };
+var STRIP = /[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{25A0}-\u{25FF}\u{2600}-\u{2647}\u{2654}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE00}-\u{FE0F}\u{200D}]/gu;
+
+/* ───────────────────────── 1. 样式（运行时注入） ───────────────────────── */
+var CSS = [
+'.ly-root{position:fixed;inset:0;z-index:999997;overflow:hidden;display:none;',
+  'background:radial-gradient(130% 96% at 50% -12%,#2B2018 0%,#150F0A 46%,#070504 100%);',
+  'color:#F2E7D2;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;',
+  '-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none;}',
+'.ly-root.on{display:block;animation:lyFade .5s ease both;}',
+'@keyframes lyFade{from{opacity:0}to{opacity:1}}',
+/* 太极底纹 + 卦台光晕 */
+'.ly-tai{position:absolute;left:50%;top:40%;width:74vmin;height:74vmin;margin:-37vmin 0 0 -37vmin;opacity:.075;pointer-events:none;',
+  'animation:lySpin 120s linear infinite;}',
+'@keyframes lySpin{to{transform:rotate(360deg)}}',
+'.ly-glow{position:absolute;left:50%;top:42%;width:min(96vw,520px);height:min(96vw,520px);margin:-24vw 0 0 -48vw;pointer-events:none;',
+  'background:radial-gradient(closest-side,rgba(201,162,39,.18),rgba(201,162,39,0));}',
+/* 顶栏 */
+'.ly-top{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;align-items:center;gap:8px;z-index:6;',
+  'background:linear-gradient(180deg,rgba(7,5,4,.86),rgba(7,5,4,0));}',
+'.ly-ib{width:38px;height:38px;border-radius:50%;border:1px solid rgba(201,162,39,.36);background:rgba(28,20,14,.68);color:#EBDCC2;',
+  'display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex-shrink:0;transition:background .2s,border-color .2s,transform .15s;}',
+'.ly-ib:hover{background:rgba(60,44,28,.8);border-color:rgba(232,200,120,.72);}',
+'.ly-ib:active{transform:scale(.93);}',
+'.ly-ib.off{opacity:.5;}',
+'.ly-ib svg{display:block;}',
+'.ly-tt{flex:1;min-width:0;text-align:center;line-height:1.25;}',
+'.ly-tt b{display:block;font-size:15px;letter-spacing:.34em;text-indent:.34em;color:#F3E3C0;font-weight:800;}',
+'.ly-tt i{display:block;font-style:normal;font-size:11px;color:#B09C84;letter-spacing:.08em;margin-top:2px;}',
+/* 舞台 */
+'.ly-stage{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;',
+  'padding:calc(72px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom));transition:opacity .5s ease,transform .6s cubic-bezier(.2,.8,.2,1);}',
+'.ly-root[data-phase="intro"] .ly-stage{opacity:0;transform:scale(.94);pointer-events:none;}',
+'.ly-root[data-phase="read"] .ly-stage{opacity:.28;transform:scale(.8);}',
+/* 六爻 */
+'.ly-lines{display:flex;flex-direction:column-reverse;gap:10px;width:min(74vw,320px);}',
+'.ly-line{display:flex;align-items:center;gap:9px;height:20px;opacity:.15;}',
+'.ly-line.done{opacity:1;}',
+'.ly-bars{flex:1;display:flex;gap:13px;transform-origin:left center;}',
+'.ly-line.done .ly-bars{animation:lyLineIn .5s cubic-bezier(.2,.9,.25,1) both;}',
+'@keyframes lyLineIn{from{transform:scaleX(.1);opacity:0}to{transform:none;opacity:1}}',
+'.ly-seg{flex:1;height:11px;border-radius:3px;background:linear-gradient(180deg,#EBCB86,#C79A3A);box-shadow:0 0 14px rgba(232,200,120,.34);}',
+'.ly-line.mv .ly-seg{background:linear-gradient(180deg,#F4785F,#C0392B);box-shadow:0 0 16px rgba(224,75,51,.5);}',
+'.ly-mark{width:15px;font-size:12px;color:#F4785F;text-align:center;line-height:1;}',
+'.ly-null{flex:1;height:11px;border-radius:3px;border:1px dashed rgba(201,162,39,.24);}',
+/* 朱印 */
+'.ly-seal{position:absolute;right:calc(50% - min(37vw,160px));bottom:calc(120px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:6px;',
+  'border:2.5px solid #C0392B;color:#C0392B;display:none;align-items:center;justify-content:center;flex-wrap:wrap;padding:4px;box-sizing:border-box;',
+  'writing-mode:vertical-rl;font-size:14px;font-weight:800;letter-spacing:.06em;opacity:0;background:rgba(192,57,43,.07);}',
+'.ly-root[data-phase="hex"] .ly-seal,.ly-root[data-phase="read"] .ly-seal{display:flex;animation:lySeal .5s cubic-bezier(.2,1.3,.4,1) both;}',
+'@keyframes lySeal{from{opacity:0;transform:scale(1.9) rotate(-12deg)}to{opacity:1;transform:none}}',
+/* 铜钱 */
+'.ly-coins{display:flex;gap:18px;perspective:760px;padding:6px 0;}',
+'.ly-coin{width:62px;height:62px;position:relative;transform-style:preserve-3d;cursor:pointer;}',
+'.ly-cf{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;}',
+'.ly-cf-b{transform:rotateY(180deg);}',
+'.ly-coin svg{width:100%;height:100%;display:block;filter:drop-shadow(0 7px 10px rgba(0,0,0,.62));}',
+'.ly-coin.toss{animation:lyToss .66s cubic-bezier(.32,.06,.32,1) both;}',
+'@keyframes lyToss{0%{transform:translate3d(0,0,0) rotateY(0deg) rotateX(0deg)}',
+  '30%{transform:translate3d(var(--tx,0px),-74px,0) rotateY(540deg) rotateX(210deg)}',
+  '64%{transform:translate3d(calc(var(--tx,0px)*.35),-28px,0) rotateY(1020deg) rotateX(340deg)}',
+  '84%{transform:translate3d(0,-6px,0) rotateY(calc(var(--land,0deg) + 1080deg)) rotateX(360deg)}',
+  '100%{transform:translate3d(0,0,0) rotateY(calc(var(--land,0deg) + 1080deg)) rotateX(360deg)}}',
+'.ly-hint{font-size:12.5px;color:#C7B49A;letter-spacing:.08em;text-align:center;min-height:18px;padding:0 10px;line-height:1.6;}',
+'.ly-hint em{font-style:normal;color:#F0D48A;font-weight:700;}',
+/* 入场 */
+'.ly-intro{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;',
+  'padding:calc(70px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));overflow-y:auto;',
+  'transition:opacity .5s ease,transform .6s cubic-bezier(.2,.8,.2,1);}',
+'.ly-root:not([data-phase="intro"]) .ly-intro{opacity:0;transform:scale(1.06);pointer-events:none;}',
+'.ly-h1{font-size:27px;letter-spacing:.44em;text-indent:.44em;color:#F7E9C6;font-weight:800;margin:0;text-shadow:0 0 26px rgba(201,162,39,.42);}',
+'.ly-sub{font-size:12.5px;color:#B5A288;letter-spacing:.14em;text-align:center;line-height:1.9;margin:0;}',
+'.ly-q{width:min(92%,430px);box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid rgba(201,162,39,.32);',
+  'background:rgba(24,17,12,.72);color:#F3E9D8;font-size:14px;line-height:1.6;resize:none;outline:none;font-family:inherit;user-select:text;-webkit-user-select:text;}',
+'.ly-q::placeholder{color:#87755F;}',
+'.ly-q:focus{border-color:rgba(232,200,120,.75);box-shadow:0 0 0 3px rgba(232,200,120,.12);}',
+'.ly-type{width:min(92%,430px);box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(201,162,39,.28);',
+  'background:rgba(24,17,12,.72);color:#F3E9D8;font-size:13.5px;outline:none;font-family:inherit;}',
+'.ly-rule{font-size:11px;color:#8E7C66;text-align:center;line-height:1.8;max-width:330px;}',
+/* 按钮 */
+'.ly-btn{height:46px;padding:0 26px;border-radius:23px;border:1px solid rgba(232,200,120,.55);cursor:pointer;font-size:14px;font-weight:800;letter-spacing:.16em;',
+  'color:#1E1408;background:linear-gradient(180deg,#F0D79A,#D2A24A);box-shadow:0 8px 24px rgba(190,145,60,.32);transition:transform .15s,filter .2s,opacity .2s;}',
+'.ly-btn:hover{filter:brightness(1.07);}',
+'.ly-btn:active{transform:scale(.96);}',
+'.ly-btn[disabled]{opacity:.42;cursor:default;}',
+'.ly-btn.ghost{background:rgba(30,21,14,.72);color:#EBDCC2;border-color:rgba(201,162,39,.44);box-shadow:none;}',
+/* 底部动作条 */
+'.ly-cta{position:absolute;left:0;right:0;bottom:0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;z-index:6;',
+  'background:linear-gradient(0deg,rgba(7,5,4,.9),rgba(7,5,4,0));transition:opacity .35s,transform .35s;}',
+'.ly-cta.hide{opacity:0;transform:translateY(18px);pointer-events:none;}',
+/* 解读抽屉 */
+'.ly-sheet{position:absolute;left:0;right:0;bottom:0;z-index:9;max-height:64%;display:flex;flex-direction:column;',
+  'background:linear-gradient(180deg,#1B1410,#0D0906);border-top:1px solid rgba(201,162,39,.4);border-radius:18px 18px 0 0;',
+  'transform:translateY(102%);transition:transform .5s cubic-bezier(.2,.9,.2,1);box-shadow:0 -14px 40px rgba(0,0,0,.6);}',
+'.ly-sheet.on{transform:none;}',
+'.ly-shd{display:flex;align-items:center;gap:10px;padding:12px 14px 8px;}',
+'.ly-shd .ly-sht{flex:1;font-size:14px;font-weight:800;color:#F3E3C0;letter-spacing:.1em;}',
+'.ly-mini{height:30px;padding:0 12px;border-radius:15px;border:1px solid rgba(201,162,39,.4);background:rgba(40,28,18,.7);color:#E8D7B8;font-size:12px;cursor:pointer;}',
+'.ly-sbd{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 14px calc(18px + env(safe-area-inset-bottom));color:#EFE4D2;font-size:13.5px;line-height:1.8;user-select:text;-webkit-user-select:text;}',
+'.ly-sbd img{max-width:100%;}',
+/* 确认 */
+'.ly-confirm{position:absolute;inset:0;z-index:12;display:none;align-items:center;justify-content:center;background:rgba(4,3,2,.72);padding:24px;}',
+'.ly-confirm.on{display:flex;}',
+'.ly-confirm>div{background:#1A130E;border:1px solid rgba(201,162,39,.4);border-radius:16px;padding:18px;max-width:330px;width:100%;box-sizing:border-box;text-align:center;}',
+'.ly-confirm p{margin:0 0 14px;font-size:13.5px;color:#E9DCC6;line-height:1.7;}',
+'.ly-row{display:flex;gap:10px;justify-content:center;}',
+'@media (prefers-reduced-motion:reduce){.ly-tai{animation:none;} .ly-line.done .ly-bars{animation:none;} .ly-coin.toss{animation:none;}}'
+];
+
+function injectCSS(){
+  if(document.getElementById('lyStyle')) return;
+  var st = document.createElement('style');
+  st.id = 'lyStyle';
+  st.type = 'text/css';
+  st.textContent = CSS.join('\n');
+  document.head.appendChild(st);
+}
+
+/* ───────────────────────── 2. 音效（程序合成） ───────────────────────── */
+var AC = null, NB = null, UNLOCKED = false;
+function muted(){ try{ return localStorage.getItem('zhiming_v2_ly_mute') === '1'; }catch(_e){ return false; } }
+function ctx(){
+  var C = window.AudioContext || window.webkitAudioContext;
+  if(!C) return null;
+  if(AC && (AC.state === 'closed' || AC.state === 'interrupted')){ AC = null; NB = null; }
+  if(!AC){ try{ AC = new C(); }catch(_e){ return null; } NB = null; }
+  return AC;
+}
+/* 必须在真实手势里调用：iOS 不允许 Promise 回调里创建的上下文出声 */
+function unlock(){
+  try{
+    try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(_e0){}
+    var ac = ctx(); if(!ac) return;
+    if(ac.state !== 'running' && ac.resume){ var p = ac.resume(); if(p && p.catch) p.catch(function(){}); }
+    if(!UNLOCKED){
+      UNLOCKED = true;
+      var b = ac.createBuffer(1, 1, ac.sampleRate || 44100);
+      var s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0);
+    }
+  }catch(_e){}
+}
+function sfx(kind){
+  if(muted()) return;
+  try{
+    var ac = ctx(); if(!ac) return;
+    if(ac.state !== 'running'){ try{ var pr = ac.resume(); if(pr && pr.catch) pr.catch(function(){}); }catch(_e0){} }
+    var t = ac.currentTime + 0.02;
+    var out = ac.createGain(); out.gain.value = 1.5; out.connect(ac.destination);
+    if(!NB || NB.sampleRate !== ac.sampleRate){
+      NB = ac.createBuffer(1, Math.floor(ac.sampleRate * 1.2), ac.sampleRate);
+      var dd = NB.getChannelData(0);
+      for(var i = 0; i < dd.length; i++) dd[i] = Math.random() * 2 - 1;
+    }
+    var nz = function(t0, dur, f0, f1, type, peak, q){
+      var s = ac.createBufferSource(); s.buffer = NB;
+      var f = ac.createBiquadFilter(); f.type = type || 'bandpass'; f.Q.value = q || 1;
+      f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t0 + dur);
+      var g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(peak, t0 + dur * 0.16);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      s.connect(f); f.connect(g); g.connect(out); s.start(t0); s.stop(t0 + dur + 0.04);
+    };
+    var tn = function(t0, dur, f0, f1, type, peak){
+      var o = ac.createOscillator(); o.type = type || 'sine';
+      o.frequency.setValueAtTime(f0, t0);
+      if(f1) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+      var g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(peak, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + dur + 0.04);
+    };
+    if(kind === 'clink'){                       /* 铜钱相击：三下金属脆响 */
+      for(var k = 0; k < 3; k++){
+        nz(t + k * 0.032, 0.15, 3400 + k * 260, 1500, 'bandpass', 0.09, 2.6);
+        tn(t + k * 0.032, 0.15, 2300 + k * 340, 1700, 'triangle', 0.05);
+      }
+    } else if(kind === 'ink'){                  /* 落笔：一段纸响 + 轻沉 */
+      nz(t, 0.26, 900, 2400, 'bandpass', 0.05, 1.5);
+      tn(t + 0.01, 0.1, 150, 88, 'sine', 0.1);
+    } else if(kind === 'seal'){                 /* 落印：闷实一下 */
+      tn(t, 0.5, 190, 90, 'sine', 0.17);
+      nz(t, 0.15, 620, 180, 'lowpass', 0.1, 0.7);
+    } else if(kind === 'bell'){                 /* 成卦 */
+      tn(t, 1.6, 523.25, 0, 'sine', 0.09);
+      tn(t, 1.1, 523.25 * 2.76, 0, 'sine', 0.028);
+      tn(t + 0.12, 1.4, 783.99, 0, 'sine', 0.06);
+      tn(t + 0.26, 1.2, 1046.5, 0, 'sine', 0.04);
+    } else if(kind === 'tick'){
+      tn(t, 0.1, 1318.5, 0, 'sine', 0.04);
+    } else if(kind === 'open'){
+      tn(t, 1.3, 440, 0, 'sine', 0.06);
+      tn(t + 0.1, 1.2, 659.25, 0, 'sine', 0.04);
+    }
+  }catch(_e){}
+}
+
+/* ───────────────────────── 3. 状态 ───────────────────────── */
+var S = {
+  root:null, open:false, phase:'intro', yaos:[], casting:false,
+  q:'', type:'other', res:null,
+  linesEl:null, coinsEl:null, hintEl:null, ctaEl:null, sealEl:null,
+  sheetEl:null, sheetBd:null, sheetTt:null,
+  timers:[], bodyOverflow:'', wantOpen:false
+};
+function T(fn, ms){ var id = setTimeout(function(){ S.timers = S.timers.filter(function(x){ return x !== id; }); try{ fn(); }catch(_e){} }, ms); S.timers.push(id); return id; }
+function clearTimers(){ S.timers.forEach(function(id){ try{ clearTimeout(id); }catch(_e){} }); S.timers = []; }
+
+/* ───────────────────────── 4. 铜钱与卦爻外观 ───────────────────────── */
+function coinFace(isBack){
+  var g = '#C9A227', dk = '#7C5C12', ink = '#4E3907';
+  var b = '<circle cx="50" cy="50" r="46" fill="' + g + '" stroke="' + dk + '" stroke-width="2"/>' +
+          '<circle cx="50" cy="50" r="40.5" fill="none" stroke="' + dk + '" stroke-width="1.1" opacity=".75"/>' +
+          '<rect x="39" y="39" width="22" height="22" rx="2.6" fill="#0B0806" stroke="' + dk + '" stroke-width="2"/>';
+  if(isBack){
+    b += '<path d="M27 39c4.5 3.5 4.5 7 0 10.5M27 57c4.5 3.5 4.5 7 0 10.5" fill="none" stroke="' + ink + '" stroke-width="2.6" stroke-linecap="round"/>' +
+         '<path d="M73 39c-4.5 3.5-4.5 7 0 10.5M73 57c-4.5 3.5-4.5 7 0 10.5" fill="none" stroke="' + ink + '" stroke-width="2.6" stroke-linecap="round"/>';
+  } else {
+    var f = function(x, y, c){
+      return '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="middle" font-size="16" font-weight="700" fill="' + ink + '" font-family="serif">' + c + '</text>';
+    };
+    b += f(50, 24, '乾') + f(50, 76, '隆') + f(24, 50, '通') + f(76, 50, '宝');
+  }
+  return '<svg viewBox="0 0 100 100" aria-hidden="true">' + b + '</svg>';
+}
+function coinsHTML(){
+  var h = '';
+  for(var i = 0; i < 3; i++){
+    h += '<div class="ly-coin" data-i="' + i + '" role="button" aria-label="铜钱' + (i + 1) + '">' +
+         '<div class="ly-cf ly-cf-a">' + coinFace(false) + '</div>' +
+         '<div class="ly-cf ly-cf-b">' + coinFace(true) + '</div></div>';
+  }
+  return h;
+}
+/* 未摇满的爻位占位 */
+function linesHTML(){
+  var h = '';
+  for(var i = 0; i < 6; i++) h += '<div class="ly-line" data-i="' + i + '"><div class="ly-bars"><i class="ly-null"></i></div><b class="ly-mark"></b></div>';
+  return h;
+}
+/* sum: 6 老阴 · 7 少阳 · 8 少阴 · 9 老阳 */
+function lineSpec(sum){
+  return {
+    yin: sum === 6 || sum === 8,
+    mv: sum === 6 || sum === 9,
+    mark: sum === 9 ? '\u25CB' : (sum === 6 ? '\u00D7' : ''),
+    name: sum === 6 ? '老阴' : (sum === 7 ? '少阳' : (sum === 8 ? '少阴' : '老阳'))
+  };
+}
+function paintLine(idx, sum){
+  var el = S.linesEl.children[idx];
+  if(!el) return;
+  var sp = lineSpec(sum);
+  var bars = sp.yin
+    ? '<i class="ly-seg"></i><i class="ly-seg"></i>'
+    : '<i class="ly-seg"></i>';
+  el.className = 'ly-line done' + (sp.mv ? ' mv' : '');
+  el.children[0].innerHTML = bars;
+  el.children[1].textContent = sp.mark;
+}
+
+/* ───────────────────────── 5. 卦名 / 核心数据 ───────────────────────── */
+function hexInfo(){
+  try{
+    if(typeof lyBuild === 'function' && typeof lyTodayGzIdx === 'function'){
+      return lyBuild(S.yaos, S.type, lyTodayGzIdx());
+    }
+  }catch(_e){}
+  return null;
+}
+function hexName(r){
+  try{
+    if(r && typeof hexNameByIndex === 'function') return hexNameByIndex(r.benIdx);
+  }catch(_e){}
+  return '';
+}
+
+/* ───────────────────────── 6. 界面刷新 ───────────────────────── */
+function setPhase(p){
+  S.phase = p;
+  if(S.root) S.root.setAttribute('data-phase', p);
+  renderCta();
+  renderHint();
+}
+function renderHint(){
+  if(!S.hintEl) return;
+  if(S.phase === 'cast'){
+    var n = S.yaos.length;
+    S.hintEl.innerHTML = n >= 6 ? '六爻已满，成卦' : ('第 <em>' + (n + 1) + '</em> 爻 · 摇三枚铜钱，自下而上');
+  } else if(S.phase === 'hex'){
+    S.hintEl.innerHTML = '六爻已成，卦象在纸上';
+  } else if(S.phase === 'read'){
+    S.hintEl.innerHTML = '';
+  } else {
+    S.hintEl.innerHTML = '铜钱字面为 3、背面为 2，三枚之和定一爻';
+  }
+}
+function renderCta(){
+  if(!S.ctaEl) return;
+  var h = '';
+  if(S.phase === 'cast'){
+    h = '<button class="ly-btn ghost" data-act="auto">自动摇完</button>' +
+        '<button class="ly-btn" data-act="cast">摇 一 爻</button>';
+  } else if(S.phase === 'hex'){
+    h = '<button class="ly-btn ghost" data-act="again">重摇</button>' +
+        '<button class="ly-btn" data-act="read">看卦辞 \u203A</button>';
+  } else if(S.phase === 'read'){
+    h = '<button class="ly-btn ghost" data-act="again">重摇</button>' +
+        '<button class="ly-btn" data-act="close">收好</button>';
+  }
+  S.ctaEl.innerHTML = h;
+  S.ctaEl.classList.toggle('hide', !h);
+}
+
+/* ───────────────────────── 7. 摇卦 ───────────────────────── */
+function castOne(){
+  if(S.phase !== 'cast' || S.casting || S.yaos.length >= 6) return;
+  S.casting = true;
+  var coins = $$('.ly-coin', S.root);
+  var vals = [0, 0, 0].map(function(){ return Math.random() < 0.5 ? 0 : 1; });
+  var instant = reduceMotion();
+  sfx('clink');
+  try{ if(navigator.vibrate) navigator.vibrate(10); }catch(_e){}
+  coins.forEach(function(c, i){
+    var land = vals[i] ? 180 : 0;
+    if(instant){ c.style.transform = 'rotateY(' + land + 'deg)'; return; }
+    c.style.setProperty('--land', land + 'deg');
+    c.style.setProperty('--tx', ((i - 1) * 26 + (Math.random() * 14 - 7)).toFixed(0) + 'px');
+    c.classList.add('toss');
+  });
+  var done = function(){
+    coins.forEach(function(c, i){
+      c.classList.remove('toss');
+      c.style.transform = 'rotateY(' + (vals[i] ? 180 : 0) + 'deg)';
+    });
+    var sum = vals.reduce(function(a, v){ return a + (v === 0 ? 3 : 2); }, 0);
+    S.yaos.push(sum);
+    paintLine(S.yaos.length - 1, sum);
+    sfx('ink');
+    renderHint();
+    S.casting = false;
+    if(S.yaos.length >= 6){
+      renderCta();
+      T(showHex, 560);
+    }
+  };
+  if(instant) done(); else T(done, 700);
+}
+function castRest(){                 /* 自动摇完剩余爻 */
+  if(S.phase !== 'cast') return;
+  var step = function(){
+    if(S.phase !== 'cast' || S.yaos.length >= 6) return;
+    if(S.casting){ T(step, 180); return; }
+    castOne();
+    T(step, 780);
+  };
+  step();
+}
+function showHex(){
+  if(S.phase !== 'cast') return;
+  S.res = hexInfo();
+  var nm = hexName(S.res);
+  if(S.sealEl){
+    S.sealEl.textContent = nm || '卦';
+    S.sealEl.style.display = '';
+  }
+  var tt = $('.ly-sht', S.root);
+  if(tt) tt.textContent = (nm ? nm + ' · ' : '') + '六爻纳甲';
+  setPhase('hex');
+  sfx('seal');
+  T(function(){ sfx('bell'); }, 220);
+}
+
+/* ───────────────────────── 8. 解读抽屉 ───────────────────────── */
+function openSheet(){
+  if(S.phase !== 'hex' && S.phase !== 'read') return;
+  try{ window.__lyApply(S.yaos, S.q, S.type, true); }catch(_e){}
+  var box = document.getElementById('ly-result');
+  var html = box ? box.innerHTML : '';
+  if(!html) html = '<div style="padding:14px;">解读生成失败，请关掉重摇一次</div>';
+  S.sheetBd.innerHTML = String(html).replace(STRIP, '');
+  S.sheetEl.scrollTop = 0;
+  S.sheetBd.scrollTop = 0;
+  S.sheetEl.classList.add('on');
+  setPhase('read');
+  /* mod-zh 到货后核心会补爻辞，这里同步刷新一次 */
+  T(function(){
+    try{
+      if(!S.sheetEl.classList.contains('on')) return;
+      var b2 = document.getElementById('ly-result');
+      if(b2){
+        var h2 = String(b2.innerHTML).replace(STRIP, '');
+        if(h2.length > S.sheetBd.innerHTML.length) S.sheetBd.innerHTML = h2;
+      }
+    }catch(_e){}
+  }, 900);
+}
+function closeSheet(){
+  if(S.sheetEl) S.sheetEl.classList.remove('on');
+  if(S.phase === 'read') setPhase('hex');
+  sfx('tick');
+}
+
+/* ───────────────────────── 9. 重来与重置 ───────────────────────── */
+function resetAll(){
+  clearTimers();
+  S.yaos = []; S.casting = false; S.res = null;
+  S.linesEl.innerHTML = linesHTML();
+  if(S.sheetEl) S.sheetEl.classList.remove('on');
+  var cs = $$('.ly-coin', S.root);
+  cs.forEach(function(c){ c.classList.remove('toss'); c.style.transform = ''; });
+  if(S.sealEl) S.sealEl.textContent = '';
+  setPhase('cast');
+  renderHint(); renderCta();
+}
+function begin(){
+  if(S.phase !== 'intro') return;
+  var q = $('.ly-q', S.root);
+  var ty = $('.ly-type', S.root);
+  S.q = q ? (q.value || '').trim() : '';
+  S.type = ty ? (ty.value || 'other') : 'other';
+  sfx('tick');
+  resetAll();
+}
+
+/* ───────────────────────── 10. 构建 DOM ───────────────────────── */
+function taiSVG(){
+  return '<svg class="ly-tai" viewBox="0 0 200 200" aria-hidden="true">' +
+    '<circle cx="100" cy="100" r="96" fill="none" stroke="#C9A227" stroke-width="1.2" opacity=".55"/>' +
+    '<circle cx="100" cy="100" r="84" fill="none" stroke="#C9A227" stroke-width=".8" opacity=".35"/>' +
+    '<path d="M100 16a84 84 0 0 1 0 168 42 42 0 0 1 0-84 42 42 0 0 0 0-84" fill="#C9A227" opacity=".5"/>' +
+    '<circle cx="100" cy="58" r="12" fill="#0D0906" opacity=".8"/>' +
+    '<circle cx="100" cy="142" r="12" fill="#C9A227" opacity=".8"/>' +
+    '<path d="M100 28v18M100 154v18M28 100h18M154 100h18" stroke="#C9A227" stroke-width="1" opacity=".4"/></svg>';
+}
+function typeOptions(){
+  var o = [['work', '事业 / 工作'], ['wealth', '财运'], ['love', '感情'], ['study', '学业 / 考试'],
+           ['health', '健康'], ['travel', '出行'], ['legal', '官司 / 纠纷'], ['other', '其他']];
+  return o.map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === 'other' ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('');
+}
+function build(){
+  injectCSS();
+  if(!S.audBound){
+    S.audBound = true;
+    var u = function(){ unlock(); };
+    try{
+      window.addEventListener('pointerdown', u, {capture:true, passive:true});
+      window.addEventListener('touchstart', u, {capture:true, passive:true});
+      window.addEventListener('keydown', u, {capture:true});
+    }catch(_e0){}
+  }
+  if(S.root) return;
+  var r = document.createElement('div');
+  r.className = 'ly-root';
+  r.setAttribute('data-phase', 'intro');
+  r.innerHTML =
+    taiSVG() +
+    '<div class="ly-glow"></div>' +
+    '<div class="ly-top">' +
+      '<button class="ly-ib" data-act="close" aria-label="离开卦庭"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+      '<div class="ly-tt"><b>玄机卦庭</b><i>铜钱摇卦 · 六爻纳甲</i></div>' +
+      '<button class="ly-ib" data-act="mute" aria-label="音效开关"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18 6.8a7.4 7.4 0 0 1 0 10.4"/></svg></button>' +
+    '</div>' +
+    '<div class="ly-stage">' +
+      '<div class="ly-lines">' + linesHTML() + '</div>' +
+      '<div class="ly-coins">' + coinsHTML() + '</div>' +
+      '<div class="ly-hint" aria-live="polite"></div>' +
+      '<div class="ly-seal" aria-hidden="true"></div>' +
+    '</div>' +
+    '<div class="ly-intro">' +
+      '<h1 class="ly-h1">玄机卦庭</h1>' +
+      '<p class="ly-sub">静心 · 默念所问之事<br>三枚铜钱，六次摇卦，成卦于纸上</p>' +
+      '<textarea class="ly-q" rows="2" maxlength="50" placeholder="想问什么？（可留空）"></textarea>' +
+      '<select class="ly-type" aria-label="问事类别">' + typeOptions() + '</select>' +
+      '<button class="ly-btn" data-act="begin">洗 手 摇 卦</button>' +
+      '<p class="ly-rule">字面记 3、背面记 2，三枚之和：6 老阴 · 7 少阳 · 8 少阴 · 9 老阳<br>老阴老阳为动爻，余为静爻</p>' +
+    '</div>' +
+    '<div class="ly-cta hide"></div>' +
+    '<div class="ly-sheet">' +
+      '<div class="ly-shd"><span class="ly-sht">六爻纳甲</span><button class="ly-mini" data-act="sheetdown">收起</button></div>' +
+      '<div class="ly-sbd"></div>' +
+    '</div>' +
+    '<div class="ly-confirm"><div><p>离开卦庭？本次摇卦不会保存。</p><div class="ly-row">' +
+      '<button class="ly-btn ghost" data-act="stay">继续</button><button class="ly-btn" data-act="leave">离开</button></div></div></div>';
+  document.body.appendChild(r);
+  S.root = r;
+  S.linesEl = $('.ly-lines', r);
+  S.coinsEl = $('.ly-coins', r);
+  S.hintEl = $('.ly-hint', r);
+  S.ctaEl = $('.ly-cta', r);
+  S.sealEl = $('.ly-seal', r);
+  S.sheetEl = $('.ly-sheet', r);
+  S.sheetBd = $('.ly-sbd', r);
+  bind();
+}
+function bind(){
+  var r = S.root;
+  r.addEventListener('click', function(e){
+    var t = e.target;
+    var nb = t && t.closest ? t.closest('[data-act]') : null;
+    var act = nb ? nb.getAttribute('data-act') : null;
+    if(act){
+      if(act === 'close'){ if(S.phase === 'intro' || S.phase === 'read') close(); else $('.ly-confirm', r).classList.add('on'); return; }
+      if(act === 'stay'){ $('.ly-confirm', r).classList.remove('on'); return; }
+      if(act === 'leave'){ $('.ly-confirm', r).classList.remove('on'); close(); return; }
+      if(act === 'mute'){ toggleMute(); return; }
+      if(act === 'begin'){ begin(); return; }
+      if(act === 'cast'){ castOne(); return; }
+      if(act === 'auto'){ castRest(); return; }
+      if(act === 'read'){ openSheet(); return; }
+      if(act === 'sheetdown'){ closeSheet(); return; }
+      if(act === 'again'){ S.sheetEl.classList.remove('on'); resetAll(); return; }
+      return;
+    }
+    var coin = t.closest && t.closest('.ly-coin');
+    if(coin && S.phase === 'cast'){ castOne(); return; }
+  });
+  window.addEventListener('keydown', S._kd = function(e){
+    if(!S.open) return;
+    if(e.key === 'Escape'){
+      var cf = $('.ly-confirm', r);
+      if(cf.classList.contains('on')){ cf.classList.remove('on'); return; }
+      if(S.sheetEl.classList.contains('on') && S.phase === 'read'){ closeSheet(); return; }
+      if(S.phase === 'intro' || S.phase === 'read') close(); else cf.classList.add('on');
+      return;
+    }
+    if(S.phase === 'cast' && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); if(!S.casting) castOne(); }
+  });
+}
+function toggleMute(){
+  var m = !muted();
+  try{ localStorage.setItem('zhiming_v2_ly_mute', m ? '1' : '0'); }catch(_e){}
+  var b = $('.ly-ib[data-act="mute"]', S.root);
+  if(b) b.classList.toggle('off', m);
+  if(!m) sfx('tick');
+}
+
+/* ───────────────────────── 11. 开关 ───────────────────────── */
+function open(){
+  try{
+    build();
+    S.open = true;
+    S.bodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    S.root.classList.add('on');
+    S.root.style.display = 'block';
+    var b = $('.ly-ib[data-act="mute"]', S.root);
+    if(b) b.classList.toggle('off', muted());
+    S.phase = 'intro';
+    S.root.setAttribute('data-phase', 'intro');
+    if(S.sheetEl) S.sheetEl.classList.remove('on');
+    if(S.sealEl){ S.sealEl.textContent = ''; S.sealEl.style.display = 'none'; }
+    S.yaos = []; S.casting = false; S.res = null;
+    S.linesEl.innerHTML = linesHTML();
+    $$('.ly-coin', S.root).forEach(function(c){ c.classList.remove('toss'); c.style.transform = ''; });
+    var q = $('.ly-q', S.root);
+    if(q) q.value = '';
+    S.wantOpen = true;
+    if(AC && AC.state === 'running'){ S.wantOpen = false; sfx('open'); }
+    renderHint(); renderCta();
+  }catch(e){
+    try{ if(window.showToast) window.showToast('卦庭开启失败：' + (e && e.message || e), 'error', 2400); }catch(_e){}
+  }
+}
+function close(){
+  if(!S.open) return;
+  S.open = false;
+  S.wantOpen = false;
+  clearTimers();
+  S.casting = false;
+  try{ if(navigator.audioSession) navigator.audioSession.type = 'auto'; }catch(_e){}
+  if(S.root){ S.root.classList.remove('on'); S.root.style.display = 'none'; }
+  try{ document.body.style.overflow = S.bodyOverflow || ''; }catch(_e2){}
+}
+
+window.__liuyaoSanctum = { open:open, close:close, isOpen:function(){ return S.open; } };
+/* 入口钩子 window.__openLiuyaoSanctum 在核心块（负责懒加载本模块），此处不重复定义 */
 })();
 </script>
 </body>
