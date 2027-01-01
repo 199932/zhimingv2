@@ -2930,6 +2930,59 @@ try:
               bool(nw151c.get('allPass')),
               'minRatio=%s rows=%s %s' % (nw151c.get('minRatio'), nw151c.get('rows'), nw151c.get('err',''))[:420])
 
+        # ---------- T154 首屏懒加载与资源瘦身守护（v2.281.0）：首屏不拉 mod-zh；解梦/紫微进子签才初始化；问命对账按钮走懒包装；卦卡再抽按钮初始隐藏；SW 不预缓存 og-card ----------
+        t154_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        t154_pg = t154_ctx.new_page()
+        t154_reqs = []
+        t154_errs = []
+        t154_pg.on('pageerror', lambda e: t154_errs.append(str(e)))
+        t154_pg.on('request', lambda r: t154_reqs.append(r.url.split('/')[-1]) if '/assets/mod-' in r.url else None)
+        t154_pg.goto(f'http://localhost:{PORT}/index.html?v=t154'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        t154_pg.wait_for_timeout(1200)
+        boot154 = t154_pg.evaluate("""() => {
+          const ga=document.getElementById('guaAgainBtn');
+          window.__tarotWanting = 0;
+          const svgSelf = renderTarotFaceSVG(0,undefined,undefined,false,true);
+          return {
+            gaHidden: getComputedStyle(ga).display==='none',
+            wrappersReady: ['_wenMark','_wenTimingHTML','_wenSS'].every(f=>typeof window[f]==='function'),
+            svgOk: svgSelf.indexOf('<svg')>=0,
+            artNotWanted: !window.__tarotWanting
+          };
+        }""")
+        early154 = list(t154_reqs)
+        t154_pg.evaluate("window.gameFlipGua();")
+        t154_pg.wait_for_timeout(300)
+        gaAfter = t154_pg.evaluate("getComputedStyle(document.getElementById('guaAgainBtn')).display==='block' && document.getElementById('guaCard').classList.contains('open')")
+        # 未加载 mod-zh 时调用 _wenMark 包装器：应自动拉 mod-zh 并落盘对账结果
+        t154_pg.evaluate("localStorage.setItem('zhiming_wenming_v1', JSON.stringify([{t:1700000123456,q:'career',v:'宜动'}])); window._wenMark(1700000123456,'part');")
+        lazyMarkOK = True
+        try:
+            t154_pg.wait_for_function("JSON.parse(localStorage.getItem('zhiming_wenming_v1')||'[]')[0]?.o==='part'", timeout=8000)
+        except Exception:
+            lazyMarkOK = False
+        t154_pg.evaluate("window.switchTab('cn'); window.switchSec('cn','cn9');")
+        t154_pg.wait_for_timeout(300)
+        cn9OK = t154_pg.evaluate("document.getElementById('sec-cn9').classList.contains('active') && (document.getElementById('mengTimeHint').textContent||'').length>5")
+        t154_pg.evaluate("window.switchSec('cn','cn10');")
+        t154_pg.wait_for_timeout(300)
+        cn10OK = t154_pg.evaluate("document.getElementById('sec-cn10').classList.contains('active') && document.getElementById('zw-hour').options.length===12")
+        t154_pg.wait_for_timeout(500)
+        sw154 = (ROOT/'sw.js').read_text(encoding='utf-8')
+        html154 = (ROOT/'index.html').read_text(encoding='utf-8')
+        swNoOg = './og-card.png' not in sw154.split('const PRECACHE')[1].split('];')[0]
+        ogMetaKeep = 'content="https://199932.github.io/zhimingv2/og-card.png"' in html154
+        iconHrefOK = 'id="pwaAppleIcon" href="./icon-apple-180.png"' in html154
+        bootNoZh = not any(m.startswith('mod-zh.') for m in early154) and not any(m.startswith('mod-cities.') for m in early154)
+        check('T154a 首屏隐藏子页不抢拉 mod-zh/城市库，自检不触发牌面画法下载，问命包装器挂窗',
+              bootNoZh and all(boot154.values()) and swNoOg and ogMetaKeep and iconHrefOK,
+              'earlyMods=%s boot=%s swNoOg=%s ogMeta=%s icon=%s' % (early154, boot154, swNoOg, ogMetaKeep, iconHrefOK))
+        check('T154b 卦卡再抽按钮初始隐藏抽后显示 + 问命懒包装落盘 + 解梦/紫微子签按需初始化',
+              gaAfter and lazyMarkOK and cn9OK and cn10OK,
+              'gaAfter=%s lazyMark=%s cn9=%s cn10=%s' % (gaAfter, lazyMarkOK, cn9OK, cn10OK))
+        check('T154c 懒加载改造零报错', len(t154_errs)==0, ' || '.join(t154_errs[:2]))
+        t154_ctx.close()
+
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()

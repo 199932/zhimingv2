@@ -199,7 +199,8 @@ swTxt = swTxt.replace(/const CACHE = '[^']+';/, "const CACHE = '" + CACHE_NAME +
 if (!swTxt.includes(CACHE_NAME)) { console.error('sw CACHE inject miss'); process.exit(1); }
 console.log('SW CACHE:', CACHE_NAME, '(all-artifact hash)');
 // v2.194.1 PRECACHE rebuild
-const PRECACHE_STATIC = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './og-card.png'];
+/* v2.281.0: og-card.png 仅社交爬虫读取 meta 用（站内 UI 从不展示），从预缓存剔除——每次 SW 换版全用户少下 62KB */
+const PRECACHE_STATIC = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png'];
 const precacheURLs = PRECACHE_STATIC.concat(['./assets/' + appHashed])
   .concat(Object.values(MOD_URLS).map(u => './' + u))
   .concat(['./assets/' + cssHashed]);

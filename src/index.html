@@ -31,7 +31,7 @@
 <link rel="manifest" id="pwaManifestHref" href="./manifest.webmanifest">
 <meta name="theme-color" content="#8B6F47">
 <link rel="icon" type="image/png" href="./icon-192.png">
-<link rel="apple-touch-icon" id="pwaAppleIcon">
+<link rel="apple-touch-icon" id="pwaAppleIcon" href="./icon-apple-180.png">
 <link rel="preload" href="assets/app.js" as="script"><style>#boot{position:fixed;inset:0;z-index:99999;background:#f5f1e8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .35s ease;}#boot.off{opacity:0;pointer-events:none;}#boot .b-logo{font-size:44px;font-weight:900;letter-spacing:6px;color:#6B5CA5;font-family:serif;}#boot .b-sub{font-size:12px;color:#9a917f;letter-spacing:2px;}#boot .b-spin{width:26px;height:26px;border:3px solid #e3dccd;border-top-color:#6B5CA5;border-radius:50%;animation:bspin .8s linear infinite;}@keyframes bspin{to{transform:rotate(360deg)}}@media(prefers-color-scheme:dark){#boot{background:#17141f}#boot .b-sub{color:#5f5870}}  @keyframes maiBeat{ 0%{transform:translate(-50%,-50%) scale(.75);opacity:.7;} 18%{transform:translate(-50%,-50%) scale(1.45);opacity:1;} 55%{transform:translate(-50%,-50%) scale(1.05);opacity:.85;} 100%{transform:translate(-50%,-50%) scale(1);opacity:.9;} }
   @keyframes maiRing{ 0%{opacity:.75;transform:translate(-50%,-50%) scale(.9);} 100%{opacity:0;transform:translate(-50%,-50%) scale(2.6);} }
   .pd-face{position:absolute;left:0;top:0;width:150px;height:200px;background:linear-gradient(165deg,#262A33,#1B1E26);border:1px solid #3A3F4A;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;backface-visibility:hidden;box-shadow:inset 0 0 30px rgba(0,0,0,.35);}
@@ -2209,7 +2209,7 @@ body.theme-dark .nw-writer,body.theme-cn .nw-writer,body.theme-wu .nw-writer,bod
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.280.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.281.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -2488,7 +2488,7 @@ body.theme-dark .nw-writer,body.theme-cn .nw-writer,body.theme-wu .nw-writer,bod
         <div class="back"><div class="gb-sym">☯</div><div style="font-size:12px;letter-spacing:2px;">问一事 · 抽一卦</div><div style="font-size:10px;opacity:.7;">点击翻开</div></div>
         <div class="front" id="guaCardFront"></div>
       </div>
-      <button class="btn-secondary" style="width:100%;" id="guaAgainBtn" style="display:none;" onclick="window.gameFlipGua(true)">🔄 再抽一张</button>
+      <button class="btn-secondary" style="width:100%;display:none;" id="guaAgainBtn" onclick="window.gameFlipGua(true)">🔄 再抽一张</button>
     </div>
     <div class="card"><div class="card-title">✒️ 一笔画 · 连出今日</div>
       <p class="hint">今天的六个点，按 1→6 一笔连成——中途跳序或松手就重来。连得顺不顺，就是今天的节奏暗示。</p>
@@ -2612,7 +2612,6 @@ body.theme-dark .nw-writer,body.theme-cn .nw-writer,body.theme-wu .nw-writer,bod
       <button class="btn-primary" style="width:100%;margin-top:8px;" onclick="window._mengGo()">💭 解这个梦</button>
       <div id="meng-result" style="margin-top:10px;"></div>
       <div id="mengHistWrap"></div>
-      <script>document.addEventListener("DOMContentLoaded",function(){ setTimeout(function(){ try{ if(window._mengTimeHint) window._mengTimeHint(); if(window._mengHist) window._mengHist(); }catch(_e){} },300); });</script>
       <div class="foot-disclaimer" style="margin-top:8px;">※ 梦的解读是意象参考不是预言；醒来时的情绪才是真正的钥匙</div>
     </div>
   </div>
@@ -2625,7 +2624,6 @@ body.theme-dark .nw-writer,body.theme-cn .nw-writer,body.theme-wu .nw-writer,bod
         <input type="number" id="zw-month" placeholder="月" min="1" max="12" style="padding:9px 8px;border-radius:10px;border:1.5px solid var(--card-border);background:var(--bg,#f7f7f7);color:var(--text);font-size:14px;">
         <input type="number" id="zw-day" placeholder="日" min="1" max="31" style="padding:9px 8px;border-radius:10px;border:1.5px solid var(--card-border);background:var(--bg,#f7f7f7);color:var(--text);font-size:14px;">
         <select id="zw-hour" style="padding:9px 8px;border-radius:10px;border:1.5px solid var(--card-border);background:var(--bg,#f7f7f7);color:var(--text);font-size:14px;"></select>
-      <script>document.addEventListener("DOMContentLoaded",function(){ setTimeout(function(){ try{ if(window._zwFillHours) window._zwFillHours(); }catch(_e){} },300); });</script>
       </div>
       <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;">
         <span style="font-size:12px;color:var(--text-sub);">性别(定大限顺逆)：</span>
@@ -3315,7 +3313,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.280.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.281.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -5380,7 +5378,7 @@ h+='</div>';
 };
 
 /* ═══ mod-zh 中式解读群懒加载 stubs（v2.147.1——真函数在块14，_zh_* 别名转发） ═══ */
-['zwGo','zwFromProfile','zwGender','zwFillHours','zwCross','mengGo','mengHist','mengTimeHint','wenAsk','lynOpen','lyOpen'].forEach(function(n){
+['zwGo','zwFromProfile','zwGender','zwFillHours','zwCross','mengGo','mengHist','mengTimeHint','wenAsk','wenMark','wenTimingHTML','wenSS','lynOpen','lyOpen'].forEach(function(n){
   window['_'+n]=function(){
     var a=arguments;
     window.__ensureMod('zh').then(function(){
@@ -5407,6 +5405,7 @@ window._wenCardHTML=function(){
       var _hist=[]; try{ _hist=JSON.parse(localStorage.getItem('zhiming_wenming_v1')||'[]'); }catch(_e5){}
       if(_hist.length){
         var _qn={career:'💼跳槽',move:'🏠搬家',love:'❤️感情',money:'💰投资'};
+        var _wo=window._WEN_OBJ||{'hit':'✓应验','part':'◐部分','miss':'✗没应','na':'—说不清'};
         _hist=_hist.slice(-12).reverse();
         h+='<details style="margin-top:8px;"><summary style="font-size:11px;color:var(--text-hint);cursor:pointer;">📜 问过 '+_hist.length+' 次（点开回看）</summary><div style="font-size:11px;line-height:1.9;color:var(--text-sub);margin-top:5px;">';
         var _hitN=0,_ojN=0;
@@ -5417,10 +5416,10 @@ window._wenCardHTML=function(){
         }
         _hist.forEach(function(x,xi){
           var d=new Date(x.t);
-          h+='· '+(d.getMonth()+1)+'/'+d.getDate()+' '+(_qn[x.q]||x.q)+'——'+(x.v||'')+(x.o?(' <b style="color:var(--pri)">['+((window._WEN_OBJ||{})[x.o]||x.o)+']</b>'):'')+'<br>';
+          h+='· '+(d.getMonth()+1)+'/'+d.getDate()+' '+(_qn[x.q]||x.q)+'——'+(x.v||'')+(x.o?(' <b style="color:var(--pri)">['+(_wo[x.o]||x.o)+']</b>'):'')+'<br>';
           if(!x.o){
-            h+='<div style="margin:2px 0 6px;">'+Object.keys(window._WEN_OBJ||{}).map(function(ok){
-              return '<button class="switch-btn" style="width:auto;font-size:10px;padding:2px 7px;margin-right:4px;" onclick="window._wenMark('+x.t+',\''+ok+'\')">'+(window._WEN_OBJ[ok])+'</button>';
+            h+='<div style="margin:2px 0 6px;">'+Object.keys(_wo).map(function(ok){
+              return '<button class="switch-btn" style="width:auto;font-size:10px;padding:2px 7px;margin-right:4px;" onclick="window._wenMark('+x.t+',\''+ok+'\')">'+(_wo[ok])+'</button>';
             }).join('')+'</div>';
           }
         });
@@ -9006,6 +9005,17 @@ function switchSec(page, sec){
   }
   const pg = document.getElementById("page-"+page);
   if (pg) pg.querySelectorAll(".section").forEach(se=>se.classList.toggle("active", se.id==="sec-"+sec));
+  /* v2.281.0 子页按需初始化：解梦/紫微原先在 DOMContentLoaded 300ms 无条件调懒加载包装器，
+     纯今日页访客首屏也被迫拉 mod-zh；改为进入对应子签时再触发（包装器幂等，zh 模块内已判 options.length） */
+  if (page==="cn" && sec==="cn9") {
+    try{ if(window._mengTimeHint) window._mengTimeHint(); if(window._mengHist) window._mengHist(); }catch(_){}
+  }
+  if (page==="cn" && sec==="cn10") {
+    try{ if(window._zwFillHours) window._zwFillHours(); }catch(_){}
+  }
+  if (page==="wu" && sec==="wu2") {
+    try{ if(window._zxIntroLazy) window._zxIntroLazy(); }catch(_){}
+  }
   const secDraftMap = {
     'cn1':'bazi','cn1c':'gongzhen','cn2':'wuge','cn3':'zhouyi',
     'cn4':'qimen','cn5':'xiaoliuren','cn6':'cezi','wu1':'tarot'
@@ -10470,6 +10480,19 @@ window._ZX_TONE=function(key,val,starName){
   var lv=val>=90?'v':(val>=75?'h':(val>=55?'m':'l'));
   return (starName||'')+(T[key]&&T[key][lv]?T[key][lv]:'按平常节奏走就好。');
 };
+/* 星盘联动解读按需填充：chart 已加载则直接填；未加载时仅当用户正查看星座子签且本机有星盘存档才拉 mod-chart */
+window._zxIntroLazy=function(){
+  try{
+    if(document.getElementById('zx-chart-intro')===null) return;
+    var fill=function(){ try{ var box=document.getElementById('zx-chart-intro'); var t=window._zxChartIntro(); if(box&&t) box.innerHTML=t; }catch(_e2){} };
+    if(typeof window._chartCalc==='function'){ fill(); return; }
+    var sec=document.getElementById('sec-wu2'), pg=document.getElementById('page-wu');
+    if(!sec||!sec.classList.contains('active')||!pg||!pg.classList.contains('active')) return;
+    var sv=null; try{ sv=JSON.parse(localStorage.getItem('zhiming_chart_v1')||'null'); }catch(_p){}
+    if(!sv||!sv.y||!window.__ensureMod) return;
+    window.__ensureMod('chart').then(fill).catch(function(){});
+  }catch(_e){}
+};
 window._zxChartIntro=function(){
   try{
     var _cv=JSON.parse(localStorage.getItem('zhiming_chart_v1')||'null');
@@ -10629,10 +10652,9 @@ function renderZodiac(silent){
     var zAi = _zodiacAIEnhance(_curZodiacIdx, p, scores, summaryText);
     if(zAi) html += zAi;
   } catch(_){}
-  try {
-    if(window.__ensureMod && typeof window._zxChartIntro==='function') window.__ensureMod('chart').then(function(){ try{ var el=document.getElementById('zx-chart-intro'); var t=window._zxChartIntro(); if(el&&t) el.innerHTML=t; }catch(_e2){} }).catch(function(_e3){});
-  } catch(_zx){}
   document.getElementById("zodiac-result").innerHTML = enhanceResultHtml(html);
+  /* v2.281.0：原条件 typeof window._zxChartIntro==='function' 恒真（函数在主包），隐藏子签初始化也拉 mod-chart；改走按需守卫 */
+  try{ if(window._zxIntroLazy) window._zxIntroLazy(); }catch(_zx){}
   document.getElementById("copyBar").style.display = "flex";
   _lastZodiacResult = {zodiacIdx:_curZodiacIdx, period:p, date:dateStr, scores, summary:summaryText, zName:z.name, periodName:periodNames[p]};
   // 静默渲染（初始化/回测等）不写历史，避免每次打开页面都生成一条 zodiac 记录
@@ -17738,9 +17760,10 @@ function runInlineSelfCheck(){
     }catch(e){pushFail('Bazi JD calc','err:'+e.message,'ok');}
     try{
       if(typeof renderTarotFaceSVG === 'function'){
-        if(!renderTarotFaceSVG(0).includes('<svg')) pushFail('SVG:0愚者','无<svg>','含<svg>');
-        if(!renderTarotFaceSVG(21).includes('<svg')) pushFail('SVG:21世界','无<svg>','含<svg>');
-        if(!renderTarotFaceSVG(77).includes('<svg')) pushFail('SVG:77星币国王','无<svg>','含<svg>');
+        /* 自检只验 SVG 结构，第5参 true 抑制牌面画法懒加载下载（否则启动自检就把 mod-extra 拉进首屏） */
+        if(!renderTarotFaceSVG(0,undefined,undefined,false,true).includes('<svg')) pushFail('SVG:0愚者','无<svg>','含<svg>');
+        if(!renderTarotFaceSVG(21,undefined,undefined,false,true).includes('<svg')) pushFail('SVG:21世界','无<svg>','含<svg>');
+        if(!renderTarotFaceSVG(77,undefined,undefined,false,true).includes('<svg')) pushFail('SVG:77星币国王','无<svg>','含<svg>');
       }
     }catch(e){pushFail('SVG render','err:'+e.message,'ok');}
     /* 扩展自测 1: 五格复姓拆分 */
@@ -18707,7 +18730,7 @@ window.__tarotArtUpgrade = function(){
     }catch(_e){}
   }
 };
-function renderTarotFaceSVG(id, width, height, reversed){
+function renderTarotFaceSVG(id, width, height, reversed, _noArtWant){
   const t = TAROT_DATA[id]; if (!t) return "";
   const numLabel = t.type === "major" ? (t.num===0?"0":String(t.num))
                     : (t.num===1?"ACE":t.num<=10?String(t.num):["","","","","","","","","","","","侍","骑","后","王"][t.num]);
@@ -18720,7 +18743,7 @@ function renderTarotFaceSVG(id, width, height, reversed){
   else{
     inner = window.__tarotArtPendingInner(t);
     _pending = ' data-art-pending="1" data-art-id="' + id + '" data-art-w="' + (width||120) + '" data-art-h="' + (height||200) + '" data-art-rv="' + (reversed?1:0) + '"';
-    try{ window.__tarotArtWant(); }catch(_e){}
+    if(!_noArtWant){ try{ window.__tarotArtWant(); }catch(_e){} }
   }
   // 花色主题色
   const THEME = {
@@ -39313,6 +39336,7 @@ window._zh_zwFillHours=window._zwFillHours;
 window._zh_zwCross=window._zwCross;
 window._zh_mengGo=window._mengGo;window._zh_mengHist=window._mengHist;window._zh_mengTimeHint=window._mengTimeHint;
 window._zh_wenAsk=window._wenAsk;window._zh_lynOpen=window._lynOpen;window._zh_lyOpen=window._lyOpen;
+window._zh_wenMark=window._wenMark;window._zh_wenTimingHTML=window._wenTimingHTML;window._zh_wenSS=window._wenSS;
 </script>
 
 
