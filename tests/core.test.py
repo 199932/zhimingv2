@@ -3325,6 +3325,64 @@ try:
         check('T156b 撑住锦囊卡 4 主题（light/dark/cn/wu）× 顺逆卡对比度 ≥4.5 且 360px 窄屏无横向溢出',
               lnav156b_ok, str(lnav156b_detail) + ' overflow=' + str(ov156))
 
+        # ---------- T157 「校样本」视觉精修守护（v2.284.0）：16px 网格左右对齐/主张卡紧凑左文右章/运势方角卡/按钮无 Arial 回退/底部免责行不压底栏/暗色细线/桌面侧栏+双栏栅格 ----------
+        t155_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        t155_pg = t155_ctx.new_page()
+        t155_errs = []
+        t155_pg.on('pageerror', lambda e: t155_errs.append(str(e)))
+        t155_pg.goto(f'http://localhost:{PORT}/index.html?v=t155'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        t155_pg.wait_for_timeout(4200)
+        m155 = t155_pg.evaluate("""() => {
+          window.switchTab('today'); window.scrollTo(0,0);
+          const r = e => e.getBoundingClientRect();
+          const hero = r(document.querySelector('#heroNowSlot>div'));
+          const tmc = r(document.querySelector('.today-main-card'));
+          const lastBtn = [...document.querySelectorAll('.topbar .actions .icon-btn')].filter(b=>b.getBoundingClientRect().width>0).pop();
+          const lb = r(lastBtn);
+          window.scrollTo(0, 999999);
+          const d = document.querySelector('.disclaimer'), dr = r(d);
+          const padB = parseFloat(getComputedStyle(d).paddingBottom)||0;
+          const tb = r(document.querySelector('.bottom-tabs'));
+          const res = {
+            heroGrid: Math.abs(hero.left-16)<1 && Math.abs(hero.right-374)<1,
+            heroCompact: hero.height < 125,
+            tmcGrid: Math.abs(tmc.left-16)<1 && Math.abs(tmc.right-374)<1,
+            tmcAboveFold: tmc.bottom <= tb.top + 2,
+            btnRightGutter: Math.abs(390 - lb.right - 16) <= 2,
+            ftRadius: getComputedStyle(document.querySelector('.ft-card')).borderRadius === '3px',
+            btnNoArial: getComputedStyle(document.querySelector('.btn-primary')).fontFamily.indexOf('Arial') < 0,
+            discClear: (dr.bottom - padB) <= tb.top + 1
+          };
+          window.scrollTo(0,0);
+          window.setTheme('dark');
+          res.darkRuleNotLight = getComputedStyle(document.body).getPropertyValue('--rule').trim().toUpperCase() !== '#D8CBB8';
+          window.setTheme('light');
+          return res;
+        }""")
+        t155_ctx.close()
+        t155w_ctx = b.new_context(viewport={'width':1280,'height':900}, service_workers='block')
+        t155w_pg = t155w_ctx.new_page()
+        t155w_pg.on('pageerror', lambda e: t155_errs.append(str(e)))
+        t155w_pg.goto(f'http://localhost:{PORT}/index.html?v=t155w'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        t155w_pg.wait_for_timeout(4200)
+        w155 = t155w_pg.evaluate("""() => {
+          const nav = document.querySelector('.bottom-tabs').getBoundingClientRect();
+          const hero = document.querySelector('#heroNowSlot>div').getBoundingClientRect();
+          const tmc = document.querySelector('.today-main-card').getBoundingClientRect();
+          const ft = document.getElementById('fortuneBigBlock').getBoundingClientRect();
+          return {
+            sidebar: getComputedStyle(document.querySelector('.bottom-tabs')).position==='fixed' && nav.width < 250 && nav.left === 0,
+            heroAligned: Math.abs(hero.left - tmc.left) < 1,
+            twoCol: ft.left > tmc.right && ft.left - tmc.right <= 24
+          };
+        }""")
+        t155w_ctx.close()
+        m_keys = ['heroGrid','heroCompact','tmcGrid','tmcAboveFold','btnRightGutter','ftRadius','btnNoArial','discClear','darkRuleNotLight']
+        check('T157a 移动端网格对齐/紧凑主张卡/方角统一/底栏零遮挡/暗色细线',
+              all(m155.get(k) for k in m_keys), str({k:m155.get(k) for k in m_keys}))
+        check('T157b 桌面左侧导航轨 + 12栏双区内容对齐且零报错',
+              all(w155.values()) and len(t155_errs)==0, 'desk=%s errs=%s' % (w155, t155_errs[:2]))
+
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
         b.close()
