@@ -26,3 +26,6 @@
 **坑223·全局皮肤/令牌类改动必须先查消费方矩阵**（2026-12-30 v2.271.0 新春皮肤）：叠加层令牌（`body.skin-cny --pri`）最初全主题生效，打破了国风/星夜的「深底浅字」配对（T31）和今日页 `theme-today` 不被覆盖断言（T32）——既有测试是免费的需求文档，全量跑一遍比推理快。修法：令牌限定基础主题（`body.theme-light.skin-cny` / `body.theme-dark.skin-cny` 二段组合），页面级主题保持各自配色；T147 量对比度前先 `setTheme('light'/'dark')` 回基础主题，否则页面停在国风/星夜会量错值。
 
 **坑225·皮肤背景别挂在 body 上，会让对比度扫描整页静默跳过**（2026-12-31 v2.273.0 新春皮肤完整版）：给皮肤加纸纹底时最顺手的写法是 `body.skin-cny{background-image:...}`——但 `tests/contrast.py` 的 `bgOf(el)` 逐层向上找背景，**任一祖先有 `background-image` 就直接返回 'IMG' 跳过**；body 是所有文字的祖先，于是整站文字可见性扫描全绿且零覆盖（坑216「从未成功过的检查等于没有检查」的变体：不红，但等于没跑）。修法：装饰背景走**独立固定层**（`.cny-bg{position:fixed;inset:0;z-index:-1;pointer-events:none}`，是兄弟节点不进祖先链），body 背景保持 `var(--bg)`；同理挂饰/水印用独立元素而非 `.card::after` 之类会与既有伪元素撞车的写法，页面皮肤（cn/wu/al）用 `display:none` 整体退场。验收加 T148：装饰件在场/国风页隐藏/关闭即移除三态。
+
+
+**坑228·懒加载模块想拦截内部子弹层（Sheet/抽屉）的 Esc，挂在 `document` 捕获阶段永远抢不过先注册的全局监听**（2027-01-01 v2.279.0）：全局 Esc 在 `core` 启动时就注册在 `document` 捕获（`addEventListener('keydown', fn, true)`）并直接调 `__closeTopModal()`；懒加载的 `mod-extra` 晚加载，即便也挂在 `document` 捕获，同一目标同一阶段严格按注册先后执行——全局监听先执行关掉主弹窗并 `preventDefault`，我们的子弹层关闭逻辑根本轮不到（表现为：按一次 Esc 关小面板，主写作台也跟着消失）。修法：把弹窗内部的 Esc 优先级拦截挂在**更上游的 `window` 捕获阶段**（`window` 捕获严格早于 `document` 捕获），处理内部 Sheet/抽屉/心情栏/选中项时 `e.preventDefault(); e.stopPropagation();` 拦住下传；内部没有待关子层时再放行给全局 `__closeTopModal()` 关主窗，并顺手 `flushDraft()` 保存草稿。

@@ -2353,6 +2353,7 @@ body.theme-dark #hbdModal .hbd-heat i.hlv4,body.theme-cn #hbdModal .hbd-heat i.h
 #hbdModal .rminfo .rs{font-size:11px;color:var(--hb-ink2);margin-top:2px;}
 #hbdModal .pickroles{display:flex;flex-wrap:wrap;gap:8px;}
 #hbdModal .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+#hbdModal .mgrid2 .hbd-mbtn{height:auto;min-height:48px;}
 #hbdModal .hbd-mbtn{min-height:44px;padding:10px 12px;border-radius:8px;border:1px solid var(--hb-line);background:var(--hb-card);color:var(--hb-ink);font-size:12.5px;text-align:left;line-height:1.4;}
 #hbdModal .promptcard{border:1px solid var(--hb-line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:var(--hb-card);}
 #hbdModal .promptcard .pw{font-size:10.5px;color:var(--hb-acc-soft-ink);font-weight:700;letter-spacing:1px;}
@@ -2439,6 +2440,74 @@ body.theme-dark #g-journal-pane.jrp .jrp-heat i.hlv4{background:#D46B50;}
 #g-journal-pane.jrp .jrp-ebtns{display:flex;gap:8px;margin-top:6px;}
 #g-journal-pane.jrp .jrp-btn-s{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--jp-line);background:var(--jp-card);color:var(--jp-ink);font-size:12px;cursor:pointer;font-family:inherit;}
 #g-journal-pane.jrp .jrp-empty{font-size:12.5px;color:var(--jp-ink2);line-height:1.7;padding:8px 0;text-align:center;}
+
+/* ==== 对谈手札 · 极简小说软件化交互（v2.279.0） ==== */
+#hbdModal .hbd-dirbtn{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 8px 0 6px;border-radius:8px;border:none;background:transparent;color:var(--hb-ink);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;flex:none;}
+#hbdModal .hbd-top .hbd-bookbtn{flex:1;min-width:0;text-align:center;border:none;background:transparent;padding:2px 4px;min-height:44px;cursor:pointer;font-family:inherit;color:var(--hb-ink2);}
+#hbdModal .hbd-top .hbd-bookbtn .bn{font-size:14px;font-weight:700;color:var(--hb-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#hbdModal .hbd-top .hbd-bookbtn .bs{font-size:10.5px;color:var(--hb-ink2);margin-top:1px;}
+#hbdModal .hbd-top{padding:6px 6px;gap:4px;}
+#hbdModal .hbd-chap-hero{text-align:center;padding:16px 8px 12px;border-bottom:1px dashed var(--hb-line);margin-bottom:14px;}
+#hbdModal .hbd-chap-hero .ch-bk{font-size:11px;color:var(--hb-ink2);letter-spacing:1px;}
+#hbdModal .hbd-chap-hero .ch-t{font-family:var(--serif);font-size:21px;font-weight:700;color:var(--hb-ink);margin-top:4px;}
+#hbdModal .hbd-chap-hero .ch-sub{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px;font-size:11.5px;color:var(--hb-ink2);}
+#hbdModal .hbd-chap-mood{min-height:44px;padding:0 10px;border-radius:22px;border:1px solid var(--hb-line);background:var(--hb-card);color:var(--hb-ink2);font-size:11.5px;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;}
+#hbdModal .hbd-chap-mood.has{color:var(--hb-acc-soft-ink);background:var(--hb-acc-soft);border-color:var(--hb-acc-soft-ink);font-weight:600;}
+#hbdModal .hbd-guide{margin:10px 4px 18px;padding:16px 14px;border-radius:14px;background:var(--hb-card);border:1px solid var(--hb-line);}
+#hbdModal .hbd-guide .g-t{text-align:center;font-family:var(--serif);font-size:17px;font-weight:700;color:var(--hb-ink);}
+#hbdModal .hbd-guide .g-steps{margin:12px 0 14px;padding:9px 10px;border-radius:10px;background:var(--hb-surf);border:1px solid var(--hb-line);display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;color:var(--hb-ink2);font-weight:600;flex-wrap:wrap;}
+#hbdModal .hbd-guide .g-steps b{color:var(--hb-acc-soft-ink);}
+#hbdModal .hbd-guide .g-btns{display:flex;gap:8px;margin-bottom:12px;}
+#hbdModal .hbd-guide .g-btn{flex:1;min-height:46px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 8px;text-align:center;}
+#hbdModal .hbd-guide .g-btn.pri{background:var(--hb-acc);color:#FFFFFF;border:1px solid var(--hb-acc);}
+#hbdModal .hbd-guide .g-btn.sec{background:var(--hb-card);color:var(--hb-ink);border:1px solid var(--hb-line);}
+#hbdModal .hbd-guide .g-or{text-align:center;font-size:11.5px;color:var(--hb-ink2);margin:4px 0 8px;}
+#hbdModal .hbd-seed{display:block;width:100%;text-align:left;min-height:46px;padding:10px 12px;border-radius:10px;border:1px solid var(--hb-line);background:var(--hb-surf);color:var(--hb-ink);font-size:12.5px;line-height:1.5;margin-bottom:7px;cursor:pointer;font-family:inherit;}
+#hbdModal .hbd-seed .ar{float:right;color:var(--hb-ink2);font-size:12px;}
+#hbdModal .hbd-seed{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+#hbdModal .hbd-heat{grid-template-columns:repeat(35,minmax(0,1fr));gap:2px;margin-top:10px;}
+#hbdModal .hbd-heat i{aspect-ratio:auto;height:14px;border-radius:2px;}
+#hbdModal .hbd-chap-hero{padding-top:12px;}
+#hbdModal .hbd-tools{justify-content:space-between;gap:4px;overflow-x:visible;padding:6px 8px;border-bottom:none;}
+#hbdModal .hbd-tbtn{flex:1;min-height:44px;justify-content:center;padding:0 4px;gap:4px;font-size:12px;border-radius:8px;white-space:nowrap;}
+#hbdModal .hbd-tbtn .ico{display:inline-flex;align-items:center;}
+#hbdModal .hbd-bact{display:grid !important;grid-template-columns:repeat(5,minmax(0,1fr)) !important;gap:5px !important;margin:2px 8px 12px 12px !important;padding:6px !important;}
+#hbdModal .hbd-abtn{min-height:44px;padding:0 2px !important;font-size:12px !important;text-align:center;width:100%;}
+#hbdModal .hbd-toast.with-act{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:10px;padding-right:14px;}
+#hbdModal .hbd-toast .undo-link{color:#FFD591;font-weight:700;text-decoration:underline;white-space:nowrap;font-size:13px;}
+/* 加角色一步完成 */
+#hbdModal .qrole-tips{font-size:13px;color:var(--hb-ink2);line-height:1.6;margin-bottom:8px;}
+#hbdModal .qchips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 12px;}
+#hbdModal .qchip{min-height:44px;border-radius:10px;border:1px solid var(--hb-line);background:var(--hb-card);color:var(--hb-ink);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 6px;}
+#hbdModal .qchip .qc-ava{width:24px;height:24px;border-radius:50%;color:#FFFFFF;font-size:11px;display:inline-flex;align-items:center;justify-content:center;flex:none;}
+#hbdModal .adv-toggle{width:100%;min-height:44px;border:none;background:transparent;color:var(--hb-ink2);font-size:12px;text-align:left;text-decoration:underline;cursor:pointer;font-family:inherit;padding:0;}
+/* 写作帮手与更多大按钮列表 */
+#hbdModal .hrow{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:12px;border-radius:12px;border:1px solid var(--hb-line);background:var(--hb-card);color:var(--hb-ink);margin-bottom:8px;cursor:pointer;text-align:left;font-family:inherit;}
+#hbdModal .hrow .hi{flex:none;width:36px;height:36px;border-radius:10px;background:var(--hb-acc-soft);color:var(--hb-acc-soft-ink);display:flex;align-items:center;justify-content:center;}
+#hbdModal .hrow .ht{flex:1;min-width:0;}
+#hbdModal .hrow .ht b{display:block;font-size:14px;color:var(--hb-ink);line-height:1.35;}
+#hbdModal .hrow .ht span{display:block;font-size:12px;color:var(--hb-ink2);margin-top:3px;line-height:1.4;}
+#hbdModal .mgrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+#hbdModal .mgrid2 .hbd-mbtn{min-height:48px;padding:10px 8px;border-radius:10px;border:1px solid var(--hb-line);background:var(--hb-card);color:var(--hb-ink);font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;text-align:center;}
+#hbdModal .hbd-dbooks-wrap{margin-top:16px;border-top:1px dashed var(--hb-line);padding-top:4px;}
+#hbdModal .hbd-top{flex-wrap:nowrap;}
+#hbdModal .hbd-mbtn{font-family:inherit;}
+/* 成长页内嵌：小说书架风（封面 + 角色头像直聊 + 简洁最近列表） */
+#g-journal-pane.jrp .jrp-quote{margin:10px 0;padding:11px 12px;border-radius:10px;background:var(--jp-soft);color:var(--jp-ink);font-size:13px;line-height:1.65;cursor:pointer;}
+#g-journal-pane.jrp .jrp-cover-meta{font-size:12px;color:var(--jp-ink2);line-height:1.5;}
+#g-journal-pane.jrp .jrp-cover-btns{display:flex;gap:8px;margin-top:12px;}
+#g-journal-pane.jrp .jrp-cover-btns .jrp-btn-p{flex:1.3;}
+#g-journal-pane.jrp .jrp-btn-o{flex:1;min-height:44px;padding:0 10px;border-radius:9px;border:1px solid var(--jp-line);background:var(--jp-card);color:var(--jp-ink);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;}
+#g-journal-pane.jrp .jrp-avars{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 12px;scrollbar-width:none;}
+#g-journal-pane.jrp .jrp-avar{flex:none;width:56px;border:none;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font-family:inherit;color:var(--jp-ink);}
+#g-journal-pane.jrp .jrp-avar .c{width:48px;height:48px;border-radius:50%;color:#FFFFFF;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.12);}
+#g-journal-pane.jrp .jrp-avar .nm{font-size:11.5px;color:var(--jp-ink);white-space:nowrap;max-width:64px;overflow:hidden;text-overflow:ellipsis;}
+#g-journal-pane.jrp .jrp-avar.add .c{background:var(--jp-card);color:var(--jp-ink2);border:1.5px dashed var(--jp-line);box-shadow:none;font-size:22px;font-weight:400;}
+#g-journal-pane.jrp .jrp-simple-row{display:flex;align-items:center;gap:8px;width:100%;min-height:54px;padding:10px 0;border:none;border-top:1px dashed var(--jp-line);background:transparent;color:var(--jp-ink);text-align:left;cursor:pointer;font-family:inherit;}
+#g-journal-pane.jrp .jrp-simple-row .m{flex:1;min-width:0;}
+#g-journal-pane.jrp .jrp-simple-row .r1{font-size:11.5px;color:var(--jp-ink2);}
+#g-journal-pane.jrp .jrp-simple-row .r2{font-size:14px;font-weight:700;color:var(--jp-ink);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#g-journal-pane.jrp .jrp-simple-row .arr{font-size:18px;color:var(--jp-hint);flex:none;}
 </style>
 </head>
 <body class="theme-light">
@@ -2465,7 +2534,7 @@ body.theme-dark #g-journal-pane.jrp .jrp-heat i.hlv4{background:#D46B50;}
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.278.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.279.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -3571,7 +3640,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.278.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.279.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -37680,13 +37749,26 @@ function _minorInnerSVG(suit, num) {
     var d = parseDate(ds);
     return (d.getMonth() + 1) + '月' + d.getDate() + '日';
   }
-  function toast(msg){
+  function toast(msg, onTap){
     var el = document.getElementById('hbdToast');
     if (!el) return;
-    el.textContent = String(msg || '');
+    if (typeof onTap === 'function') {
+      el.innerHTML = '<span>' + esc(msg) + '</span><b class="undo-link">点这里撤销</b>';
+      el.classList.add('with-act');
+      el.setAttribute('role', 'button');
+      el.onclick = function(){
+        try { onTap(); } catch (_e) {}
+        el.classList.remove('on'); el.onclick = null;
+      };
+    } else {
+      el.textContent = String(msg || '');
+      el.classList.remove('with-act');
+      el.onclick = null;
+      el.removeAttribute('role');
+    }
     el.classList.add('on');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ el.classList.remove('on'); }, 2100);
+    toastTimer = setTimeout(function(){ el.classList.remove('on'); el.onclick = null; }, onTap ? 4800 : 2100);
   }
 
   function defaultRoles(){
@@ -37972,11 +38054,7 @@ function _minorInnerSVG(suit, num) {
   }
   function roleAskAction(){
     var b = curBook(), e = ensureCurrent();
-    var r = (b.curRoleId !== NAR_ID) ? roleOf(b, b.curRoleId) : null;
-    if (!r) {
-      for (var i = 0; i < b.roles.length; i++) if (b.roles[i].id === 'ro_inner' || b.roles[i].name === '心里的我') { r = b.roles[i]; break; }
-      if (!r) r = b.roles[0] || null;
-    }
+    var r = speakerForAsk(b);
     if (!r) { toast('先添加一个角色吧'); return; }
     var pool = roleAskPool(r), used = {};
     var recent = e.items.slice(-14);
@@ -38066,7 +38144,6 @@ function _minorInnerSVG(suit, num) {
     var words = entryWords(e);
     if (uiReading) {
       var ui = ST.ui;
-      var fSize = ui.fontSize === 's' ? 14 : ui.fontSize === 'l' ? 17 : 15.5;
       var rtime = Math.max(1, Math.round(words / 380));
       var body = document.getElementById('hbdStream');
       var themeCls = ui.paper === 'night' ? 'hb-paper-night' : ui.paper === 'eye' ? 'hb-paper-eye' : 'hb-paper-paper';
@@ -38106,27 +38183,19 @@ function _minorInnerSVG(suit, num) {
     if (rfEl) rfEl.style.display = 'none';
     var stream = document.getElementById('hbdStream');
     if (stream) stream.className = 'hbd-stream';
-    var moodLabel = e.mood ? ('心情：' + e.mood) : '选心情';
-    var savedTxt = e.updatedAt ? ('已存 ' + fmtHM(e.updatedAt)) : '自动保存';
     host.innerHTML = '<div class="hbd-top">'
-      + '<button type="button" class="hbd-ibtn" data-hba="drawer" aria-label="目录书架">' + ICO.menu + '</button>'
-      + '<button type="button" class="hbd-titlebtn" data-hba="entry-more" title="本篇设置">'
-        + '<div class="bk"><i style="background:' + esc(b.color) + ';"></i>' + esc(b.name) + '</div>'
-        + '<div class="tt">' + esc(e.title || defaultTitle(e.date)) + '</div>'
+      + '<button type="button" class="hbd-dirbtn" data-hba="drawer">' + ICO.menu + '<span>目录</span></button>'
+      + '<button type="button" class="hbd-bookbtn" data-hba="drawer" title="点这里打开目录换篇">'
+        + '<div class="bn">' + esc(b.name) + '</div>'
+        + '<div class="bs">点这里换篇 · 已自动保存</div>'
       + '</button>'
       + '<div class="hbd-wcpill"><b id="hbdWordNum">' + fmtNum(words) + '</b>字</div>'
       + '<button type="button" class="hbd-topbtn acc" data-hba="read">' + ICO.eye + '<span>阅读</span></button>'
-      + '<button type="button" class="hbd-ibtn" data-hba="close" aria-label="关闭">' + ICO.close + '</button>'
-      + '</div>'
-      + '<div class="hbd-subbar">'
-        + '<span class="dt">' + esc(dateMetaText(e.date)) + '</span>'
-        + '<span class="sp"></span>'
-        + '<span class="sv">' + esc(savedTxt) + '</span>'
-        + '<button type="button" class="hbd-mchip ' + (e.mood ? 'on' : '') + '" data-hba="mood-toggle">' + esc(moodLabel) + '</button>'
+      + '<button type="button" class="hbd-ibtn" data-hba="close" aria-label="关闭并返回">' + ICO.close + '</button>'
       + '</div>'
       + (uiMoodOpen ? '<div class="hbd-moodbar">'
           + MOODS.map(function(m){ return '<button type="button" class="hbd-moodchip ' + (e.mood === m ? 'on' : '') + '" data-hba="mood-set" data-m="' + m + '">' + m + '</button>'; }).join('')
-          + (e.mood ? '<button type="button" class="hbd-moodchip" data-hba="mood-set" data-m="">清除</button>' : '')
+          + (e.mood ? '<button type="button" class="hbd-moodchip" data-hba="mood-set" data-m="">不标心情</button>' : '')
         + '</div>' : '');
 
     renderRoles();
@@ -38135,7 +38204,7 @@ function _minorInnerSVG(suit, num) {
     if (ta) {
       ta.value = e.draft || '';
       var curRid = b.curRoleId || NAR_ID;
-      if (curRid === NAR_ID) ta.placeholder = '写一段旁白：场景、天气、今天发生的事…';
+      if (curRid === NAR_ID) ta.placeholder = '写旁白：天气、场景、发生了什么…';
       else {
         var rr = roleOf(b, curRid) || b.roles[0];
         ta.placeholder = '以「' + (rr ? rr.name : '我') + '」的口吻说…';
@@ -38194,14 +38263,11 @@ function _minorInnerSVG(suit, num) {
   }
 
   function actionBarHtml(it, b){
-    var toNar = it.type === 'nar';
     return '<div class="hbd-bact ' + (it.type === 'nar' ? 'nar' : '') + '">'
       + '<button type="button" class="hbd-abtn" data-hba="it-edit" data-iid="' + esc(it.id) + '">编辑</button>'
-      + '<button type="button" class="hbd-abtn danger" data-hba="it-del" data-iid="' + esc(it.id) + '">撤回</button>'
-      + '<button type="button" class="hbd-abtn" data-hba="it-role" data-iid="' + esc(it.id) + '">换角色</button>'
-      + '<button type="button" class="hbd-abtn" data-hba="it-ins-after" data-iid="' + esc(it.id) + '">后补</button>'
-      + (toNar ? '<button type="button" class="hbd-abtn" data-hba="it-to-say" data-iid="' + esc(it.id) + '">转对话</button>'
-               : '<button type="button" class="hbd-abtn" data-hba="it-to-nar" data-iid="' + esc(it.id) + '">转旁白</button>')
+      + '<button type="button" class="hbd-abtn danger" data-hba="it-del" data-iid="' + esc(it.id) + '">删除</button>'
+      + '<button type="button" class="hbd-abtn" data-hba="it-role" data-iid="' + esc(it.id) + '" title="改由谁说这句话">' + (it.type === 'nar' ? '对话' : '换人') + '</button>'
+      + '<button type="button" class="hbd-abtn" data-hba="it-ins-after" data-iid="' + esc(it.id) + '" title="在这句后面补插一句">插一句</button>'
       + '<button type="button" class="hbd-abtn" data-hba="it-copy" data-iid="' + esc(it.id) + '">复制</button>'
       + '</div>';
   }
@@ -38213,22 +38279,28 @@ function _minorInnerSVG(suit, num) {
     var prevTop = stream.scrollTop, prevH = stream.scrollHeight;
     var h = '';
     if (!uiReading) {
-      h += '<div class="hbd-chapter">'
-        + '<div class="k">' + esc(b.name) + ' · 篇目</div>'
-        + '<div class="t">' + esc(e.title || defaultTitle(e.date)) + '</div>'
-        + '<div class="line"><i></i></div>'
-        + '<div class="s">' + esc(dateMetaText(e.date)) + (e.mood ? ' · ' + esc(e.mood) : '') + '</div>'
+      var dObj = parseDate(e.date);
+      var dateLine = (dObj.getFullYear()) + '年' + (dObj.getMonth() + 1) + '月' + dObj.getDate() + '日 · 星期' + weekCn(e.date);
+      h += '<div class="hbd-chap-hero">'
+        + '<div class="ch-t">' + esc(e.title || defaultTitle(e.date)) + '</div>'
+        + '<div class="ch-sub"><span>' + esc(dateLine.slice(dateLine.indexOf('年') + 1)) + '</span>'
+          + '<button type="button" class="hbd-chap-mood ' + (e.mood ? 'has' : '') + '" data-hba="mood-toggle">' + esc(e.mood ? '心情：' + e.mood + ' ▾' : '标个心情 ▾') + '</button>'
+        + '</div>'
         + '</div>';
       var items = e.items || [];
       if (!items.length) {
-        h += '<div class="hbd-empty">'
-          + '<div class="et">今天想对谁说说话？</div>'
-          + '<div class="es">像聊天那样写你的日记：点下方角色头像换人说话，选「旁白」写场景。碎碎念、和另一个自己辩论、把不敢说的话倒给树洞都可以。</div>'
-          + '<div class="seedlist">'
+        h += '<div class="hbd-guide">'
+          + '<div class="g-t">像聊天一样写，三步就会</div>'
+          + '<div class="g-steps"><span><b>1</b> 点下方头像选人</span><span>→</span><span><b>2</b> 打字</span><span>→</span><span><b>3</b> 点发送</span></div>'
+          + '<div class="g-btns">'
+            + '<button type="button" class="g-btn pri" data-hba="demo-script">帮我写段示例看看</button>'
+            + '<button type="button" class="g-btn sec" data-hba="helper-open">找点灵感话题</button>'
+          + '</div>'
+          + '<div class="g-or">点下面这句填进输入框（可以改完再发）：</div>'
           + promptListFor(e.date).slice(0, 3).map(function(p){
-              return '<button type="button" class="hbd-seed" data-hba="seed" data-t="' + esc(p.text) + '">' + esc(p.text) + '</button>';
+              return '<button type="button" class="hbd-seed" data-hba="seed" data-t="' + esc(p.text) + '"><span style="flex:1;min-width:0;">' + esc(p.text) + '</span><span class="ar" style="float:none;flex:none;margin-left:8px;">填入 ›</span></button>';
             }).join('')
-          + '</div></div>';
+          + '</div>';
       } else {
         for (var i = 0; i < items.length; i++) h += itemHtml(items[i], b, false, false);
       }
@@ -38286,19 +38358,47 @@ function _minorInnerSVG(suit, num) {
     var e = ensureCurrent();
     var host = document.getElementById('hbdTools');
     if (!host) return;
-    host.innerHTML = '<button type="button" class="hbd-tbtn" data-hba="undo" ' + (e.items.length ? '' : 'disabled style="opacity:.45;"') + '>' + ICO.undo + '<span>撤回</span></button>'
-      + '<button type="button" class="hbd-tbtn" data-hba="redo" ' + (uiUndo && uiUndo.entryId === e.id ? '' : 'disabled style="opacity:.45;"') + '>' + ICO.redo + '<span>恢复</span></button>'
-      + '<button type="button" class="hbd-tbtn" data-hba="tool-time">' + ICO.clock + '<span>时间</span></button>'
-      + '<button type="button" class="hbd-tbtn" data-hba="tool-almanac">' + ICO.alm + '<span>黄历旁白</span></button>'
-      + '<button type="button" class="hbd-tbtn" data-hba="tool-inspire">' + ICO.bulb + '<span>灵感</span></button>'
-      + '<button type="button" class="hbd-tbtn" data-hba="role-ask" title="让当前角色先问你一句，你接着聊">' + ICO.msg + '<span>让TA问</span></button>'
-      + '<button type="button" class="hbd-tbtn" data-hba="tool-shishen">' + ICO.users + '<span>十神角色</span></button>'
-      + '<button type="button" class="hbd-tbtn" data-hba="role-mgr">' + ICO.users + '<span>管角色</span></button>'
-      + '<button type="button" class="hbd-tbtn" data-hba="export-menu">' + ICO.box + '<span>导出备份</span></button>'
-      + '<button type="button" class="hbd-tbtn" data-hba="entry-more">更多</button>';
+    var canRedo = !!(uiUndo && uiUndo.entryId === e.id);
+    host.innerHTML = '<button type="button" class="hbd-tbtn" data-hba="undo" ' + (e.items.length ? '' : 'disabled style="opacity:.45;"') + '>' + ICO.undo + '<span>撤回上句</span></button>'
+      + (canRedo ? '<button type="button" class="hbd-tbtn" data-hba="redo" title="恢复刚撤回的那句">' + ICO.redo + '<span>恢复</span></button>' : '')
+      + '<button type="button" class="hbd-tbtn" data-hba="tool-time">' + ICO.clock + '<span>插时间</span></button>'
+      + '<button type="button" class="hbd-tbtn" data-hba="helper-open">' + ICO.bulb + '<span>帮我写</span></button>'
+      + '<button type="button" class="hbd-tbtn" data-hba="more-open">更多</button>';
   }
 
   /* ---------- 目录抽屉（书架/篇目/日历/统计） ---------- */
+  function buildEntryListHtml(b, kwRaw){
+    var kw = String(kwRaw || '').trim().toLowerCase();
+    var list = bookEntries(b.id).filter(function(e){
+      if (!kw) return true;
+      if ((e.title || '').toLowerCase().indexOf(kw) >= 0 || (e.mood || '').toLowerCase().indexOf(kw) >= 0) return true;
+      var its = e.items || [];
+      for (var i = 0; i < its.length; i++) if (its[i].text && its[i].text.toLowerCase().indexOf(kw) >= 0) return true;
+      return false;
+    });
+    if (!list.length) return '<div class="hbd-d-empty">' + (kw ? '没有找到包含这个词的日记' : '还没有写过的日记，点下方「写新日记」开始吧。') + '</div>';
+    var out = '';
+    list.forEach(function(e){
+      var its = e.items || [];
+      var preview = '';
+      for (var i = 0; i < its.length; i++) if (its[i].type !== 'div' && its[i].text) { preview = its[i].text; break; }
+      if (!preview && e.draft) preview = '[没发出去的草稿] ' + e.draft;
+      var isCur = e.id === uiCurEid;
+      out += '<div class="hbd-eitem ' + (isCur ? 'cur' : '') + '">'
+        + '<div class="emain" data-hba="open-entry" data-eid="' + esc(e.id) + '">'
+          + '<div class="r1"><span class="d">' + esc(e.date.slice(5)) + '</span>'
+            + (e.date === todayStr() ? '<span class="todaytag">今天</span>' : '')
+            + (e.mood ? '<span class="mtag">' + esc(e.mood) + '</span>' : '')
+            + (its.length ? '' : '<span class="drafttag">有草稿</span>')
+            + '<span class="w">' + fmtNum(entryWords(e)) + '字</span></div>'
+          + '<div class="r2">' + esc(e.title || defaultTitle(e.date)) + '</div>'
+          + (preview ? '<div class="r3">' + esc(String(preview).slice(0, 40)) + '</div>' : '')
+        + '</div>'
+        + '<button type="button" class="hbd-edel" data-hba="entry-del" data-eid="' + esc(e.id) + '" aria-label="删除这篇日记">删</button>'
+        + '</div>';
+    });
+    return out;
+  }
   function renderDrawer(){
     var dr = document.getElementById('hbdDrawer'), dm = document.getElementById('hbdDMask');
     if (!dr || !dm) return;
@@ -38309,47 +38409,21 @@ function _minorInnerSVG(suit, num) {
     var booksH = ST.books.map(function(bk){
       return '<button type="button" class="hbd-bkchip ' + (bk.id === b.id ? 'on' : '') + '" data-hba="tab-book" data-bid="' + esc(bk.id) + '">'
         + '<i style="background:' + esc(bk.color) + ';"></i>' + esc(bk.name) + '</button>';
-    }).join('') + '<button type="button" class="hbd-bkchip new" data-hba="new-book">+ 新本</button>';
+    }).join('') + '<button type="button" class="hbd-bkchip new" data-hba="new-book">+ 新本子</button>';
 
-    var listH = '';
-    if (uiDirView === 'list') {
-      var kw = uiSearch.trim().toLowerCase();
-      var list = bookEntries(b.id).filter(function(e){
-        if (!kw) return true;
-        if ((e.title || '').toLowerCase().indexOf(kw) >= 0 || (e.mood || '').toLowerCase().indexOf(kw) >= 0) return true;
-        var its = e.items || [];
-        for (var i = 0; i < its.length; i++) if (its[i].text && its[i].text.toLowerCase().indexOf(kw) >= 0) return true;
-        return false;
-      });
-      if (!list.length) listH = '<div class="hbd-d-empty">' + (kw ? '没有找到匹配的篇目' : '这个日记本还没有篇目，点下方「写新篇」开始。') + '</div>';
-      else {
-        list.forEach(function(e){
-          var its = e.items || [];
-          var preview = '';
-          for (var i = 0; i < its.length; i++) if (its[i].type !== 'div' && its[i].text) { preview = its[i].text; break; }
-          if (!preview && e.draft) preview = '[草稿] ' + e.draft;
-          var isCur = e.id === uiCurEid;
-          listH += '<div class="hbd-eitem ' + (isCur ? 'cur' : '') + '">'
-            + '<div class="emain" data-hba="open-entry" data-eid="' + esc(e.id) + '">'
-              + '<div class="r1"><span class="d">' + esc(e.date.slice(5)) + '</span>'
-                + (e.date === todayStr() ? '<span class="todaytag">今天</span>' : '')
-                + (e.mood ? '<span class="mtag">' + esc(e.mood) + '</span>' : '')
-                + (its.length ? '' : '<span class="drafttag">草稿</span>')
-                + '<span class="w">' + fmtNum(entryWords(e)) + '字</span></div>'
-              + '<div class="r2">' + esc(e.title || defaultTitle(e.date)) + '</div>'
-              + (preview ? '<div class="r3">' + esc(String(preview).slice(0, 40)) + '</div>' : '')
-            + '</div>'
-            + '<button type="button" class="hbd-edel" data-hba="entry-del" data-eid="' + esc(e.id) + '" aria-label="删除此篇">删</button>'
-            + '</div>';
-        });
-      }
-    } else {
-      listH = calHtml(b.id);
-    }
-
-    dr.innerHTML = '<div class="hbd-dhead"><div class="t">对谈手札 · 书架</div><button type="button" class="hbd-ibtn" data-hba="drawer-close">' + ICO.close + '</button></div>'
+    var listH = uiDirView === 'list' ? buildEntryListHtml(b, uiSearch) : calHtml(b.id);
+    dr.innerHTML = '<div class="hbd-dhead"><div class="t">目录 · 我的日记</div><button type="button" class="hbd-ibtn" data-hba="drawer-close">' + ICO.close + '</button></div>'
       + '<div class="hbd-dscroll">'
-        + '<div class="hbd-statcard">'
+        + '<div class="hbd-dsec row" style="margin-top:2px;"><span>所有篇目</span><span class="sp"></span>'
+          + '<button type="button" class="hbd-mini ' + (uiDirView === 'list' ? 'on' : '') + '" data-hba="dir-view" data-v="list">列表</button>'
+          + '<button type="button" class="hbd-mini ' + (uiDirView === 'cal' ? 'on' : '') + '" data-hba="dir-view" data-v="cal">日历</button></div>'
+        + (uiDirView === 'list' ? '<div class="hbd-dsearch"><input type="search" id="hbdSearchIn" placeholder="搜标题或正文里的关键词…" value="' + esc(uiSearch) + '"></div>' : '')
+        + '<div class="hbd-elist" id="hbdEList">' + listH + '</div>'
+        + '<div class="hbd-dbooks-wrap">'
+          + '<div class="hbd-dsec">分开存放的日记本（一般不用建新的）</div>'
+          + '<div class="hbd-books">' + booksH + '</div>'
+        + '</div>'
+        + '<div class="hbd-statcard" style="margin-top:14px;">'
           + '<div class="row"><div class="cell"><b>' + st.cur + '</b><span>连续天数</span></div>'
             + '<div class="cell"><b>' + st.best + '</b><span>最长连续</span></div>'
             + '<div class="cell"><b>' + st.entries + '</b><span>累计篇数</span></div>'
@@ -38357,51 +38431,15 @@ function _minorInnerSVG(suit, num) {
           + '<div style="margin-top:10px;font-size:11.5px;color:var(--hb-ink2);text-align:center;">今日已写 <b style="color:var(--hb-acc-soft-ink);">' + fmtNum(todayWords()) + '</b> 字</div>'
           + heatHtml(st.dayW)
         + '</div>'
-        + '<div class="hbd-dsec">日记本（作品）</div>'
-        + '<div class="hbd-books">' + booksH + '</div>'
-        + '<div class="hbd-dsec row"><span>篇目目录</span><span class="sp"></span>'
-          + '<button type="button" class="hbd-mini ' + (uiDirView === 'list' ? 'on' : '') + '" data-hba="dir-view" data-v="list">列表</button>'
-          + '<button type="button" class="hbd-mini ' + (uiDirView === 'cal' ? 'on' : '') + '" data-hba="dir-view" data-v="cal">日历</button></div>'
-        + (uiDirView === 'list' ? '<div class="hbd-dsearch"><input type="search" id="hbdSearchIn" placeholder="搜索标题或正文…" value="' + esc(uiSearch) + '"></div>' : '')
-        + '<div class="hbd-elist" id="hbdEList">' + listH + '</div>'
       + '</div>'
-      + '<div class="hbd-dfoot"><button type="button" class="hbd-primary" data-hba="new-entry">+ 写新篇（今天）</button></div>';
+      + '<div class="hbd-dfoot"><button type="button" class="hbd-primary" data-hba="new-entry">+ 写新日记</button></div>';
 
     var sin = document.getElementById('hbdSearchIn');
     if (sin) {
       sin.addEventListener('input', function(){
         uiSearch = sin.value || '';
         var oldWrap = document.getElementById('hbdEList');
-        if (!oldWrap) return;
-        // 只重绘列表区域，保留输入焦点
-        var kw = uiSearch.trim().toLowerCase();
-        var list = bookEntries(curBook().id).filter(function(e){
-          if (!kw) return true;
-          if ((e.title || '').toLowerCase().indexOf(kw) >= 0 || (e.mood || '').toLowerCase().indexOf(kw) >= 0) return true;
-          var its = e.items || [];
-          for (var i = 0; i < its.length; i++) if (its[i].text && its[i].text.toLowerCase().indexOf(kw) >= 0) return true;
-          return false;
-        });
-        var out = '';
-        if (!list.length) out = '<div class="hbd-d-empty">没有找到匹配的篇目</div>';
-        list.forEach(function(e){
-          var its = e.items || [];
-          var preview = '';
-          for (var i = 0; i < its.length; i++) if (its[i].type !== 'div' && its[i].text) { preview = its[i].text; break; }
-          if (!preview && e.draft) preview = '[草稿] ' + e.draft;
-          out += '<div class="hbd-eitem ' + (e.id === uiCurEid ? 'cur' : '') + '">'
-            + '<div class="emain" data-hba="open-entry" data-eid="' + esc(e.id) + '">'
-              + '<div class="r1"><span class="d">' + esc(e.date.slice(5)) + '</span>'
-              + (e.mood ? '<span class="mtag">' + esc(e.mood) + '</span>' : '')
-              + (its.length ? '' : '<span class="drafttag">草稿</span>')
-              + '<span class="w">' + fmtNum(entryWords(e)) + '字</span></div>'
-              + '<div class="r2">' + esc(e.title || defaultTitle(e.date)) + '</div>'
-              + (preview ? '<div class="r3">' + esc(String(preview).slice(0, 40)) + '</div>' : '')
-            + '</div>'
-            + '<button type="button" class="hbd-edel" data-hba="entry-del" data-eid="' + esc(e.id) + '" aria-label="删除此篇">删</button>'
-            + '</div>';
-        });
-        oldWrap.innerHTML = out;
+        if (oldWrap) oldWrap.innerHTML = buildEntryListHtml(curBook(), uiSearch);
       }, false);
     }
   }
@@ -38725,10 +38763,11 @@ function _minorInnerSVG(suit, num) {
     if (act === 'drawer') { flushDraft(); uiDrawer = true; renderDrawer(); return; }
     if (act === 'drawer-close') { uiDrawer = false; renderDrawer(); return; }
     if (act === 'sheet-close') { closeSheet(); return; }
-    if (act === 'mood-toggle') { uiMoodOpen = !uiMoodOpen; renderHead(); return; }
+    if (act === 'mood-toggle') { uiMoodOpen = !uiMoodOpen; closeSheet(); renderHead(); renderStream(true); return; }
     if (act === 'mood-set') {
       e = ensureCurrent();
       e.mood = btn.getAttribute('data-m') || '';
+      uiMoodOpen = false;
       touchSave(e);
       renderHead();
       renderStream(true);
@@ -38803,12 +38842,25 @@ function _minorInnerSVG(suit, num) {
       e = ensureCurrent();
       found = findItem(e, btn.getAttribute('data-iid'));
       if (found) {
-        uiUndo = {entryId:e.id, item:found.it, idx:found.idx};
+        var delInfo = {entryId:e.id, item:found.it, idx:found.idx};
+        uiUndo = delInfo;
         e.items.splice(found.idx, 1);
         touchSave(e);
         uiSelId = ''; uiEditId = '';
         renderAll();
-        toast('已撤回这条，可点上方「恢复」找回');
+        toast('已删除这条', function(){
+          var target = ST.entries[delInfo.entryId];
+          if (target) {
+            var stillThere = false;
+            for (var k = 0; k < target.items.length; k++) if (target.items[k].id === delInfo.item.id) stillThere = true;
+            if (!stillThere) {
+              target.items.splice(Math.min(delInfo.idx, target.items.length), 0, delInfo.item);
+              touchSave(target);
+              if (uiCurEid === target.id) renderAll();
+              toast('已经帮你找回这句话');
+            }
+          }
+        });
       }
       return;
     }
@@ -38888,11 +38940,11 @@ function _minorInnerSVG(suit, num) {
     if (act === 'tool-inspire') {
       e = ensureCurrent();
       var ps = promptListFor(e.date);
-      openSheet('今日灵感引子（结合干支五行）', '<div class="s-tip">点「插入旁白」直接把引子写进本篇；点「让我来说」把问题放进输入框，用你自己的话回答。</div>'
+      openSheet('今日灵感引子（结合干支五行）', '<div class="s-tip">点「写成旁白」直接放进日记；点「放进输入框」由你接着用自己的话回答。</div>'
         + ps.map(function(p, idx){
           return '<div class="promptcard"><div class="pw">' + esc(p.wx) + '</div><div class="pt">' + esc(p.text) + '</div>'
-            + '<div class="pbtns"><button type="button" class="hbd-sec" data-hba="insp-nar" data-i="' + idx + '">插入旁白</button>'
-            + '<button type="button" class="hbd-primary" data-hba="insp-fill" data-i="' + idx + '">让我来说</button></div></div>';
+            + '<div class="pbtns"><button type="button" class="hbd-sec" data-hba="insp-nar" data-i="' + idx + '">写成旁白</button>'
+            + '<button type="button" class="hbd-primary" data-hba="insp-fill" data-i="' + idx + '">放进输入框</button></div></div>';
         }).join(''));
       window.__hbdPrompts = ps;
       return;
@@ -38908,16 +38960,18 @@ function _minorInnerSVG(suit, num) {
           b = curBook();
           if (b.curRoleId === NAR_ID) b.curRoleId = (b.roles[0] && b.roles[0].id) || '';
           var ce = ensureCurrent();
+          var txtIn = plist[pi].text + '\n';
           var tin = document.getElementById('hbdInput');
-          if (tin) tin.value = '';
-          ce.draft = plist[pi].text + '\n';
+          if (tin) tin.value = txtIn;
+          ce.draft = txtIn;
           flushDraft();
           saveStore();
           renderHead();
+          tin = document.getElementById('hbdInput');
           if (tin) {
-            tin.value = ce.draft;
+            tin.value = txtIn;
             autoGrowTa(tin);
-            try { tin.focus(); } catch (_e) {}
+            try { tin.focus(); tin.setSelectionRange(txtIn.length, txtIn.length); } catch (_e) {}
           }
         }
       }
@@ -38925,19 +38979,16 @@ function _minorInnerSVG(suit, num) {
     }
     if (act === 'tool-shishen') { addShishenRoles(); return; }
     if (act === 'old-diary') { importOldDiary(); return; }
-    if (act === 'role-add') {
-      openSheet('新增角色', roleFormHtml({name:'', avatar:'', color:SWATCH[1].c, side:'left'})
-        + '<div class="frow"><button type="button" class="hbd-sec" data-hba="sheet-close">取消</button>'
-        + '<button type="button" class="hbd-primary" data-hba="role-create">添加角色</button></div>');
-      return;
-    }
+    if (act === 'role-add') { openQuickAddRole(); return; }
     if (act === 'role-create') {
       var rn = (document.getElementById('hbdRoleName') || {}).value || '';
-      var rav = (document.getElementById('hbdRoleAva') || {}).value || '';
+      var ravEl = document.getElementById('hbdRoleAva');
+      var rav = ravEl ? (ravEl.value || '') : '';
       rn = rn.trim();
       if (!rn) { toast('给角色起个名字吧'); return; }
+      for (var ri0 = 0; ri0 < b.roles.length; ri0++) if (b.roles[ri0].name === rn) { b.curRoleId = b.roles[ri0].id; saveStore(); closeSheet(); renderAll(); toast('已切到已有角色「' + rn + '」'); return; }
       rav = rav.trim().slice(0, 1) || rn.slice(0, 1);
-      var nr = {id:mkId('r'), name:rn, avatar:rav, color:roleDraftColor || SWATCH[1].c, side:roleDraftSide === 'right' ? 'right' : 'left'};
+      var nr = {id:mkId('r'), name:rn, avatar:rav, color:roleDraftColor || pickRoleAutoColor(b), side:roleDraftSide === 'right' ? 'right' : 'left'};
       b.roles.push(nr);
       b.curRoleId = nr.id;
       saveStore();
@@ -39228,15 +39279,108 @@ function _minorInnerSVG(suit, num) {
     toast('已补插到后面');
   }
 
+  function insertDemoScript(){
+    var e = ensureCurrent(), b = curBook();
+    var me = roleOf(b, 'ro_me') || b.roles[0];
+    var inner = roleOf(b, 'ro_inner') || b.roles[1] || b.roles[0];
+    var now = Date.now();
+    var demo = [
+      {id:mkId('it'), type:'nar', text:'晚上十点半，终于躺到床上，房间安静下来。', ts:now},
+      {id:mkId('it'), type:'say', roleId:me.id, roleName:me.name, roleColor:me.color, text:'今天开会被点名说了两句，明明不是我的错。', ts:now + 1000},
+      {id:mkId('it'), type:'say', roleId:inner.id, roleName:inner.name, roleColor:inner.color, text:'怪不得你从下班到现在一句话都没怎么说。', ts:now + 2000},
+      {id:mkId('it'), type:'say', roleId:me.id, roleName:me.name, roleColor:me.color, text:'是啊，憋了一晚上，说出来好像好受一点了。', ts:now + 3000},
+      {id:mkId('it'), type:'say', roleId:inner.id, roleName:inner.name, roleColor:inner.color, text:'那就写到这儿，今晚先不琢磨了，好好睡一觉。', ts:now + 4000}
+    ];
+    e.items = e.items.concat(demo);
+    uiSelId = ''; uiEditId = '';
+    touchSave(e);
+    renderAll();
+    renderStream(false);
+    toast('这是一段示例：点任意气泡就能编辑或删除');
+  }
+  function pickRoleAutoColor(b){
+    var used = {};
+    (b.roles || []).forEach(function(r){ used[r.color] = 1; });
+    for (var i = 0; i < SWATCH.length; i++) if (!used[SWATCH[i].c]) return SWATCH[i].c;
+    return SWATCH[(b.roles.length || 0) % SWATCH.length].c;
+  }
+  function createRoleQuick(nameRaw, sideHint){
+    var b = curBook();
+    var name = String(nameRaw || '').trim().slice(0, 12);
+    if (!name) { toast('先给角色起个名字，或点下面的常用角色'); return false; }
+    var exist = roleOf(b, '') ;
+    for (var i = 0; i < b.roles.length; i++) if (b.roles[i].name === name) { b.curRoleId = b.roles[i].id; saveStore(); closeSheet(); renderAll(); toast('「' + name + '」已经在列表里，已帮你切到 TA'); return true; }
+    var side = (sideHint === 'right' || sideHint === 'left') ? sideHint : (name.indexOf('我') >= 0 ? 'right' : 'left');
+    var nr = {id:mkId('r'), name:name, avatar:name.slice(0, 1), color:pickRoleAutoColor(b), side:side};
+    b.roles.push(nr);
+    b.curRoleId = nr.id;
+    saveStore();
+    closeSheet();
+    renderAll();
+    renderRoles();
+    var ta = document.getElementById('hbdInput');
+    if (ta) { ta.placeholder = '以「' + name + '」的口吻说…'; }
+    toast('已加好「' + name + '」，现在就用 TA 说话');
+    return true;
+  }
+  function openQuickAddRole(){
+    roleDraftColor = pickRoleAutoColor(curBook());
+    roleDraftSide = 'left';
+    var presets = [
+      {n:'妈妈', s:'left', c:SWATCH[0].c}, {n:'好朋友', s:'left', c:SWATCH[1].c}, {n:'恋人', s:'left', c:SWATCH[4].c},
+      {n:'另一个我', s:'right', c:SWATCH[3].c}, {n:'老师', s:'left', c:SWATCH[2].c}, {n:'小猫', s:'left', c:SWATCH[6].c}
+    ];
+    var h = '<div class="qrole-tips">只需起个名字就行，头像和颜色自动配好。也可以点下面现成的一键添加：</div>'
+      + '<input type="text" class="hbd-fin" id="hbdQuickRoleName" maxlength="12" placeholder="输入名字，比如：同桌 / 老板 / 未来的我">'
+      + '<div class="qchips">'
+      + presets.map(function(p){
+          return '<button type="button" class="qchip" data-hba="role-quick-chip" data-n="' + esc(p.n) + '" data-s="' + p.s + '"><span class="qc-ava" style="background:' + p.c + ';">' + esc(p.n.slice(0,1)) + '</span>' + esc(p.n) + '</button>';
+        }).join('')
+      + '</div>'
+      + '<button type="button" class="adv-toggle" data-hba="role-advanced">想自定义头像字、颜色、左右位置？点这里 ›</button>'
+      + '<div class="frow"><button type="button" class="hbd-sec" data-hba="sheet-close">取消</button><button type="button" class="hbd-primary" data-hba="role-quick-ok">添加角色</button></div>';
+    openSheet('加一个说话的角色', h);
+    setTimeout(function(){ var i = document.getElementById('hbdQuickRoleName'); if (i) try { i.focus(); } catch (_e) {} }, 40);
+  }
+  function speakerForAsk(b){
+    var r = (b.curRoleId && b.curRoleId !== NAR_ID) ? roleOf(b, b.curRoleId) : null;
+    if (r && r.id !== 'ro_me') return r;
+    for (var i = 0; i < b.roles.length; i++) if (b.roles[i].id === 'ro_inner' || b.roles[i].name === '心里的我') return b.roles[i];
+    for (var j = 0; j < b.roles.length; j++) if (b.roles[j].id !== 'ro_me') return b.roles[j];
+    return r || b.roles[0] || null;
+  }
+  function openHelperSheet(){
+    var b = curBook();
+    var r = speakerForAsk(b);
+    var rn = r ? r.name : '心里的我';
+    openSheet('帮我写 · 卡壳时点这里',
+      '<div class="s-tip">不知道下一句写什么？点下面任意一项，直接帮你写进这篇日记：</div>'
+      + '<button type="button" class="hrow" data-hba="role-ask"><span class="hi">' + ICO.msg + '</span><span class="ht"><b>让「' + esc(rn) + '」先开口问我一句</b><span>TA 说完自动切回你，接着打字回答就行</span></span></button>'
+      + '<button type="button" class="hrow" data-hba="tool-inspire"><span class="hi">' + ICO.bulb + '</span><span class="ht"><b>给我几个今天的写作话题</b><span>结合今日干支五行出的引子，选一个填进输入框</span></span></button>'
+      + '<button type="button" class="hrow" data-hba="tool-almanac"><span class="hi">' + ICO.alm + '</span><span class="ht"><b>插入今天的黄历和农历</b><span>把今日干支、宜忌写成一段旁白放进日记</span></span></button>');
+  }
+  function openMoreSheet(){
+    var canRedo = !!(uiUndo && uiUndo.entryId === ensureCurrent().id);
+    openSheet('更多功能',
+      '<div class="mgrid2">'
+        + '<button type="button" class="hbd-mbtn" data-hba="role-mgr">管理角色名字和颜色</button>'
+        + '<button type="button" class="hbd-mbtn" data-hba="tool-shishen">请入十神角色</button>'
+        + '<button type="button" class="hbd-mbtn" data-hba="export-menu">导出 TXT / 备份恢复</button>'
+        + '<button type="button" class="hbd-mbtn" data-hba="entry-more">改日期 / 删整篇等</button>'
+      + '</div>'
+      + (canRedo ? '<div class="frow" style="margin-top:10px;"><button type="button" class="hbd-sec" data-hba="redo" style="width:100%;">恢复刚撤回的那一句</button></div>' : '')
+      + '<div class="s-tip" style="margin-top:10px;text-align:center;">平时不用进这里：打字点「发送」，换人就点下方的头像。</div>');
+  }
+
   function openRolePickForItem(iid){
     var b = curBook();
-    var h = '<div class="s-tip">把这句话改成由谁说（或转成旁白）：</div><div class="pickroles">'
+    var h = '<div class="s-tip">选一个角色，这句话就归 TA 说：</div><div class="pickroles">'
       + b.roles.map(function(r){
         return '<button type="button" class="hbd-role" data-hba="it-role-pick" data-iid="' + esc(iid) + '" data-rid="' + esc(r.id) + '">'
           + '<span class="ra" style="background:' + esc(r.color) + ';">' + esc(r.avatar || r.name.slice(0, 1)) + '</span><span class="rn">' + esc(r.name) + '</span></button>';
       }).join('') + '</div>';
-    h += '<div class="frow" style="margin-top:10px;"><button type="button" class="hbd-sec" data-hba="it-to-nar-close" data-iid="' + esc(iid) + '" style="width:100%;">转为旁白</button></div>';
-    openSheet('换角色 / 转旁白', h);
+    h += '<div class="frow" style="margin-top:10px;"><button type="button" class="hbd-sec" data-hba="it-to-nar-close" data-iid="' + esc(iid) + '" style="width:100%;">改成「旁白」（不显示人名）</button></div>';
+    openSheet('这句话让谁说？', h);
   }
 
   function openRoleMgr(){
@@ -39285,17 +39429,16 @@ function _minorInnerSVG(suit, num) {
   function openEntryMenu(){
     flushDraft();
     var e = ensureCurrent(), b = curBook();
-    openSheet('本篇与日记本设置',
-      '<div class="mgrid">'
-        + '<button type="button" class="hbd-mbtn" data-hba="entry-rename">重命名本篇标题</button>'
-        + '<button type="button" class="hbd-mbtn" data-hba="entry-date-open">修改本篇日期</button>'
-        + '<button type="button" class="hbd-mbtn" data-hba="new-entry">以今天/本篇日期新开一篇</button>'
-        + '<button type="button" class="hbd-mbtn" data-hba="copy-all">复制本篇成稿</button>'
-        + '<button type="button" class="hbd-mbtn" data-hba="book-rename">重命名当前日记本（' + esc(b.name) + '）</button>'
-        + '<button type="button" class="hbd-mbtn" data-hba="old-diary-menu">导入这天的旧占卜日记</button>'
+    openSheet('这篇日记的设置',
+      '<div class="mgrid2">'
+        + '<button type="button" class="hbd-mbtn" data-hba="entry-rename">改这篇的标题</button>'
+        + '<button type="button" class="hbd-mbtn" data-hba="entry-date-open">改日期（挪到哪天）</button>'
+        + '<button type="button" class="hbd-mbtn" data-hba="copy-all">复制这篇文字</button>'
+        + '<button type="button" class="hbd-mbtn" data-hba="book-rename">改「' + esc(b.name) + '」的名字</button>'
       + '</div>'
-      + '<div class="frow" style="margin-top:10px;"><button type="button" class="hbd-sec" data-hba="export-menu">导出 / 备份 / 导入</button>'
-      + '<button type="button" class="hbd-danger" data-hba="entry-del" data-eid="' + esc(e.id) + '">删除本篇</button></div>');
+      + '<div class="s-tip" style="margin-top:10px;">想补记以前的日子：左上角「目录」里点「日历」选那天就行。</div>'
+      + '<div class="frow" style="margin-top:8px;"><button type="button" class="hbd-sec" data-hba="sheet-close" style="flex:1;">关闭</button>'
+      + '<button type="button" class="hbd-danger" data-hba="entry-del" data-eid="' + esc(e.id) + '">删除这篇</button></div>');
   }
 
   function openExportMenu(){
@@ -39333,6 +39476,39 @@ function _minorInnerSVG(suit, num) {
       return;
     }
     if (act === 'export-old-diary') { closeSheet(); importOldDiary(); return; }
+    if (act === 'helper-open') { openHelperSheet(); return; }
+    if (act === 'more-open') { openMoreSheet(); return; }
+    if (act === 'demo-script') { insertDemoScript(); return; }
+    if (act === 'seed') {
+      var stxt = btn.getAttribute('data-t') || '';
+      var taSeed = document.getElementById('hbdInput');
+      if (taSeed) {
+        taSeed.value = stxt;
+        onDraftInput();
+        autoGrowTa(taSeed);
+        try { taSeed.focus(); taSeed.setSelectionRange(taSeed.value.length, taSeed.value.length); } catch (_e) {}
+      }
+      toast('已填进下方输入框，可以改一改再点发送');
+      return;
+    }
+    if (act === 'role-quick-chip') {
+      createRoleQuick(btn.getAttribute('data-n') || '', btn.getAttribute('data-s') || '');
+      return;
+    }
+    if (act === 'role-quick-ok') {
+      var qn = (document.getElementById('hbdQuickRoleName') || {}).value || '';
+      createRoleQuick(qn, '');
+      return;
+    }
+    if (act === 'role-advanced') {
+      openSheet('自定义新角色（高级设置）', roleFormHtml({name:'', avatar:'', color:pickRoleAutoColor(b), side:'left'})
+        + '<div class="frow"><button type="button" class="hbd-sec" data-hba="role-add">返回简易添加</button>'
+        + '<button type="button" class="hbd-primary" data-hba="role-create">添加角色</button></div>');
+      return;
+    }
+    if (act === 'role-ask') { closeSheet(); roleAskAction(); return; }
+    if (act === 'tool-almanac' && btn && btn.closest && btn.closest('#hbdSheet')) { closeSheet(); _baseHandle('tool-almanac', btn, ev); return; }
+    if (act === 'tool-shishen') { closeSheet(); addShishenRoles(); renderTools(); return; }
     if (act === 'role-ask') { roleAskAction(); return; }
     if (act === 'it-ins-after') { openInsertAfter(btn.getAttribute('data-iid') || ''); return; }
     if (act === 'ins-role-pick') {
@@ -39357,16 +39533,19 @@ function _minorInnerSVG(suit, num) {
   /* ---------- ESC 优先级：Sheet > 抽屉 > 动作条 > 关闭主弹窗 ---------- */
   if (!window.__hbdaryEscBound) {
     window.__hbdaryEscBound = true;
-    document.addEventListener('keydown', function(e){
+    // 注意必须挂 window 捕获阶段：全局 Esc 挂在 document 捕获且注册早于懒加载模块，挂 document 会被抢先关掉主窗
+    window.addEventListener('keydown', function(e){
       if (e.key !== 'Escape') return;
       var m = document.getElementById('hbdModal');
-      if (!m || m.style.display === 'none') return;
+      if (!m || getComputedStyle(m).display === 'none') return;
       if (sheetOpen()) { e.preventDefault(); e.stopPropagation(); closeSheet(); return; }
       if (uiDrawer) { e.preventDefault(); e.stopPropagation(); uiDrawer = false; renderDrawer(); return; }
+      if (uiMoodOpen) { e.preventDefault(); e.stopPropagation(); uiMoodOpen = false; renderHead(); renderStream(true); return; }
       if (uiEditId || uiSelId) { e.preventDefault(); e.stopPropagation(); uiEditId = ''; uiSelId = ''; renderStream(true); return; }
       if (uiReading) { e.preventDefault(); e.stopPropagation(); uiReading = false; renderAll(); return; }
-      // 主弹窗交给 __modalStack 正常关闭，同时补保存草稿
+      // 主弹窗交给 __modalStack 正常关闭，同时补保存草稿并刷新背后成长页书架
       flushDraft();
+      setTimeout(function(){ refreshGrowPaneIfVisible(); }, 60);
     }, true);
   }
 
@@ -39417,6 +39596,7 @@ function _minorInnerSVG(suit, num) {
     uiDrawer = !!o.drawer; uiReading = !!o.read; uiSelId = ''; uiEditId = '';
     renderAll();
     renderStream(false);
+    if (o.addRole) setTimeout(function(){ try { openQuickAddRole(); } catch (_e) {} }, 80);
     try {
       window.__openModalById('hbdModal', {
         zIndex:'1000005', padding:'0', background:'rgba(24,20,16,0.5)',
@@ -39432,6 +39612,7 @@ function _minorInnerSVG(suit, num) {
     flushDraft();
     pruneEmpty();
     saveStore();
+    refreshGrowPaneIfVisible();
     closeSheet();
     uiDrawer = false; uiSelId = ''; uiEditId = '';
     renderDrawer();
@@ -39486,116 +39667,76 @@ function _minorInnerSVG(suit, num) {
     if (!pane) pane = document.getElementById('g-journal-pane');
     if (!pane) return;
     var b = growBook();
-    if (!roleOf(b, uiGrowRid) && uiGrowRid !== NAR_ID) uiGrowRid = b.roles[0] ? b.roles[0].id : NAR_ID;
-    var st = allStats(), tw = todayWords();
-    var ts = todayStr();
-    // 近 35 天全本热力
-    var dayW = {};
-    Object.keys(ST.entries).forEach(function(k){
-      var e = ST.entries[k];
-      if (e) dayW[e.date] = (dayW[e.date] || 0) + entryWords(e);
-    });
-    var heat = '';
-    for (var i = 34; i >= 0; i--) {
-      var ds = addDays(ts, -i), w = dayW[ds] || 0;
-      var lv = w <= 0 ? 0 : w < 50 ? 1 : w < 200 ? 2 : w < 600 ? 3 : 4;
-      heat += '<i class="hlv' + lv + '" title="' + ds + ' · ' + w + '字"></i>';
-    }
-    var curR = roleOf(b, uiGrowRid);
-    var ph = uiGrowRid === NAR_ID ? '写一段旁白：今天的天气、场景、发生的事…' : ('以「' + (curR ? curR.name : '我') + '」的口吻说一句…');
+    var st = allStats();
 
-    // 最近 5 篇（按最后更新时间倒序，跨全部本子，标明所属本）
-    var recent = [];
+    var allE = [];
     Object.keys(ST.entries).forEach(function(k){
       var e = ST.entries[k];
-      if (e && hasContent(e)) recent.push(e);
+      if (e && hasContent(e)) allE.push(e);
     });
-    recent.sort(function(a, c){ return (c.updatedAt || 0) - (a.updatedAt || 0); });
-    recent = recent.slice(0, 5);
-    var listHtml = '';
-    if (!recent.length) {
-      listHtml = '<div class="jrp-empty">还没有手札。在上方写第一句，或者让「心里的我」「树洞」替你开个话头。</div>';
+    allE.sort(function(a, c){ return (c.updatedAt || 0) - (a.updatedAt || 0); });
+
+    // 正在写的那本：优先最近编辑的篇，空则开今天
+    var latest = allE.length ? allE[0] : null;
+    var coverH = '';
+    if (latest) {
+      var bk = null;
+      for (var j = 0; j < ST.books.length; j++) if (ST.books[j].id === latest.bookId) bk = ST.books[j];
+      var its = latest.items || [], lastLine = '';
+      for (var m = its.length - 1; m >= 0; m--) if (its[m].type !== 'div' && its[m].text) { lastLine = its[m].text; break; }
+      if (!lastLine && latest.draft) lastLine = latest.draft;
+      coverH = '<div class="jrp-cover-meta">' + esc(latest.date) + ' · ' + esc(bk ? bk.name : b.name) + (latest.mood ? ' · ' + esc(latest.mood) : '') + '</div>'
+        + '<div class="jrp-title" style="font-size:18px;margin-top:6px;">' + esc(latest.title || defaultTitle(latest.date)) + '</div>'
+        + (lastLine ? '<div class="jrp-quote" data-jract="g-open" data-eid="' + esc(latest.id) + '">“' + esc(String(lastLine).slice(0, 64)) + (String(lastLine).length > 64 ? '…' : '') + '”</div>' : '<div class="jrp-cover-meta" style="margin:8px 0;">打开接着往下写</div>')
+        + '<div class="jrp-cover-btns">'
+          + '<button type="button" class="jrp-btn-p" data-jract="g-open" data-eid="' + esc(latest.id) + '">接着写 ›</button>'
+          + '<button type="button" class="jrp-btn-o" data-jract="g-new">+ 新开一篇</button>'
+        + '</div>';
     } else {
-      recent.forEach(function(e){
-        var bk = null;
-        for (var j = 0; j < ST.books.length; j++) if (ST.books[j].id === e.bookId) bk = ST.books[j];
-        var pv = '', its = e.items || [];
-        for (var m = 0; m < its.length; m++) if (its[m].type !== 'div' && its[m].text) { pv = its[m].text; break; }
-        if (!pv && e.draft) pv = '[草稿] ' + e.draft;
-        listHtml += '<div class="jrp-eitem">'
-          + '<div class="jrp-em" data-jract="g-open" data-eid="' + esc(e.id) + '">'
-            + '<div class="r1"><span class="d">' + esc(e.date.slice(5)) + '</span>'
-            + '<i class="bdot" style="background:' + esc(safeColor(bk && bk.color, '#A63A2E')) + ';"></i><span class="bkn">' + esc(bk ? bk.name : b.name) + '</span>'
-            + (e.mood ? '<span class="mtag">' + esc(e.mood) + '</span>' : '')
-            + '<span class="w">' + fmtNum(entryWords(e)) + '字</span></div>'
-            + '<div class="r2">' + esc(e.title || defaultTitle(e.date)) + '</div>'
-            + (pv ? '<div class="r3">' + esc(String(pv).slice(0, 42)) + '</div>' : '')
-          + '</div>'
-          + '<div class="jrp-ebtns">'
-            + '<button type="button" class="jrp-btn-s" data-jract="g-open" data-eid="' + esc(e.id) + '">续写</button>'
-            + '<button type="button" class="jrp-btn-s" data-jract="g-read" data-eid="' + esc(e.id) + '">读</button>'
-          + '</div>'
-          + '</div>';
-      });
+      coverH = '<div class="jrp-cover-meta" style="margin-top:10px;line-height:1.7;">像聊天一样写：选下方一个头像就开始，不用做任何设置。</div>'
+        + '<div class="jrp-cover-btns">'
+          + '<button type="button" class="jrp-btn-p" data-jract="g-full">开始写第一篇 ›</button>'
+        + '</div>';
     }
+
+    // 最近写的：简洁 3 行，整行可点进写作页
+    var recentH = '';
+    var recent = allE.slice(0, 3);
+    if (recent.length) {
+      recent.forEach(function(e){
+        recentH += '<button type="button" class="jrp-simple-row" data-jract="g-open" data-eid="' + esc(e.id) + '">'
+          + '<span class="m"><div class="r1">' + esc(e.date.slice(5)) + ' · ' + fmtNum(entryWords(e)) + ' 字' + (e.mood ? ' · ' + esc(e.mood) : '') + '</div>'
+          + '<div class="r2">' + esc(e.title || defaultTitle(e.date)) + '</div></span>'
+          + '<span class="arr">›</span></button>';
+      });
+    } else {
+      recentH = '<div class="jrp-cover-meta" style="padding:8px 0;">还没有写过日记。</div>';
+    }
+
+    var avatarsH = b.roles.map(function(r){
+      return '<button type="button" class="jrp-avar" data-jract="g-chat-role" data-rid="' + esc(r.id) + '">'
+        + '<span class="c" style="background:' + esc(safeColor(r.color)) + ';">' + esc(r.avatar || r.name.slice(0, 1)) + '</span>'
+        + '<span class="nm">' + esc(r.name) + '</span></button>';
+    }).join('');
 
     pane.innerHTML =
       '<div class="jrp-card">'
-        + '<div class="jrp-toprow">'
-          + '<div class="jrp-ttbox"><div class="jrp-title">对谈手札</div><div class="jrp-sub">像聊天一样，和自己、和心里的声音聊一聊</div></div>'
-          + '<button type="button" class="jrp-btn-p" data-jract="g-full">全屏写作</button>'
+        + '<div class="jrp-toprow" style="margin-bottom:8px;">'
+          + '<div class="jrp-ttbox"><div class="jrp-title">对谈手札</div><div class="jrp-sub">像聊天一样写日记 · 已坚持 ' + st.cur + ' 天 · 共写 ' + fmtNum(st.words) + ' 字</div></div>'
+          + '<button type="button" class="jrp-btn-o" data-jract="g-shelf" style="flex:none;padding:0 12px;">目录</button>'
         + '</div>'
-        + '<div class="jrp-stats">'
-          + '<div class="c"><b>' + st.cur + '</b><span>连续天数</span></div>'
-          + '<div class="c"><b>' + st.entries + '</b><span>累计篇数</span></div>'
-          + '<div class="c"><b>' + fmtNum(tw) + '</b><span>今日已写(字)</span></div>'
-        + '</div>'
-        + '<div class="jrp-heat">' + heat + '</div>'
+        + coverH
       + '</div>'
 
       + '<div class="jrp-card">'
-        + '<div class="jrp-sec"><span>此刻随手写</span><span class="sp"></span><span class="bkname">记入「' + esc(b.name) + '」</span></div>'
-        + '<div class="jrp-roles" id="jrpRoles">'
-          + '<button type="button" class="jrp-rchip' + (uiGrowRid === NAR_ID ? ' on' : '') + '" data-jract="g-role" data-rid="' + NAR_ID + '"><span class="ra">叙</span>旁白</button>'
-          + b.roles.map(function(r){
-              return '<button type="button" class="jrp-rchip' + (uiGrowRid === r.id ? ' on' : '') + '" data-jract="g-role" data-rid="' + esc(r.id) + '"><span class="ra" style="background:' + esc(safeColor(r.color)) + ';">' + esc(r.avatar || r.name.slice(0, 1)) + '</span>' + esc(r.name) + '</button>';
-            }).join('')
+        + '<div class="jrp-sec"><span>点一个角色头像，直接跟 TA 聊</span></div>'
+        + '<div class="jrp-avars">'
+          + avatarsH
+          + '<button type="button" class="jrp-avar add" data-jract="g-add-role"><span class="c">+</span><span class="nm">加角色</span></button>'
         + '</div>'
-        + '<textarea id="jrpQuickTa" class="jrp-ta" rows="2" placeholder="' + esc(ph) + '">' + esc(uiGrowQuickDraft || '') + '</textarea>'
-        + '<div class="jrp-qrow"><span class="jrp-qhint" id="jrpCurHint">' + (uiGrowRid === NAR_ID ? '当前模式：旁白' : ('当前说话：' + esc(curR ? curR.name : '我'))) + '</span>'
-          + '<button type="button" class="jrp-btn-p" data-jract="g-send">记下</button></div>'
-      + '</div>'
-
-      + '<div class="jrp-card">'
-        + '<div class="jrp-sec"><span>找谁聊一聊（点角色全屏开聊）</span><span class="sp"></span><button type="button" class="jrp-btn-txt" data-jract="g-add-shishen">+ 十神角色</button></div>'
-        + '<div class="jrp-rtiles">'
-          + b.roles.map(function(r){
-              var line = (ROLE_ASKS[r.name] && ROLE_ASKS[r.name][0]) ? ROLE_ASKS[r.name][0].slice(0, 14) + '…' : '点我，听你说说今天';
-              return '<button type="button" class="jrp-rtile" data-jract="g-chat-role" data-rid="' + esc(r.id) + '">'
-                + '<span class="ava" style="background:' + esc(safeColor(r.color)) + ';">' + esc(r.avatar || r.name.slice(0, 1)) + '</span>'
-                + '<span class="rt"><b>' + esc(r.name) + '</b><i>' + esc(r.id === 'ro_me' ? '第一人称写今天' : line) + '</i></span>'
-                + '<span class="go">›</span></button>';
-            }).join('')
-        + '</div>'
-      + '</div>'
-
-      + '<div class="jrp-card">'
-        + '<div class="jrp-sec"><span>最近的手札</span><span class="sp"></span>'
-          + '<button type="button" class="jrp-btn-txt" data-jract="g-new">+ 新开</button>'
-          + '<button type="button" class="jrp-btn-txt" data-jract="g-shelf">书架/日历 ›</button></div>'
-        + listHtml
+        + '<div class="jrp-sec" style="margin-top:4px;margin-bottom:0;"><span>最近写的</span><span class="sp"></span><button type="button" class="jrp-btn-txt" data-jract="g-shelf">全部 · 日历 ›</button></div>'
+        + recentH
       + '</div>';
-
-    var ta = document.getElementById('jrpQuickTa');
-    if (ta) {
-      ta.addEventListener('input', function(){ uiGrowQuickDraft = ta.value || ''; }, false);
-      ta.addEventListener('keydown', function(e){
-        if (e.key === 'Enter' && ((e.metaKey || e.ctrlKey) || (!e.shiftKey && window.innerWidth > 768))) {
-          e.preventDefault();
-          handleGrowAct('g-send', null);
-        }
-      }, false);
-    }
   }
 
   function handleGrowAct(act, btn){
@@ -39654,6 +39795,7 @@ function _minorInnerSVG(suit, num) {
     if (act === 'g-chat-role') { window.__hbdaryOpen({today:true, roleId:btn.getAttribute('data-rid') || ''}); return; }
     if (act === 'g-shelf') { window.__hbdaryOpen({today:true, drawer:true}); return; }
     if (act === 'g-new') { window.__hbdaryOpen({newToday:true}); return; }
+    if (act === 'g-add-role') { window.__hbdaryOpen({today:true, addRole:true}); return; }
     if (act === 'g-open') { window.__hbdaryOpen({entryId:btn.getAttribute('data-eid') || ''}); return; }
     if (act === 'g-read') { window.__hbdaryOpen({entryId:btn.getAttribute('data-eid') || '', read:true}); return; }
   }

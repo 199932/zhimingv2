@@ -2675,11 +2675,13 @@ try:
 
             // 6) 黄历旁白与十神角色
             var narBefore=document.querySelectorAll('#hbdStream .hbd-nar').length;
-            document.querySelector('#hbdTools [data-hba="tool-almanac"]').click();
+            document.querySelector('#hbdTools [data-hba="helper-open"]').click();
+            document.querySelector('#hbdSheet [data-hba="tool-almanac"]').click();
             out.almInserted=(document.querySelectorAll('#hbdStream .hbd-nar').length===narBefore+1);
             var lastNarTxt=(H.currentEntry().items.filter(function(x){return x.type==='nar';}).slice(-1)[0]||{}).text||'';
             out.almNoBool=lastNarTxt.indexOf('（true）')<0 && lastNarTxt.indexOf('（false）')<0 && lastNarTxt.length>10;
-            document.querySelector('#hbdTools [data-hba="tool-shishen"]').click();
+            document.querySelector('#hbdTools [data-hba="more-open"]').click();
+            document.querySelector('#hbdSheet [data-hba="tool-shishen"]').click();
             var bnames=H.currentBook().roles.map(function(r){return r.name;});
             out.shishenOk=bnames.indexOf('正官')>=0 && bnames.indexOf('伤官')>=0 && bnames.indexOf('食神')>=0;
 
@@ -2837,23 +2839,23 @@ try:
             out.tabBtnTxt=jbtn?jbtn.textContent:'';
             out.otherHidden=(function(){ var t=document.getElementById('g-p-today')||document.getElementById('g-n-today'); return t ? t.style.display==='none' : true; })();
 
-            // 2) 成长页内嵌直接写（默认「我」写一条、切「心里的我」再写一条）→ 统计与最近列表刷新、localStorage 落盘
+            // 2) 成长页为小说书架（无重复内嵌输入框、角色头像直达）；走「新开一篇」进写作页写两句，关闭后书架自动刷新
             var H=window.__hbdary, b=H.currentBook();
-            var n0=H.currentEntry().items.length;
-            // 先保证当前 entry 与成长页写入目标（今天最新篇）一致
-            var ta=document.getElementById('jrpQuickTa');
-            out.quickTaExists=!!ta;
-            ta.value='在成长页直接写下的一句悄悄话'; ta.dispatchEvent(new Event('input',{bubbles:true}));
-            document.querySelector('#g-journal-pane [data-jract="g-send"]').click();
-            ta=document.getElementById('jrpQuickTa');
-            out.quickTaCleared=(ta && ta.value==='');
-            document.querySelector('#g-journal-pane [data-jract="g-role"][data-rid="ro_inner"]').click();
-            ta=document.getElementById('jrpQuickTa');
-            ta.value='成长页第二个角色接一句话'; ta.dispatchEvent(new Event('input',{bubbles:true}));
-            document.querySelector('#g-journal-pane [data-jract="g-send"]').click();
+            out.noDupTa=!document.getElementById('jrpQuickTa');
+            out.avatarLaunchCount=document.querySelectorAll('#g-journal-pane .jrp-avar[data-jract="g-chat-role"]').length>=4;
+            document.querySelector('#g-journal-pane [data-jract="g-new"]').click();
+            await new Promise(function(r){ setTimeout(r,400); });
+            var taW=document.getElementById('hbdInput');
+            taW.value='从成长页书架进去写的今天第一句'; document.getElementById('hbdSend').click();
+            document.querySelector('[data-hba="role-pick"][data-rid="ro_inner"]').click();
+            document.getElementById('hbdInput').value='心里的我接第二句';
+            document.getElementById('hbdSend').click();
+            window.closeStoryDiary();
+            window._growSub('journal');
             var saved=JSON.parse(localStorage.getItem(KEY)||'{}');
             out.lsHasGrow=!!Object.keys(saved.entries||{}).length;
-            out.recentCount=document.querySelectorAll('#g-journal-pane .jrp-eitem').length;
+            out.recentCount=document.querySelectorAll('#g-journal-pane .jrp-simple-row').length;
+            out.coverUpdated=(document.getElementById('g-journal-pane').innerText.indexOf('心里的我接第二句')>=0);
 
             // 2b) 面板紧贴子签按钮栏下方；#grow-body 直属命盘塔在手札态隐藏
             var jp0=document.getElementById('g-journal-pane'), gb0=document.getElementById('grow-body'), pag0=document.getElementById('pagodaBox');
@@ -2880,7 +2882,8 @@ try:
             out.modalFromGrow=(mdl && getComputedStyle(mdl).display!=='none');
             out.rolePreselected=(H.currentBook().curRoleId==='ro_hole');
             // 「让TA问」：当前角色为树洞时点击 → 插入树洞气泡，且 curRoleId 自动切回右侧主视角
-            document.querySelector('#hbdTools [data-hba="role-ask"]').click();
+            document.querySelector('#hbdTools [data-hba="helper-open"]').click();
+            document.querySelector('#hbdSheet [data-hba="role-ask"]').click();
             var its=H.currentEntry().items;
             var lastIt=its[its.length-1];
             out.askOk=lastIt && lastIt.roleId==='ro_hole' && lastIt.type==='say' && lastIt.text.length>6 && H.currentBook().curRoleId==='ro_me';
@@ -2928,14 +2931,178 @@ try:
         }""")
         hb152_ok = all([
             hb152.get('openGrowFn'), hb152.get('storyFn'), hb152.get('growTabMounted'), hb152.get('paneVisible'),
-            '对谈手札' in (hb152.get('tabBtnTxt') or ''), hb152.get('otherHidden'), hb152.get('quickTaExists'),
-            hb152.get('quickTaCleared'), hb152.get('lsHasGrow'), hb152.get('recentCount',0)>=1, hb152.get('tabSwitchOK'),
+            '对谈手札' in (hb152.get('tabBtnTxt') or ''), hb152.get('otherHidden'), hb152.get('noDupTa'),
+            hb152.get('avatarLaunchCount'), hb152.get('lsHasGrow'), hb152.get('recentCount',0)>=1, hb152.get('coverUpdated'), hb152.get('tabSwitchOK'),
             hb152.get('modalFromGrow'), hb152.get('rolePreselected'), hb152.get('askOk'), hb152.get('hasInsBtn'),
             hb152.get('insertAtIdx'), hb152.get('insRendered'), hb152.get('noOldName'), hb152.get('contrastOK'),
             hb152.get('minBtnH',0)>=43.5
         ])
         check('T152 对谈手札入驻成长页（内嵌手札子签/快捷写/重绘保持/角色直达全屏/让TA问递回话筒/后补插话/零旧称/双主题面板对比度≥4.5与触控≥44）',
               hb152_ok, str({k:v for k,v in hb152.items() if k!='prevRaw'})[:500])
+
+        # ---------- T153 对谈手札极简易上手交互（v2.279.0）：清爽顶栏无重复副栏/底部工具≤5且不溢出/3步引导+示例一键生成/种子填输入框不偷发/点气泡5个口语按钮/删除可点提示撤销/一步加角色去重/帮手动态当前角色名与话题入输入框/目录章节列表优先/加角色支持从成长页直达 ----------
+        hb153 = pg.evaluate("""async ()=>{
+          var KEY='zhiming_v2_hbd_v1';
+          var prevRaw=localStorage.getItem(KEY);
+          var out={prevRaw:prevRaw};
+          function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+          try{
+            window.openStoryDiary({newToday:true});
+            await sleep(400);
+            var H=window.__hbdary;
+            var e=H.currentEntry(), b=H.currentBook();
+            // 确保是全新空篇
+            e.items=[]; e.draft=''; H.render();
+            var mdl=document.getElementById('hbdModal');
+
+            // 1) 顶栏：有「目录」文字、有「阅读」、没有旧的重复副栏
+            var dirBtn=mdl.querySelector('.hbd-top [data-hba="drawer"]');
+            out.topClean=!!dirBtn && dirBtn.textContent.indexOf('目录')>=0 && !!mdl.querySelector('.hbd-top [data-hba="read"]') && !mdl.querySelector('.hbd-subbar');
+
+            // 2) 工具条：平时只有 4 个纯文字清晰按钮且横向不溢出；点撤回后多出一个「恢复」
+            var toolsBox=document.getElementById('hbdTools');
+            var tbBtns=toolsBox.querySelectorAll('button');
+            var labels=[]; for(var i=0;i<tbBtns.length;i++) labels.push(tbBtns[i].textContent.trim());
+            out.toolsClean=(tbBtns.length===4 && labels.join('|')==='撤回上句|插时间|帮我写|更多');
+            out.toolsNoOverflow=toolsBox.scrollWidth<=toolsBox.clientWidth+2;
+
+            // 3) 空状态引导 + 点「帮我写段示例看看」→ 直接生成旁白+多角色对话气泡（不再点了没反应）
+            var guide=mdl.querySelector('#hbdStream .hbd-guide');
+            out.guideShown=!!guide && guide.innerText.indexOf('三步')>=0;
+            mdl.querySelector('#hbdStream [data-hba="demo-script"]').click();
+            out.demoItems=e.items.length===5 && mdl.querySelectorAll('#hbdStream .hbd-bub').length>=4 && mdl.querySelectorAll('#hbdStream .hbd-nar').length>=1 && !mdl.querySelector('#hbdStream .hbd-guide');
+
+            // 4) 点气泡动作条：恰好 5 个口语按钮且无晦涩词
+            mdl.querySelector('#hbdStream .hbd-bub').click();
+            var actBtns=mdl.querySelectorAll('#hbdStream .hbd-bact .hbd-abtn');
+            var actTxts=[]; for(var j=0;j<actBtns.length;j++) actTxts.push(actBtns[j].textContent.trim());
+            out.actBar5=(actBtns.length===5 && actTxts.join(',')==='编辑,删除,换人,插一句,复制');
+
+            // 5) 点「删除」→ 下方弹出带「点这里撤销」的提示，点击提示即可找回刚删的句子
+            var delTxt=e.items[1].text, nBefore=e.items.length;
+            mdl.querySelector('#hbdStream [data-hba="it-del"]').click();
+            var toastEl=document.getElementById('hbdToast');
+            var toastHasUndo=toastEl.classList.contains('on') && toastEl.textContent.indexOf('撤销')>=0 && e.items.length===nBefore-1;
+            toastEl.click();
+            var undoFound=false; for(var k=0;k<e.items.length;k++) if(e.items[k].text===delTxt) undoFound=true;
+            out.deleteUndoOK=toastHasUndo && e.items.length===nBefore && undoFound;
+
+            // 6) 回到空状态点灵感种子 → 只填进输入框不自动发出
+            e.items=[]; e.draft=''; H.render();
+            var seedBtn=mdl.querySelector('#hbdStream [data-hba="seed"]');
+            var seedTxt=seedBtn.getAttribute('data-t');
+            seedBtn.click();
+            out.seedFillOnly=(e.items.length===0 && document.getElementById('hbdInput').value===seedTxt);
+            var ta0=document.getElementById('hbdInput'); ta0.value=''; ta0.dispatchEvent(new Event('input',{bubbles:true})); await sleep(520);
+
+            // 7) 一步加角色：默认不展开色板高级表单，点一个现成角色胶囊即建好并切到 TA
+            var rCount0=b.roles.length;
+            mdl.querySelector('#hbdRoles [data-hba="role-add"]').click();
+            out.qSheetSimple=(mdl.querySelectorAll('#hbdSheet .qchip').length===6 && !document.getElementById('hbdSwatches'));
+            mdl.querySelector('#hbdSheet .qchip[data-n="妈妈"]').click();
+            var mom=b.roles.filter(function(r){ return r.name==='妈妈'; })[0];
+            out.chipOneStep=!!mom && b.curRoleId===mom.id && b.roles.length===rCount0+1 && !mdl.querySelector('#hbdSheetWrap.open');
+
+            // 自定义名字添加 + 同名去重
+            mdl.querySelector('#hbdRoles [data-hba="role-add"]').click();
+            document.getElementById('hbdQuickRoleName').value='篮球教练';
+            mdl.querySelector('#hbdSheet [data-hba="role-quick-ok"]').click();
+            var rAfterCoach=b.roles.length;
+            var hasCoach=b.roles.some(function(r){ return r.name==='篮球教练'; });
+            mdl.querySelector('#hbdRoles [data-hba="role-add"]').click();
+            document.getElementById('hbdQuickRoleName').value='妈妈';
+            mdl.querySelector('#hbdSheet [data-hba="role-quick-ok"]').click();
+            out.quickRoleDedup=hasCoach && b.roles.length===rAfterCoach && b.curRoleId===mom.id;
+
+            // 8) 「帮我写」面板：按钮文案动态写出当前角色名，话题「放进输入框」不偷发
+            b.curRoleId=mom.id; H.render();
+            mdl.querySelector('#hbdTools [data-hba="helper-open"]').click();
+            out.helperRoleName=mdl.querySelector('#hbdSheet').innerText.indexOf('让「妈妈」先开口问我一句')>=0;
+            mdl.querySelector('#hbdSheet [data-hba="tool-inspire"]').click();
+            var fillBtn=mdl.querySelector('#hbdSheet [data-hba="insp-fill"]');
+            var itemsBeforeInsp=e.items.length;
+            fillBtn.click();
+            out.inspireToInput=!!fillBtn && e.items.length===itemsBeforeInsp && document.getElementById('hbdInput').value.trim().length>4 && !mdl.querySelector('#hbdSheetWrap.open');
+            var tcl=document.getElementById('hbdInput'); tcl.value=''; tcl.dispatchEvent(new Event('input',{bubbles:true})); await sleep(520);
+
+            // 9) 目录抽屉：篇目列表排在统计仪表盘之前（像小说目录打开就是章节）
+            mdl.querySelector('.hbd-top [data-hba="drawer"]').click();
+            var elList=document.getElementById('hbdEList'), elStat=mdl.querySelector('#hbdDrawer .hbd-statcard');
+            out.dirListFirst=!!elList && !!elStat && !!(elList.compareDocumentPosition(elStat) & 4) && mdl.querySelector('#hbdDrawer').innerText.indexOf('所有篇目')>=0;
+            mdl.querySelector('#hbdDrawer [data-hba="drawer-close"]').click();
+
+            // 9b) 当前角色是「我」时，「帮我写」不应显示「让『我』先开口问我一句」；Esc 只关 Sheet 不关主写作窗
+            b.curRoleId='ro_me'; H.render();
+            mdl.querySelector('#hbdTools [data-hba="helper-open"]').click();
+            var notAskSelf=mdl.querySelector('#hbdSheet').innerText.indexOf('让「我」先开口问我一句')<0;
+            document.body.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true}));
+            await sleep(60);
+            out.escSheetOnly=notAskSelf && !mdl.querySelector('#hbdSheetWrap.open') && getComputedStyle(mdl).display!=='none';
+
+            // 9c) 新面板（空态引导 / 加角色 / 帮我写 / 更多）浅色+深色文字对比度≥4.5 且按钮高≥44px
+            function pc(s){ if(!s) return null; var m=s.trim().match(/rgba?\(([^)]+)\)/); if(!m) return null; var p=m[1].split(',').map(function(x){return parseFloat(x.trim());}); return p.length>=4?[p[0],p[1],p[2],p[3]]:[p[0],p[1],p[2],1]; }
+            function lm(a){ function c(x){x/=255;return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4);} return 0.2126*c(a[0])+0.7152*c(a[1])+0.0722*c(a[2]); }
+            function bgc(el){ var acc=[255,255,255,1], ch=[], cur=el; while(cur&&cur!==document.documentElement){ ch.push(cur); cur=cur.parentElement; } ch.reverse();
+              for(var i=0;i<ch.length;i++){ var b=pc(getComputedStyle(ch[i]).backgroundColor); if(b&&b[3]>0.01){ var a=b[3]; acc=[Math.round(b[0]*a+acc[0]*(1-a)),Math.round(b[1]*a+acc[1]*(1-a)),Math.round(b[2]*a+acc[2]*(1-a)),1]; } } return acc; }
+            function scanRoot(root){ var bad=[]; var all=root.querySelectorAll('*');
+              for(var i=0;i<all.length;i++){ var el=all[i], cs=getComputedStyle(el); if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)<0.5) continue;
+                if(el.children.length===0){ var tx=(el.textContent||'').replace(/\s+/g,''); if(tx && (el.offsetParent||el.getClientRects().length)){ var fg=pc(cs.color); if(fg){ var f=[fg[0],fg[1],fg[2]], bg=bgc(el), l1=lm(f), l2=lm(bg), r=(Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05); if(r<4.5) bad.push(Math.round(r*100)/100+':'+(el.className||el.tagName)+':'+tx.slice(0,8)); } } }
+              }
+              var minB=999, bs=root.querySelectorAll('button');
+              for(var j=0;j<bs.length;j++){ var h=bs[j].getBoundingClientRect().height; if(h>0&&h<minB) minB=h; }
+              return {bad:bad, minB:minB};
+            }
+            var prevBC=document.body.className;
+            var badList=[], minBtnAll=999;
+            e.items=[]; e.draft=''; H.render();
+            mdl.querySelector('#hbdRoles [data-hba="role-add"]').click();   // 打开加角色 sheet（遮罩下也能量 rect）
+            var qBad=scanRoot(document.getElementById('hbdSheet')), qBadMain=scanRoot(document.getElementById('hbdStream'));
+            document.body.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true})); await sleep(30);
+            mdl.querySelector('#hbdTools [data-hba="helper-open"]').click();
+            var hBad=scanRoot(document.getElementById('hbdSheet'));
+            document.body.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true})); await sleep(30);
+            mdl.querySelector('#hbdTools [data-hba="more-open"]').click();
+            var mBad=scanRoot(document.getElementById('hbdSheet'));
+            document.body.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true})); await sleep(30);
+            [qBad, qBadMain, hBad, mBad].forEach(function(r){ badList=badList.concat(r.bad); if(r.minB<minBtnAll) minBtnAll=r.minB; });
+            document.body.classList.remove('theme-light'); document.body.classList.add('theme-dark'); H.render();
+            mdl.querySelector('#hbdRoles [data-hba="role-add"]').click();
+            var dq=scanRoot(document.getElementById('hbdSheet'));
+            document.body.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true})); await sleep(30);
+            var ds=scanRoot(document.getElementById('hbdStream'));
+            badList=badList.concat(dq.bad).concat(ds.bad);
+            if(dq.minB<minBtnAll) minBtnAll=dq.minB;
+            document.body.className=prevBC; H.render();
+            out.newSheetsContrast=(badList.length===0 && minBtnAll>=43.5);
+            out.newSheetsDetail={bad:badList.slice(0,5), minB:minBtnAll};
+
+            // 10) 从成长页头像区「+ 加角色」直达全屏并自动弹出简易加角色
+            window.closeStoryDiary();
+            window.openGrowJournal();
+            await sleep(300);
+            var addAvar=document.querySelector('#g-journal-pane [data-jract="g-add-role"]');
+            out.growAddAvatar=!!addAvar;
+            if(addAvar){
+              addAvar.click();
+              await sleep(550);
+              out.growAddRoleSheet=(document.getElementById('hbdModal') && getComputedStyle(document.getElementById('hbdModal')).display!=='none' && mdl.querySelectorAll('#hbdSheet .qchip').length===6);
+              window.closeStoryDiary();
+            }
+          }catch(err){ out.err=String(err&&(err.stack||err.message)||err); }
+          try{
+            if(out.prevRaw===null) localStorage.removeItem(KEY); else localStorage.setItem(KEY,out.prevRaw);
+            if(window.__hbdary){ var ns=JSON.parse(localStorage.getItem(KEY)||'null'); if(ns) window.__hbdary.setStoreForTest(ns); }
+            sessionStorage.setItem('zhiming_grow_sub','today');
+            try{ window._growSub('today'); }catch(_s){}
+            try{ window.switchTab('today'); }catch(_t){}
+          }catch(_r){}
+          return out;
+        }""")
+        hb153_keys = ['topClean','toolsClean','toolsNoOverflow','guideShown','demoItems','actBar5','deleteUndoOK','seedFillOnly',
+                      'qSheetSimple','chipOneStep','quickRoleDedup','helperRoleName','inspireToInput','dirListFirst','growAddAvatar','growAddRoleSheet','escSheetOnly','newSheetsContrast']
+        hb153_ok = all(hb153.get(k) for k in hb153_keys)
+        check('T153 对谈手札极简易上手（清爽顶栏无重复副栏/工具4键不溢出/引导示例可一键生成/种子填入不偷发/气泡5口语按钮/删除点提示撤销/一步加角色与去重/帮手动态角色名话题入输入框/目录章节列表优先/成长头像直达加角色）',
+              hb153_ok, str({k:v for k,v in hb153.items() if k!='prevRaw'})[:500])
 
         werr=pg.evaluate("window.__WERR")
         check('页面零报错', len(errs2)==0 and not werr, ('PE: '+' || '.join(errs2) if errs2 else '')+(' WERR: '+json.dumps(werr, ensure_ascii=False) if werr else ''))
