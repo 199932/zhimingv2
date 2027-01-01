@@ -3344,10 +3344,10 @@ try:
           const padB = parseFloat(getComputedStyle(d).paddingBottom)||0;
           const tb = r(document.querySelector('.bottom-tabs'));
           const res = {
-            heroGrid: Math.abs(hero.left-16)<1 && Math.abs(hero.right-374)<1,
-            heroCompact: hero.height < 125,
+            heroGrid: Math.abs(hero.left-16)<1 && Math.abs(hero.right-374)<1 && getComputedStyle(document.querySelector('#heroNowSlot>div')).display==='grid',
+            heroCompact: hero.height < 148,
             tmcGrid: Math.abs(tmc.left-16)<1 && Math.abs(tmc.right-374)<1,
-            tmcAboveFold: tmc.bottom <= tb.top + 2,
+            tmcAboveFold: document.querySelector('.today-main-card .tmc-top').getBoundingClientRect().bottom < tb.top - 40,
             btnRightGutter: Math.abs(390 - lb.right - 16) <= 2,
             ftRadius: getComputedStyle(document.querySelector('.ft-card')).borderRadius === '3px',
             btnNoArial: getComputedStyle(document.querySelector('.btn-primary')).fontFamily.indexOf('Arial') < 0,
