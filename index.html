@@ -32,7 +32,7 @@
 <meta name="theme-color" content="#8B6F47">
 <link rel="icon" type="image/png" href="./icon-192.png">
 <link rel="apple-touch-icon" id="pwaAppleIcon" href="./icon-apple-180.png">
-<link rel="preload" href="assets/app.eb60aaa2.js" as="script"><style>#boot{position:fixed;inset:0;z-index:99999;background:#f5f1e8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .35s ease;}#boot.off{opacity:0;pointer-events:none;}#boot .b-logo{font-size:44px;font-weight:900;letter-spacing:6px;color:#6B5CA5;font-family:serif;}#boot .b-sub{font-size:12px;color:#9a917f;letter-spacing:2px;}#boot .b-spin{width:26px;height:26px;border:3px solid #e3dccd;border-top-color:#6B5CA5;border-radius:50%;animation:bspin .8s linear infinite;}@keyframes bspin{to{transform:rotate(360deg)}}@media(prefers-color-scheme:dark){#boot{background:#17141f}#boot .b-sub{color:#5f5870}}  @keyframes maiBeat{ 0%{transform:translate(-50%,-50%) scale(.75);opacity:.7;} 18%{transform:translate(-50%,-50%) scale(1.45);opacity:1;} 55%{transform:translate(-50%,-50%) scale(1.05);opacity:.85;} 100%{transform:translate(-50%,-50%) scale(1);opacity:.9;} }
+<link rel="preload" href="assets/app.dc77f14c.js" as="script"><style>#boot{position:fixed;inset:0;z-index:99999;background:#f5f1e8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .35s ease;}#boot.off{opacity:0;pointer-events:none;}#boot .b-logo{font-size:44px;font-weight:900;letter-spacing:6px;color:#6B5CA5;font-family:serif;}#boot .b-sub{font-size:12px;color:#9a917f;letter-spacing:2px;}#boot .b-spin{width:26px;height:26px;border:3px solid #e3dccd;border-top-color:#6B5CA5;border-radius:50%;animation:bspin .8s linear infinite;}@keyframes bspin{to{transform:rotate(360deg)}}@media(prefers-color-scheme:dark){#boot{background:#17141f}#boot .b-sub{color:#5f5870}}  @keyframes maiBeat{ 0%{transform:translate(-50%,-50%) scale(.75);opacity:.7;} 18%{transform:translate(-50%,-50%) scale(1.45);opacity:1;} 55%{transform:translate(-50%,-50%) scale(1.05);opacity:.85;} 100%{transform:translate(-50%,-50%) scale(1);opacity:.9;} }
   @keyframes maiRing{ 0%{opacity:.75;transform:translate(-50%,-50%) scale(.9);} 100%{opacity:0;transform:translate(-50%,-50%) scale(2.6);} }
   .pd-face{position:absolute;left:0;top:0;width:150px;height:200px;background:linear-gradient(165deg,#262A33,#1B1E26);border:1px solid #3A3F4A;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;backface-visibility:hidden;box-shadow:inset 0 0 30px rgba(0,0,0,.35);}
 
@@ -52,7 +52,7 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
 .pab-qc{border-style:solid !important;}
 .pab-qc:hover{color:var(--text-sub);}
 </style>
-<link rel="stylesheet" href="assets/style.0a718967.css">
+<link rel="stylesheet" href="assets/style.6a5e260b.css">
 </head>
 <body class="theme-light">
 <h1 style="position:absolute;left:-9999px;top:0;">知命V2 · 纯本机命理与自我观察工具集</h1>
@@ -78,7 +78,7 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.291.1</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.292.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -185,6 +185,10 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
     <div id="bz-tst" class="tst-info" style="display:none;"></div>
     <button class="btn-secondary" style="margin-bottom:8px;" onclick="window._baziOneClick()">⚡ 用我的档案直接排</button>
       <button class="btn-primary" onclick="window.calcBazi()">开 始 排 盘</button></div>
+    <div class="mp-entry" role="button" tabindex="0" aria-label="进入星枢命盘沉浸式四柱命盘" onclick="window.__openMingpan && window.__openMingpan()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.__openMingpan&&window.__openMingpan();}">
+      <div class="mp-entry-txt"><b>星枢命盘</b><i>沉浸式四柱 · 四柱落位、五行周天、大运星轨</i></div>
+      <span class="mp-entry-go">入盘 ›</span>
+    </div>
     <div class="result" id="bz-result"></div>
     <div class="card" id="cn-western-view" style="display:none;margin-top:12px;">
       <div class="card-title">🌐 西方视角 · 星座与灵数</div>
@@ -1136,7 +1140,7 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
   </div>
 </div>
 
-<script src="assets/app.eb60aaa2.js" defer></script>
+<script src="assets/app.dc77f14c.js" defer></script>
 <div id="liupaiModal" class="liupai-panel-overlay" style="display:none;" onclick="if(event.target===this)closeLiupaiModal()">
   <div class="liupai-card">
     <div class="liupai-title"><span>🧩 流派参数面板</span><button class="liupai-close" onclick="window.closeLiupaiModal()">×</button></div>
@@ -1327,5 +1331,6 @@ body.theme-dark .pab .emj{background:rgba(255,255,255,.07);}
 <!-- Block17 已合并进 assets/app.js -->
 <!-- Block18 已合并进 assets/app.js -->
 <!-- Block19 已合并进 assets/app.js -->
+<!-- Block20 已合并进 assets/app.js -->
 </body>
 </html>

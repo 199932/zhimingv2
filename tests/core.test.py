@@ -131,7 +131,7 @@ def _t11():
     # v2.254.0：extra 8→9——新增「牌面画法」按需加载块（22 大牌画稿 + 数字/宫廷牌画法从主包迁出）
     # v2.277.0：extra 9→10——新增「对谈手札（对话体日记）」按需加载块（角色气泡/旁白/草稿/阅读/导出）
     # v2.287.0：新增独立角色 tarot（星穹牌殿·沉浸式 3D 塔罗），extra 保持 10
-    need = {'core':1,'phase3':1,'health':1,'chart':1,'cities':1,'zh':1,'extra':10,'tarot':1,'liuyao':1}
+    need = {'core':1,'phase3':1,'health':1,'chart':1,'cities':1,'zh':1,'extra':10,'tarot':1,'liuyao':1,'mingpan':1}
     complete = all(roles.get(k) == v for k, v in need.items())
     # build.js 必须按标记定位（partOf/partsOf + roleParts），且核心块不再裸用 jsParts[0/1]
     by_mark = ('roleParts' in bj and 'partOf(' in bj and 'partsOf(' in bj
@@ -3944,6 +3944,101 @@ try:
         check('T164e 卦辞复用核心六爻引擎（无 emoji 方框 / 有关键内容 / 关闭零残留）',
               ly_read['sheet'] and ly_read['len'] > 200 and ly_read['hasGua'] and ly_read['hasName'] and ly_read['noEmoji'] and all(ly_closed.values()) and len(t164_errs) == 0,
               'read=%s closed=%s errs=%s' % ({k: ly_read[k] for k in ('sheet','len','hasGua','hasName','noEmoji')}, ly_closed, t164_errs[:2]))
+        # ---------- T165 星枢命盘（v2.292.0）：沉浸式四柱命盘全链路 ----------
+        # 守护点：①入口按需懒加载 mod-mingpan（首屏不拉）；②四柱落位/五行周天/大运星轨；
+        #        ③命书复用核心 calcBazi 渲染（无 emoji 方框）；④关闭零残留、全程零报错。
+        t165_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        t165_pg = t165_ctx.new_page()
+        t165_errs = []
+        t165_reqs = []
+        t165_pg.on('pageerror', lambda e: t165_errs.append(str(e)))
+        t165_pg.on('request', lambda r: t165_reqs.append(r.url.split('/')[-1]) if '/assets/mod-mingpan' in r.url else None)
+        t165_pg.goto(f'http://localhost:{PORT}/index.html?v=t165' + str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        t165_pg.wait_for_timeout(2200)
+        early165 = list(t165_reqs)
+        t165_boot = t165_pg.evaluate("""() => ({
+          entry: !!document.querySelector('.mp-entry'),
+          hook: typeof window.__openMingpan === 'function',
+          notLoaded: typeof window.__mingpanSanctum === 'undefined',
+          cssNotInjected: !document.getElementById('mpStyle')
+        })""")
+        t165_pg.evaluate("window.switchTab('cn'); window.switchSec('cn','cn1');")
+        t165_pg.evaluate("window.__openMingpan()")
+        t165_pg.wait_for_function("typeof window.__mingpanSanctum === 'object'", timeout=15000)
+        t165_pg.wait_for_timeout(700)
+        mp_open = t165_pg.evaluate("""() => ({
+          on: document.querySelector('.mp-root').classList.contains('on'),
+          phase: document.querySelector('.mp-root').getAttribute('data-phase'),
+          pillars: document.querySelectorAll('.mp-pillar').length,
+          css: !!document.getElementById('mpStyle'),
+          locked: document.body.style.overflow === 'hidden',
+          sum: ((document.querySelector('.mp-sumbox')||{}).textContent||'').length
+        })""")
+        t165_pg.click('.mp-btn[data-act="begin"]')
+        t165_pg.wait_for_function("document.querySelector('.mp-root').getAttribute('data-phase')==='chart'", timeout=12000)
+        t165_pg.wait_for_timeout(500)
+        mp_chart = t165_pg.evaluate("""() => {
+          const chs = [...document.querySelectorAll('.mp-ch')];
+          return {
+            chars: chs.length,
+            allText: chs.every(c => (c.textContent||'').trim().length === 1),
+            day: !!document.querySelector('.mp-pillar.day'),
+            cta: !!document.querySelector('.mp-cta:not(.hide)'),
+            tabs: document.querySelectorAll('.mp-tab').length,
+            ring: !!document.querySelector('.mp-ring'),
+            segs: document.querySelectorAll('.mp-ring circle[stroke-dasharray]').length,
+            center: ((document.querySelector('.mp-ring')||{}).textContent||''),
+            tags: document.querySelectorAll('.mp-tag').length
+          };
+        }""")
+        t165_pg.click('.mp-tab[data-v="dayun"]')
+        t165_pg.wait_for_timeout(350)
+        mp_dy = t165_pg.evaluate("""() => {
+          const ns = [...document.querySelectorAll('.mp-dy')];
+          return { nodes: ns.length, cur: document.querySelectorAll('.mp-dy.cur').length,
+                   ln: document.querySelectorAll('.mp-ln').length,
+                   on: document.querySelector('.mp-view[data-v="dayun"]').classList.contains('on') };
+        }""")
+        t165_pg.evaluate("document.querySelectorAll('.mp-dy')[1].click()")
+        t165_pg.wait_for_timeout(250)
+        mp_dy_info = t165_pg.evaluate("""() => ({
+          txt: ((document.querySelector('.mp-dy-info')||{}).textContent||'').trim(),
+          sel: document.querySelectorAll('.mp-dy.sel').length })""")
+        t165_pg.click('.mp-cta[data-act="read"]')
+        t165_pg.wait_for_timeout(1400)
+        mp_book = t165_pg.evaluate("""() => {
+          const bd = document.querySelector('.mp-sbd');
+          const txt = bd ? bd.textContent : '';
+          return {
+            sheet: document.querySelector('.mp-sheet').classList.contains('on'),
+            len: txt.length,
+            hasPillar: txt.indexOf('四柱') >= 0 && txt.indexOf('五行') >= 0,
+            noEmoji: !/[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{2647}\\u{2654}-\\u{27BF}]/u.test(txt)
+          };
+        }""")
+        mp_closed = t165_pg.evaluate("""() => { window.__mingpanSanctum.close(); return {
+          hidden: document.querySelector('.mp-root').style.display === 'none',
+          bodyRestored: document.body.style.overflow !== 'hidden',
+          notOpen: !window.__mingpanSanctum.isOpen() }; }""")
+        check('T165a 星枢命盘入口按需懒加载（首屏不拉 mod-mingpan / 不注入样式）',
+              all(t165_boot.values()) and len(early165) == 0, 'boot=%s earlyReqs=%s' % (t165_boot, early165[:3]))
+        check('T165b 入盘（4 柱 / 样式注入 / 锁滚动 / 摘要）',
+              mp_open['on'] and mp_open['phase'] == 'intro' and mp_open['pillars'] == 4 and mp_open['css'] and mp_open['locked'] and mp_open['sum'] > 6,
+              str(mp_open))
+        check('T165c 四柱落位（8 字全落 / 日柱标命主 / 两枚页签 / 命书 CTA）',
+              mp_chart['chars'] == 8 and mp_chart['allText'] and mp_chart['day'] and mp_chart['cta'] and mp_chart['tabs'] == 2,
+              str(mp_chart))
+        check('T165d 五行周天（环有分段 / 中心日主 / 旺衰喜用标签）',
+              mp_chart['ring'] and mp_chart['segs'] >= 3 and len(mp_chart['center']) >= 4 and mp_chart['tags'] >= 1,
+              str({k: mp_chart[k] for k in ('ring','segs','center','tags')}))
+        check('T165e 大运星轨（8 步大运 / 当前大运 / 12 流年 / 点选看详情）',
+              mp_dy['nodes'] == 8 and mp_dy['on'] and mp_dy['cur'] <= 1 and mp_dy['ln'] == 12 and mp_dy_info['sel'] == 1 and len(mp_dy_info['txt']) > 8,
+              'dy=%s info=%s' % (mp_dy, mp_dy_info))
+        check('T165f 命书复用核心排盘渲染（有内容 / 无 emoji 方框）',
+              mp_book['sheet'] and mp_book['len'] > 300 and mp_book['hasPillar'] and mp_book['noEmoji'], str(mp_book))
+        check('T165g 关闭零残留（隐藏 / 还原滚动 / 零报错）',
+              all(mp_closed.values()) and len(t165_errs) == 0, 'closed=%s errs=%s' % (mp_closed, t165_errs[:2]))
+        t165_ctx.close()
         t164_ctx.close()
 
         werr=pg.evaluate("window.__WERR")
