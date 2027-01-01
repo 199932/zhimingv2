@@ -3517,7 +3517,7 @@ try:
               all(kind158b.get('ok_'+t) for t in ['theme-light','theme-dark','theme-today','theme-wu']),
               str(kind158b))
 
-        # ---------- T159 多皮肤衣橱守护（v2.286.0）：首屏零弹窗节点/6皮肤各异且持久化/跨Tab与刷新保持/经典主题逃生口/基础对比度≥4.5 ----------
+        # ---------- T159 多皮肤衣橱守护（v2.289.0：结构级皮肤 2.0）：首屏零弹窗节点/6皮肤各异且持久化/跨Tab与刷新保持/经典主题逃生口/基础对比度≥4.5 ----------
         t159_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
         t159_pg = t159_ctx.new_page()
         t159_errs = []
