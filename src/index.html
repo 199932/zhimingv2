@@ -3017,7 +3017,7 @@ body[data-skin] #dailyStickCard .card-title{white-space:nowrap;flex-shrink:0;}
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.289.1</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.289.2</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -4127,7 +4127,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.289.1-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.289.2-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -42189,18 +42189,49 @@ var SPREAD_ICON = {
 };
 
 /* ───────────────────────── 3. 音效（程序合成，零文件） ───────────────────────── */
-var tsAC = null, tsNB = null;
+var tsAC = null, tsNB = null, tsUnlocked = false;
 function muted(){ try{ return localStorage.getItem('zhiming_v2_tv_mute') === '1'; }catch(_e){ return false; } }
+/* 只复用「正在跑」的上下文；interrupted/closed 一律重建（iOS 后台回来会变 interrupted） */
+function audioCtx(){
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC) return null;
+  if(tsAC && (tsAC.state === 'closed' || tsAC.state === 'interrupted')){ tsAC = null; tsNB = null; }
+  if(!tsAC){
+    try{ tsAC = new AC(); }catch(_e){ return null; }
+    tsNB = null;
+  }
+  return tsAC;
+}
+/* 必须在真实用户手势（pointerdown/touchstart/keydown）里同步调用：
+   iOS Safari 不允许在 Promise 回调里创建的 AudioContext 出声，手势内创建 + 播一个静音帧才算解锁 */
+function unlockAudio(){
+  try{
+    try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(_e0){}
+    var ac = audioCtx();
+    if(!ac) return;
+    var p = null;
+    if(ac.state !== 'running' && ac.resume){ p = ac.resume(); }
+    if(!tsUnlocked){
+      tsUnlocked = true;
+      var b = ac.createBuffer(1, 1, ac.sampleRate || 44100);
+      var s0 = ac.createBufferSource(); s0.buffer = b;
+      s0.connect(ac.destination); s0.start(0);
+    }
+    if(p && p.then){
+      p.then(function(){
+        if(S._wantOpen){ S._wantOpen = false; try{ sfx('open'); }catch(_e1){} }
+      }).catch(function(){});
+    } else if(S._wantOpen){ S._wantOpen = false; try{ sfx('open'); }catch(_e2){} }
+  }catch(_e){}
+}
 function sfx(kind, a, b){
   if(muted()) return;
   try{
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if(!AC) return;
-    if(!tsAC || tsAC.state === 'closed') tsAC = new AC();
-    var ac = tsAC;
-    if(ac.state === 'suspended'){ ac.resume().catch(function(){}); }
-    var t0 = ac.currentTime + 0.02;
-    var out = ac.createGain(); out.gain.value = 0.85; out.connect(ac.destination);
+    var ac = audioCtx();
+    if(!ac) return;
+    if(ac.state !== 'running'){ try{ var pr = ac.resume(); if(pr && pr.catch) pr.catch(function(){}); }catch(_e0){} }
+    var t0 = ac.currentTime + 0.03;
+    var out = ac.createGain(); out.gain.value = 1.7; out.connect(ac.destination);
     if(!tsNB || tsNB.sampleRate !== ac.sampleRate){
       tsNB = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
       var dd = tsNB.getChannelData(0);
@@ -42928,6 +42959,15 @@ function spreadCardsHTML(){
 }
 function build(){
   injectCSS();
+  if(!S._audBound){
+    S._audBound = true;
+    var aud = function(){ unlockAudio(); };
+    try{
+      window.addEventListener('pointerdown', aud, {capture:true, passive:true});
+      window.addEventListener('touchstart', aud, {capture:true, passive:true});
+      window.addEventListener('keydown', aud, {capture:true});
+    }catch(_eA){}
+  }
   if(S.root) return;
   var r = document.createElement('div');
   r.className = 'ts-root';
@@ -43177,7 +43217,8 @@ function open(spreadKey){
     resetAll();
     if(spreadKey && LAYOUT[spreadKey]) chooseSpread(spreadKey);
     else chooseSpread(S.spreadKey);
-    sfx('open');
+    S._wantOpen = true;
+    if(tsAC && tsAC.state === 'running'){ S._wantOpen = false; sfx('open'); }
     if(S.cardsEls.length === 0) renderFan();
     T(function(){ S.scroll = maxScroll() / 2; layoutFan(false); }, 60);
   }catch(e){
@@ -43187,6 +43228,7 @@ function open(spreadKey){
 function close(){
   if(!S.open) return;
   S.open = false;
+  S._wantOpen = false;
   clearTimers();
   try{ cancelAnimationFrame(S.rafFan); }catch(_e){}
   S.rafFan = 0;
@@ -43194,6 +43236,7 @@ function close(){
   Sky.stop(); Fx.stop();
   if(S.root){ S.root.classList.remove('on'); S.root.style.display = 'none'; }
   try{ document.body.style.overflow = S.bodyOverflow || ''; }catch(_e2){}
+  try{ if(navigator.audioSession) navigator.audioSession.type = 'auto'; }catch(_e4){}
   try{ if(window._tvStop) window._tvStop(); }catch(_e3){}
 }
 
