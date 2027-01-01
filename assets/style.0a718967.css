@@ -2599,6 +2599,8 @@ body[data-skin="letterpress"][class] .topbar .today,body[data-skin="letterpress"
 body[data-skin="letterpress"][class] .topbar .today span{color:#F4B9A8!important;}
 body[data-skin="letterpress"][class] .card-title span,body[data-skin="letterpress"][class] .card-title small{color:#D9CEB8!important;}
 body[data-skin="letterpress"][class] #dailyStickCard .card-title{margin:0!important;padding:4px 10px!important;border-bottom:none!important;font-size:12px!important;letter-spacing:2px;flex:none;}
+body[data-skin="letterpress"] #dailyStickCard > div[style*="justify-content:space-between"]{flex-wrap:wrap!important;row-gap:5px!important;}
+body[data-skin="letterpress"] #dailyStickCard > div[style*="justify-content:space-between"] > span{width:100%;text-align:left;font-size:10px!important;line-height:1.45;}
 body[data-skin="letterpress"] #dailyStickCard>div[style*="height:4px"]{background:var(--cinnabar)!important;}
 body[data-skin="letterpress"] #dailyStickCard #stickOpen div[style*="#8B6914"]{background:var(--cinnabar)!important;color:#FFF6E8!important;border-radius:0!important;box-shadow:2px 2px 0 var(--ink);}
 body[data-skin="letterpress"] #page-today div[style*="border:1px dashed"][style*="border-radius:12px"]{border:1.5px solid var(--ink)!important;border-radius:0!important;background:var(--card)!important;box-shadow:2px 2px 0 var(--ink);}
