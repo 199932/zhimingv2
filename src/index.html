@@ -3438,6 +3438,99 @@ body[data-skin="letterpress"] .yi-box .yj-tag{background:var(--pri-light)!import
   pointer-events:none;
 }
 
+
+/* ============================================================
+ * 皮肤 v3 精修层：六套皮肤各自的「纯 CSS 装饰层」+ 落版动效 + 微交互
+ * 装饰用 body::before（纹样/框线）与 body::after（印章/签注）绘制，
+ * 零新增 DOM 节点、零 JS 字节（坑225：不挂 body 背景图）。
+ * ============================================================ */
+@keyframes skinRise{0%{opacity:0;transform:translateY(6px) scale(.995);}100%{opacity:1;transform:none;}}
+body[data-skin].sk-ink-in .today-main-card{animation:skinRise .5s cubic-bezier(.2,.8,.2,1) both;}
+body[data-skin].sk-ink-in .topbar{animation:skinRise .45s ease both;}
+@media (prefers-reduced-motion:reduce){
+  body[data-skin].sk-ink-in .today-main-card,body[data-skin].sk-ink-in .topbar{animation:none;}
+}
+body[data-skin][class] .btn-primary:active,body[data-skin][class] .copy-btn:active{transform:translateY(1px);}
+
+/* 1) 天青汝窑：开片冰裂纹 + 「汝」字圆印 */
+body[data-skin="celadon"]::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.6;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='%232F665C' stroke-opacity='.16' stroke-width='.7'%3E%3Cpath d='M0 22l28 6 14-12 26 8 26-10 24 6'/%3E%3Cpath d='M42 16l-4 26 18 14-8 28 12 24-8 16'/%3E%3Cpath d='M56 56l26-6 20 14 20-6'/%3E%3Cpath d='M14 62l26 8-6 26-24 8'/%3E%3Cpath d='M60 108l26-8 20 14'/%3E%3Cpath d='M82 50l8-24 20 6'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:140px 140px;}
+body[data-skin="celadon"]::after{content:"汝";position:fixed;right:14px;bottom:70px;z-index:9;width:26px;height:26px;
+  border:1px solid #2F665C;border-radius:50%;color:#2F665C;font-family:var(--serif);font-size:14px;line-height:24px;
+  text-align:center;background:rgba(243,248,245,.78);transform:rotate(-4deg);pointer-events:none;}
+
+/* 2) 青花钴蓝：双线开光框 + 回纹带 + 「青」字方印 */
+body[data-skin="bluewhite"]::before{content:"";position:fixed;inset:8px;z-index:-1;pointer-events:none;
+  border:1px solid rgba(29,78,137,.26);
+  box-shadow:inset 0 0 0 3px var(--bg),inset 0 0 0 4px rgba(29,78,137,.14);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='10' viewBox='0 0 28 10'%3E%3Cpath d='M0 9h4V2h10v6H8V5h3' fill='none' stroke='%231D4E89' stroke-width='1.1'/%3E%3Cpath d='M14 9h4V2h10v6h-6V5h3' fill='none' stroke='%231D4E89' stroke-width='1.1'/%3E%3C/svg%3E"),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='10' viewBox='0 0 28 10'%3E%3Cpath d='M0 9h4V2h10v6H8V5h3' fill='none' stroke='%231D4E89' stroke-width='1.1'/%3E%3Cpath d='M14 9h4V2h10v6h-6V5h3' fill='none' stroke='%231D4E89' stroke-width='1.1'/%3E%3C/svg%3E");
+  background-size:28px 10px,28px 10px;background-repeat:repeat-x,repeat-x;
+  background-position:top left,bottom left;opacity:.85;}
+body[data-skin="bluewhite"]::after{content:"青";position:fixed;right:14px;bottom:70px;z-index:9;width:26px;height:26px;
+  border:1.5px solid #1D4E89;color:#1D4E89;font-family:var(--serif);font-size:14px;line-height:22px;text-align:center;
+  background:rgba(251,252,254,.82);box-shadow:inset 0 0 0 2px rgba(251,252,254,.9),inset 0 0 0 3px rgba(29,78,137,.35);pointer-events:none;}
+
+/* 3) 森屿苔绿：活页孔 + 斜贴胶带 + 「森」字圆印 */
+body[data-skin="forest"]::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:
+    radial-gradient(circle at 7px 7px,rgba(54,99,72,.26) 3px,transparent 3.4px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg transform='rotate(-30 45 45)'%3E%3Crect x='14' y='38' width='62' height='14' fill='rgba(54,99,72,.18)'/%3E%3Cpath d='M14 38h62M14 52h62' stroke='rgba(54,99,72,.35)' stroke-dasharray='3 2'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg transform='rotate(30 45 45)'%3E%3Crect x='14' y='38' width='62' height='14' fill='rgba(54,99,72,.18)'/%3E%3Cpath d='M14 38h62M14 52h62' stroke='rgba(54,99,72,.35)' stroke-dasharray='3 2'/%3E%3C/g%3E%3C/svg%3E");
+  background-size:14px 34px,90px 90px,90px 90px;
+  background-repeat:repeat-y,no-repeat,no-repeat;
+  background-position:left top,left -18px top 38%,right -18px top 62%;}
+body[data-skin="forest"]::after{content:"森";position:fixed;right:14px;bottom:70px;z-index:9;width:28px;height:28px;
+  border:1.5px solid #356348;border-radius:50% 50% 50% 8px;color:#356348;font-family:var(--serif);font-size:14px;
+  line-height:25px;text-align:center;background:rgba(248,251,247,.82);transform:rotate(-6deg);
+  box-shadow:0 2px 0 rgba(54,99,72,.15);pointer-events:none;}
+
+/* 4) 敦煌藻井：四角藻井方砖 + 左右金线 + 「沙」字方印 */
+body[data-skin="dunhuang"]::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  border-left:1px solid rgba(214,168,78,.22);border-right:1px solid rgba(214,168,78,.22);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Crect x='1' y='1' width='20' height='20' fill='rgba(201,72,53,.20)' stroke='rgba(214,168,78,.55)'/%3E%3Crect x='5' y='5' width='12' height='12' fill='none' stroke='rgba(214,168,78,.4)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Crect x='1' y='1' width='20' height='20' fill='rgba(201,72,53,.20)' stroke='rgba(214,168,78,.55)'/%3E%3Crect x='5' y='5' width='12' height='12' fill='none' stroke='rgba(214,168,78,.4)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Crect x='1' y='1' width='20' height='20' fill='rgba(201,72,53,.20)' stroke='rgba(214,168,78,.55)'/%3E%3Crect x='5' y='5' width='12' height='12' fill='none' stroke='rgba(214,168,78,.4)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Crect x='1' y='1' width='20' height='20' fill='rgba(201,72,53,.20)' stroke='rgba(214,168,78,.55)'/%3E%3Crect x='5' y='5' width='12' height='12' fill='none' stroke='rgba(214,168,78,.4)'/%3E%3C/svg%3E");
+  background-size:22px 22px;background-repeat:no-repeat;
+  background-position:left 6px top 6px,right 6px top 6px,left 6px bottom 66px,right 6px bottom 66px;}
+body[data-skin="dunhuang"]::after{content:"沙";position:fixed;right:14px;bottom:70px;z-index:9;width:28px;height:28px;
+  border:2px solid #D6A84E;color:#F7E9C5;background:#C94835;font-family:var(--serif);font-size:15px;line-height:24px;
+  text-align:center;box-shadow:inset 0 0 0 2px #8E2A22;transform:rotate(-3deg);pointer-events:none;}
+
+/* 5) 墨玉描金：金线双框 + 四角金括 + 「墨」字金印 */
+body[data-skin="obsidian"]::before{content:"";position:fixed;inset:9px;z-index:-1;pointer-events:none;
+  border:1px solid rgba(210,174,99,.20);
+  box-shadow:inset 0 0 0 4px #101215,inset 0 0 0 5px rgba(210,174,99,.10);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M15 1H1v15' fill='none' stroke='rgba(210,174,99,.7)' stroke-width='1.5'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M1 1h14v15' fill='none' stroke='rgba(210,174,99,.7)' stroke-width='1.5'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M15 1v14H1' fill='none' stroke='rgba(210,174,99,.7)' stroke-width='1.5'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M1 15V1h14' fill='none' stroke='rgba(210,174,99,.7)' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-size:16px 16px;background-repeat:no-repeat;
+  background-position:left 0 top 0,right 0 top 0,left 0 bottom 0,right 0 bottom 0;}
+body[data-skin="obsidian"]::after{content:"墨";position:fixed;right:14px;bottom:70px;z-index:9;width:28px;height:28px;
+  border:1.5px solid #D2AE63;color:#E7C87E;background:rgba(17,19,23,.85);font-family:var(--serif);font-size:15px;
+  line-height:25px;text-align:center;box-shadow:0 0 14px rgba(210,174,99,.18);pointer-events:none;}
+
+/* 6) 赛博天机：HUD 网格 + 四角括号 + 闪烁系统签 */
+body[data-skin="cyber"]::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M15 1H1v15' fill='none' stroke='rgba(58,232,226,.55)' stroke-width='2'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M1 1h14v15' fill='none' stroke='rgba(58,232,226,.55)' stroke-width='2'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M15 1v14H1' fill='none' stroke='rgba(58,232,226,.55)' stroke-width='2'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M1 15V1h14' fill='none' stroke='rgba(58,232,226,.55)' stroke-width='2'/%3E%3C/svg%3E"),
+    linear-gradient(rgba(58,232,226,.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(58,232,226,.06) 1px,transparent 1px);
+  background-size:16px 16px,16px 16px,16px 16px,16px 16px,26px 26px,26px 26px;
+  background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,repeat,repeat;
+  background-position:left 6px top 6px,right 6px top 6px,left 6px bottom 62px,right 6px bottom 62px,0 0,0 0;}
+@keyframes cybBlink{0%,100%{opacity:.55}50%{opacity:.15}}
+body[data-skin="cyber"]::after{content:"SYS // ZHIMING-02";position:fixed;right:12px;bottom:68px;z-index:9;
+  font-family:var(--mono);font-size:8px;letter-spacing:1.5px;color:rgba(58,232,226,.55);
+  pointer-events:none;animation:cybBlink 3.2s ease-in-out infinite;}
+@media (prefers-reduced-motion:reduce){body[data-skin="cyber"]::after{animation:none;}}
+
 /* --- 今日一签卡（源码内联米黄渐变底）接入皮肤 --- */
 body[data-skin][class] #dailyStickCard{background:var(--card)!important;border-color:var(--card-border)!important;border-radius:var(--radius)!important;}
 body[data-skin] #dailyStickCard span[style*="#8a7a66"],body[data-skin] #dailyStickCard div[style*="#9a8a76"]{color:var(--text-hint)!important;}
