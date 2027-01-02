@@ -131,7 +131,7 @@ def _t11():
     # v2.254.0：extra 8→9——新增「牌面画法」按需加载块（22 大牌画稿 + 数字/宫廷牌画法从主包迁出）
     # v2.277.0：extra 9→10——新增「对谈手札（对话体日记）」按需加载块（角色气泡/旁白/草稿/阅读/导出）
     # v2.287.0：新增独立角色 tarot（星穹牌殿·沉浸式 3D 塔罗），extra 保持 10
-    need = {'core':1,'phase3':1,'health':1,'chart':1,'cities':1,'zh':1,'extra':10,'tarot':1,'liuyao':1,'mingpan':1}
+    need = {'core':1,'phase3':1,'health':1,'chart':1,'cities':1,'zh':1,'extra':10,'tarot':1,'liuyao':1,'mingpan':1,'jiugong':1}
     complete = all(roles.get(k) == v for k, v in need.items())
     # build.js 必须按标记定位（partOf/partsOf + roleParts），且核心块不再裸用 jsParts[0/1]
     by_mark = ('roleParts' in bj and 'partOf(' in bj and 'partsOf(' in bj
@@ -4038,6 +4038,86 @@ try:
               mp_book['sheet'] and mp_book['len'] > 300 and mp_book['hasPillar'] and mp_book['noEmoji'], str(mp_book))
         check('T165g 关闭零残留（隐藏 / 还原滚动 / 零报错）',
               all(mp_closed.values()) and len(t165_errs) == 0, 'closed=%s errs=%s' % (mp_closed, t165_errs[:2]))
+        # ---------- T166 九宫遁甲（v2.293.0）：沉浸式奇门排局全链路 ----------
+        # 守护点：①入口按需懒加载 mod-jiugong（首屏不拉）；②入局（九宫/样式注入/锁滚动）；
+        #        ③逐宫落位（8 宫外 + 1 中宫 / 值符金框 / 值使虚框 / 格局标签 / 断辞 CTA）；
+        #        ④断辞复用核心 calcQimen 渲染（无 emoji 方框）；⑤关闭零残留、全程零报错。
+        t166_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        t166_pg = t166_ctx.new_page()
+        t166_errs = []
+        t166_reqs = []
+        t166_pg.on('pageerror', lambda e: t166_errs.append(str(e)))
+        t166_pg.on('request', lambda r: t166_reqs.append(r.url.split('/')[-1]) if '/assets/mod-jiugong' in r.url else None)
+        t166_pg.goto(f'http://localhost:{PORT}/index.html?v=t166' + str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        t166_pg.wait_for_timeout(2200)
+        early166 = list(t166_reqs)
+        t166_boot = t166_pg.evaluate("""() => ({
+          entry: !!document.querySelector('.jg-entry'),
+          hook: typeof window.__openJiugong === 'function',
+          notLoaded: typeof window.__jiugongSanctum === 'undefined',
+          cssNotInjected: !document.getElementById('jgStyle')
+        })""")
+        t166_pg.evaluate("window.switchTab('cn'); window.switchSec('cn','cn4');")
+        t166_pg.evaluate("window.__openJiugong()")
+        t166_pg.wait_for_function("typeof window.__jiugongSanctum === 'object'", timeout=15000)
+        t166_pg.wait_for_timeout(700)
+        jg_open = t166_pg.evaluate("""() => ({
+          on: document.querySelector('.jg-root').classList.contains('on'),
+          phase: document.querySelector('.jg-root').getAttribute('data-phase'),
+          palaces: document.querySelectorAll('.jg-p').length,
+          css: !!document.getElementById('jgStyle'),
+          locked: document.body.style.overflow === 'hidden',
+          sum: ((document.querySelector('.jg-id')||{}).textContent||'').length
+        })""")
+        t166_pg.fill('.jg-q', '这份工作能否晋升')
+        t166_pg.click('.jg-btn[data-act="begin"]')
+        t166_pg.wait_for_function("document.querySelector('.jg-root').getAttribute('data-phase')==='chart'", timeout=15000)
+        t166_pg.wait_for_timeout(600)
+        jg_chart = t166_pg.evaluate("""() => {
+          const ps = [...document.querySelectorAll('.jg-p')];
+          const hasContent = ps.every(p => (p.textContent||'').trim().length >= 2);
+          const zf = document.querySelectorAll('.jg-p.zf').length;
+          const zs = document.querySelectorAll('.jg-p.zs').length;
+          const mid = document.querySelectorAll('.jg-p.mid').length;
+          return {
+            palaces: ps.length,
+            hasContent: hasContent,
+            zf: zf, zs: zs, mid: mid,
+            ge: document.querySelectorAll('.jg-tag').length,
+            ftLen: ((document.querySelector('.jg-ft')||{}).textContent||'').length,
+            cta: !!document.querySelector('.jg-cta:not(.hide)')
+          };
+        }""")
+        t166_pg.click('.jg-cta[data-act="read"]')
+        t166_pg.wait_for_timeout(1500)
+        jg_book = t166_pg.evaluate("""() => {
+          const bd = document.querySelector('.jg-sbd');
+          const txt = bd ? bd.textContent : '';
+          return {
+            sheet: document.querySelector('.jg-sheet').classList.contains('on'),
+            len: txt.length,
+            hasKey: ['值符','值使','格局','局','九宫','门'].some(k => txt.indexOf(k) >= 0),
+            noEmoji: !/[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{2647}\\u{2654}-\\u{27BF}]/u.test(txt)
+          };
+        }""")
+        jg_closed = t166_pg.evaluate("""() => { window.__jiugongSanctum.close(); return {
+          hidden: document.querySelector('.jg-root').style.display === 'none',
+          bodyRestored: document.body.style.overflow !== 'hidden',
+          notOpen: !window.__jiugongSanctum.isOpen() }; }""")
+        check('T166a 九宫遁甲入口按需懒加载（首屏不拉 mod-jiugong / 不注入样式）',
+              all(t166_boot.values()) and len(early166) == 0, 'boot=%s earlyReqs=%s' % (t166_boot, early166[:3]))
+        check('T166b 入局（9 宫 / 样式注入 / 锁滚动 / 摘要）',
+              jg_open['on'] and jg_open['phase'] == 'intro' and jg_open['palaces'] == 9 and jg_open['css'] and jg_open['locked'] and jg_open['sum'] > 10,
+              str(jg_open))
+        check('T166c 九宫落位（8 宫外 + 1 中宫 / 值符金框 1 / 值使虚框 ≤1 / 格局标签 / 断辞 CTA）',
+              jg_chart['palaces'] == 9 and jg_chart['hasContent'] and jg_chart['zf'] == 1 and jg_chart['zs'] <= 1 and jg_chart['mid'] == 1 and jg_chart['ge'] >= 1 and jg_chart['ftLen'] > 10 and jg_chart['cta'],
+              str(jg_chart))
+        check('T166d 断辞复用核心奇门渲染（有内容 / 无 emoji 方框）',
+              jg_book['sheet'] and jg_book['len'] > 300 and jg_book['hasKey'] and jg_book['noEmoji'], str(jg_book))
+        check('T166e 关闭零残留（隐藏 / 还原滚动 / 零报错）',
+              all(jg_closed.values()) and len(t166_errs) == 0, 'closed=%s errs=%s' % (jg_closed, t166_errs[:2]))
+        t166_ctx.close()
+
         t165_ctx.close()
         t164_ctx.close()
 
