@@ -100,7 +100,7 @@ let appOut = appJs;
   fs.writeFileSync(tmp, appJs);
   const TERSER = path.join(ROOT, 'node_modules', '.bin', 'terser'); /* lockfile钉版本,离线可构建 */
   try {
-    execSync(TERSER + ' ' + tmp + ' -c passes=2 --ecma 2017 -o ' + outT + ' 2>&1', { cwd: ROOT, stdio: 'pipe' });
+    execSync(TERSER + ' ' + tmp + ' -c passes=3 --ecma 2017 -m --name-cache .terser-cache.json -o ' + outT + ' 2>&1', { cwd: ROOT, stdio: 'pipe' });
   } catch (e) {
     fs.rmSync(outT, { force: true });
     if (process.env.ALLOW_RAW === '1') { console.warn('ALLOW_RAW=1: 本地调试用未压缩产物继续'); appOut = appJs; }

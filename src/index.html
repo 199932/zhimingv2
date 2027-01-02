@@ -10622,6 +10622,9 @@ h += `<div style="font-size:10px;color:var(--text-hint);margin-top:8px;">※ 神
     else if(window.__ensureMod){ window.__ensureMod('extra').then(_fillLifeNav)['catch'](function(){ var sl2=document.getElementById('bzLifeNavSlot'); if(sl2 && sl2===_lnvSlotRef && sl2.parentNode) sl2.parentNode.removeChild(sl2); }); }
   }catch(_lnav_e){}
 
+  /* v2.293.0 结果页建筑师：四大分区 + 粘性导航；懒加载卡由观察器自动归位 */
+  try{ if(typeof window._bzArchitect==='function') window._bzArchitect(); }catch(_arch_e){}
+
   document.getElementById("copyBar").style.display="flex";
   addHistory("bazi", {year:y,month:m,day:d,hour:h,minute:mn,gender:gd,cityLng:lng}, r, "");
   try{showToast('✅ 分析完成','success',1200);}catch(_){}
@@ -10712,6 +10715,13 @@ function buildQimenCopyText(r){
   return parts.join("\n");
 }
 window.buildQimenCopyText = buildQimenCopyText;
+
+/* v2.293.0 结果页建筑师 stub：引擎在 mod-extra（__bzArchEngine），主包只转发；
+ * 模块未就绪时异步补跑，加载失败则保持原平铺形态（不丢卡）。 */
+window._bzArchitect=function(){
+  if(window.__bzArchEngine){ try{ window.__bzArchEngine(); }catch(_e){} return; }
+  if(window.__ensureMod){ window.__ensureMod('extra').then(function(){ try{ window.__bzArchEngine&&window.__bzArchEngine(); }catch(_e){} })['catch'](function(){}); }
+};
 
 function copyResult(){
   const activePage = Array.prototype.slice.call(document.querySelectorAll('.page')).find(function(p){ return getComputedStyle(p).display !== 'none'; });
@@ -38737,6 +38747,177 @@ function _minorInnerSVG(suit, num) {
 </script>
 <script>
 /* @BUILD:extra */
+/* ═══ v2.293.0 结果页建筑师引擎：八字结果 ~30 张平铺卡按主题归入四大分区 + 粘性分区导航 ═══
+ * 问题：卡片按代码追加顺序平铺、懒加载卡垫底、同主题卡相隔十几张、无导航。
+ * 方案：不动任何卡片生成函数；渲染后按「卡片标题/id/class 特征」分类移入分区容器；
+ *       MutationObserver 兜住 mod-chart/mod-extra 懒加载卡——何时到达都归回自己的分区。
+ * 失败兜底：整体 try/catch，异常时页面保持原平铺形态，不丢任何卡。 */
+window.__bzArchEngine = (function(){
+  var SECS=[
+    {key:'chart',icon:'☯',name:'命盘',desc:'专业排盘数据：四柱、五行、十神、神煞、合冲、格局——想核对细节看这里'},
+    {key:'self',icon:'🪞',name:'读懂自己',desc:'白话叙事：日主性格、时辰人格、日柱、人生四幕、一命一书'},
+    {key:'time',icon:'🕰',name:'运势节奏',desc:'大运、流年、流月：什么时候发力，什么时候蓄力'},
+    {key:'act',icon:'🧭',name:'行动参考',desc:'今日建议、问命、人生模拟器，以及与星盘的两套语言对照'}
+  ];
+  function titleOf(n){
+    try{
+      var t=n.querySelector&&n.querySelector('.card-title,summary,.act-title');
+      if(t&&t.textContent.replace(/\s+/g,' ').trim()) return t.textContent.replace(/\s+/g,' ').trim();
+    }catch(_e){}
+    return (n.textContent||'').replace(/\s+/g,' ').trim().slice(0,80);
+  }
+  function classify(n){
+    var id=n.id||'', cls=(typeof n.className==='string')?n.className:'', t=titleOf(n);
+    if(id==='bzLifeNavSlot'||cls.indexOf('lnv-card')>=0||t.indexOf('运势节奏图')>=0) return ['time',5,0];
+    if(id==='geoRelSlot'||t.indexOf('四柱连线')>=0) return ['chart',51,0];
+    if(id==='ssDeepSlot'||t.indexOf('十神逐个说')>=0) return ['chart',32,1];
+    if(t.indexOf('四柱八字')>=0) return ['chart',10,0];
+    if(t.indexOf('五行分布')>=0) return ['chart',20,0];
+    if(t.indexOf('雷达图')>=0) return ['chart',21,0];
+    if(t.indexOf('太极图')>=0) return ['chart',22,1];
+    if(t.indexOf('十神分布')>=0) return ['chart',30,0];
+    if(t.indexOf('十神组合')>=0) return ['chart',31,0];
+    if(t.indexOf('神煞')===0) return ['chart',40,0];
+    if(t.indexOf('合冲刑害')>=0) return ['chart',50,0];
+    if(t.indexOf('格局判定')>=0) return ['chart',60,0];
+    if(t.indexOf('特殊格局')>=0) return ['chart',61,0];
+    if(t.indexOf('命局体检')>=0) return ['chart',70,0];
+    if(t.indexOf('日 · 性格')>=0) return ['self',10,0];
+    if(t.indexOf('时的人')>=0) return ['self',20,0];
+    if(t.indexOf('你的日柱')>=0) return ['self',30,0];
+    if(t.indexOf('人生四幕')>=0||t.indexOf('四柱宫位')>=0) return ['self',40,0];
+    if(t.indexOf('一命一书')>=0) return ['self',50,0];
+    if(t.indexOf('大运 (')>=0) return ['time',20,0];
+    if(t.indexOf('流年 (未来12年')>=0) return ['time',30,0];
+    if(t.indexOf('流月运势')>=0) return ['time',40,0];
+    if(t.indexOf('未来 12 个月的节奏')>=0) return ['time',41,0];
+    if(t.indexOf('换年大卡')>=0) return ['time',50,0];
+    if(cls.indexOf('act-suggest-box')>=0||t.indexOf('今日具体行动建议')>=0) return ['act',10,0];
+    if(t.indexOf('问命')>=0) return ['act',20,0];
+    if(t.indexOf('人生模拟器')>=0) return ['act',30,0];
+    if(t.indexOf('两套语言对照')>=0) return ['act',40,0];
+    return ['act',900,0];
+  }
+  function pinOf(n){
+    var t=titleOf(n), cls=(typeof n.className==='string')?n.className:'';
+    if(t.indexOf('30 秒看懂你的命')>=0||t.indexOf('你的命，一页纸')>=0) return 'top';
+    if(cls.indexOf('hint')>=0||cls.indexOf('foot-disclaimer')>=0) return 'bot';
+    return '';
+  }
+  function fold(n){
+    if(n.tagName==='DETAILS'||n.getAttribute('data-bzfolded')) return n;
+    if(!n.textContent.replace(/\s+/g,'').length) return n;
+    var d=document.createElement('details');
+    d.className='bz-arch-fold';
+    d.setAttribute('data-bzpri',n.getAttribute('data-bzpri')||'0');
+    d.setAttribute('data-bzfolded','1');
+    var sm=document.createElement('summary');
+    sm.textContent=titleOf(n)+'（点开）';
+    d.appendChild(sm);
+    if(n.parentNode) n.parentNode.insertBefore(d,n);
+    d.appendChild(n);
+    return d;
+  }
+  function place(n,body,c){
+    n.setAttribute('data-bzpri',c[1]);
+    var el=c[2]?fold(n):n;
+    body.appendChild(el);
+  }
+  function sortBody(body){
+    var arr=Array.prototype.slice.call(body.children).map(function(n,i){ return {n:n,i:i,p:+(n.getAttribute('data-bzpri')||900)}; });
+    arr.sort(function(a,b){ return a.p-b.p||a.i-b.i; });
+    arr.forEach(function(x){ body.appendChild(x.n); });
+  }
+  var obs=null,timer=null,root=null;
+  function tidy(){
+    if(!root||!root.parentNode) return;
+    if(obs) obs.disconnect();
+    try{
+      var nav=root.querySelector(':scope > .bz-arch-nav');
+      if(nav){
+        var bodies={};
+        SECS.forEach(function(s){ var sec=root.querySelector('#bzsec-'+s.key); if(sec) bodies[s.key]=sec.querySelector('.bz-arch-body'); });
+        Array.prototype.slice.call(root.children).forEach(function(n){
+          if(n===nav||n.classList.contains('bz-arch-sec')||n.getAttribute('data-bzpin')) return;
+          var pin=pinOf(n);
+          if(pin){ n.setAttribute('data-bzpin',pin); if(pin==='top') root.insertBefore(n,nav); else root.appendChild(n); return; }
+          var c=classify(n), body=bodies[c[0]];
+          if(body) place(n,body,c);
+        });
+        SECS.forEach(function(s){
+          var body=bodies[s.key]; if(!body) return;
+          Array.prototype.slice.call(body.children).forEach(function(n){
+            if(n.getAttribute('data-bzpri')) return;
+            var c=classify(n);
+            if(c[0]!==s.key){ var b2=bodies[c[0]]; if(b2) place(n,b2,c); }
+            else { n.setAttribute('data-bzpri',c[1]); if(c[2]) fold(n); }
+          });
+          sortBody(body);
+        });
+        var tb=document.querySelector('.topbar');
+        var topH=tb?tb.offsetHeight:0;
+        nav.style.top=topH+'px';
+        var navH=nav.offsetHeight||44;
+        SECS.forEach(function(s){
+          var sec=root.querySelector('#bzsec-'+s.key); if(!sec) return;
+          var body=sec.querySelector('.bz-arch-body');
+          var cnt=body?body.children.length:0;
+          sec.style.display=cnt?'':'none';
+          sec.style.scrollMarginTop=(topH+navH+10)+'px';
+          var chip=nav.querySelector('.bz-arch-chip[data-sec="'+s.key+'"]');
+          if(chip){ chip.style.display=cnt?'':'none'; var b=chip.querySelector('b'); if(b) b.textContent=cnt; }
+        });
+      }
+    }catch(_e){}
+    if(obs) obs.observe(root,{childList:true,subtree:true});
+  }
+  function watch(){
+    if(typeof MutationObserver==='undefined') return;
+    obs=new MutationObserver(function(){
+      if(timer) clearTimeout(timer);
+      timer=setTimeout(function(){ timer=null; tidy(); },80);
+    });
+    obs.observe(root,{childList:true,subtree:true});
+  }
+  function install(){
+    try{
+      root=document.getElementById('bz-result');
+      if(!root) return;
+      if(obs){ obs.disconnect(); obs=null; }
+      if(timer){ clearTimeout(timer); timer=null; }
+      if(root.querySelector(':scope > .bz-arch-nav')){ tidy(); watch(); return; }
+      var nav=document.createElement('div');
+      nav.className='bz-arch-nav';
+      nav.innerHTML='<span class="bz-arch-navlabel">快速跳转</span>'+SECS.map(function(s){
+        return '<button type="button" class="bz-arch-chip" data-sec="'+s.key+'">'+s.icon+' '+s.name+' <b>0</b></button>';
+      }).join('');
+      nav.addEventListener('click',function(e){
+        var chip=e.target&&e.target.closest?e.target.closest('.bz-arch-chip'):null;
+        if(!chip) return;
+        var sec=root.querySelector('#bzsec-'+chip.getAttribute('data-sec'));
+        if(sec){ sec.classList.remove('bz-arch-closed'); sec.scrollIntoView({behavior:'smooth',block:'start'}); }
+      });
+      root.appendChild(nav);
+      SECS.forEach(function(s){
+        var sec=document.createElement('section');
+        sec.className='bz-arch-sec'; sec.id='bzsec-'+s.key;
+        sec.innerHTML='<div class="bz-arch-head" role="button" tabindex="0" aria-expanded="true">'
+          +'<span class="bz-arch-ic">'+s.icon+'</span><span class="bz-arch-name">'+s.name+'</span>'
+          +'<span class="bz-arch-chev">▾</span></div>'
+          +'<div class="bz-arch-desc">'+s.desc+'</div>'
+          +'<div class="bz-arch-body"></div>';
+        sec.querySelector('.bz-arch-head').addEventListener('click',function(){
+          sec.classList.toggle('bz-arch-closed');
+          this.setAttribute('aria-expanded',sec.classList.contains('bz-arch-closed')?'false':'true');
+        });
+        root.appendChild(sec);
+      });
+      tidy(); watch();
+    }catch(_e){}
+  }
+  return install;
+})();
+
 /* ═══ 写日记（极简多本日记本，v2.282.0 改名）═══
  * 砍掉聊天气泡/角色/心情/引导/统计等全部前置概念：
  * 1) 一上来就是当前日记本的正文编辑框，光标在末尾，打字实时自动保存，回车正常换行；
