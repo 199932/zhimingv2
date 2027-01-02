@@ -7,7 +7,6 @@
     "test": "python3 tests/core.test.py"
   },
   "devDependencies": {
-    "csso": "5.0.5",
-    "terser": "5.51.4"
+    "terser": "^5.51.4"
   }
 }

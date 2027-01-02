@@ -553,6 +553,20 @@ body.theme-wu .tarot-spread-tab.active{background:var(--pri-light);border-color:
 .ly-entry-go{flex-shrink:0;height:34px;padding:0 14px;border-radius:17px;display:flex;align-items:center;
   font-size:12.5px;font-weight:700;letter-spacing:.08em;color:#1E1408;
   background:linear-gradient(180deg,#F0D79A,#D2A24A);}
+
+/* v2.293.0 九宫遁甲入口（沉浸式奇门，按需加载 mod-jiugong） */
+.jg-entry{display:flex;align-items:center;gap:12px;padding:14px 16px;margin:12px 0;cursor:pointer;
+  border-radius:var(--radius);border:1px solid rgba(232,212,138,.52);
+  background:linear-gradient(135deg,#2A1E3A 0%,#1A1324 55%,#0B0812 100%);
+  box-shadow:0 6px 22px rgba(12,8,26,.36);transition:transform .18s ease,border-color .2s ease;}
+.jg-entry:hover{transform:translateY(-1px);border-color:#E8D0A8;}
+.jg-entry:active{transform:scale(.985);}
+.jg-entry-txt{flex:1;min-width:0;}
+.jg-entry-txt b{display:block;font-size:16px;letter-spacing:.26em;color:#F3E4C2;font-weight:800;}
+.jg-entry-txt i{display:block;font-style:normal;font-size:11.5px;color:#B89C86;margin-top:4px;letter-spacing:.04em;}
+.jg-entry-go{flex-shrink:0;height:34px;padding:0 14px;border-radius:17px;display:flex;align-items:center;
+  font-size:12.5px;font-weight:700;letter-spacing:.08em;color:#2B1D0E;
+  background:linear-gradient(180deg,#F3DC9C,#D4A94A);}
 @media (prefers-reduced-motion:reduce){
   .section.active{animation:none;}
   .tarot-card{transition:none;}
@@ -3152,7 +3166,7 @@ body[data-skin] #dailyStickCard .card-title{white-space:nowrap;flex-shrink:0;}
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.292.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.294.0</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -3392,7 +3406,11 @@ body[data-skin] #dailyStickCard .card-title{white-space:nowrap;flex-shrink:0;}
     </form></div>
 
 
-    <div class="result" id="qm-result"></div>
+    <div class="jg-entry" role="button" tabindex="0" aria-label="进入九宫遁甲沉浸式奇门" onclick="window.__openJiugong && window.__openJiugong()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.__openJiugong&&window.__openJiugong();}">
+      <div class="jg-entry-txt"><b>九宫遁甲</b><i>沉浸式奇门 · 九宫落位、八门九星八神各归其宫</i></div>
+      <span class="jg-entry-go">入局 ›</span>
+    </div>
+        <div class="result" id="qm-result"></div>
     <div class="foot-disclaimer">※ 奇门排盘结果仅供娱乐参考，流派众多，版本差异属正常现象</div>
   </div>
   <!-- 趣味互动 -->
@@ -4270,7 +4288,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.292.0-20270101'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.294.0-20270102'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -8337,6 +8355,15 @@ window.__openMingpan = function(){
     if (!window.__ensureMod) return;
     window.__ensureMod('mingpan').then(function(){ if (window.__mingpanSanctum) window.__mingpanSanctum.open(); })
       .catch(function(){ try{ showToast('命盘加载失败，请刷新后重试', 'warn', 2200); }catch(_e){} });
+  }catch(_e){}
+};
+
+/* v2.293.0 九宫遁甲：沉浸式奇门（懒加载 mod-jiugong，点「入局」才拉） */
+window.__openJiugong = function(){
+  try{
+    if (!window.__ensureMod) return;
+    window.__ensureMod('jiugong').then(function(){ if (window.__jiugongSanctum) window.__jiugongSanctum.open(); })
+      .catch(function(){ try{ showToast('遁甲局加载失败，请刷新后重试', 'warn', 2200); }catch(_e){} });
   }catch(_e){}
 };
 
@@ -44855,6 +44882,517 @@ function close(){
 
 window.__mingpanSanctum = { open:open, close:close, isOpen:function(){ return S.open; } };
 /* 入口钩子 window.__openMingpan 在核心块（负责懒加载本模块），此处不重复定义 */
+})();
+</script>
+</body>
+</html>
+<script>
+/* @BUILD:jiugong */
+/* ═══════════════════════════════════════════════════════════════════════════
+   九宫遁甲 · 沉浸式奇门排局（懒加载模块，勿手改）
+   - 九宫（洛书）逐宫落位：八神 / 天盘干 / 九星 / 八门 / 地盘干
+   - 值符星宫金框、值使门宫虚线框；中宫寄坤二
+   - 断辞完全复用核心引擎：写回奇门表单 → calcQimen() → 抓 #qm-result 进卷帘
+   - 音效全 Web Audio 实时合成（零音频文件）
+   入口：window.__jiugongSanctum.open()
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function(){
+'use strict';
+if(window.__jiugongSanctum) return;
+
+var $ = function(s, r){ return (r || document).querySelector(s); };
+var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); };
+var pad = function(n){ n = +n || 0; return (n < 10 ? '0' : '') + n; };
+var reduceMotion = function(){ try{ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(_e){ return false; } };
+var STRIP = /[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{25A0}-\u{25FF}\u{2600}-\u{2647}\u{2654}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE00}-\u{FE0F}\u{200D}]/gu;
+
+/* 宫序（洛书 3x3 排布）与宫名映射 */
+var GONG = {1:'坎一',2:'坤二',3:'震三',4:'巽四',5:'中五',6:'乾六',7:'兑七',8:'艮八',9:'离九'};
+var ORDER = [4,9,2,3,5,7,8,1,6];
+/* 9 音：五声 + 高八度四声（宫商角徵羽） */
+var PENT = [261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99];
+
+/* ───────────────────────── 1. 样式（运行时注入） ───────────────────────── */
+var CSS = [
+'.jg-root{position:fixed;inset:0;z-index:999996;overflow:hidden;display:none;',
+  'background:radial-gradient(130% 96% at 50% -10%,#2A1E3A 0%,#16101F 46%,#07050A 100%);',
+  'color:#F2E8D6;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;',
+  '-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none;}',
+'.jg-root.on{display:block;animation:jgFade .55s ease both;}',
+'@keyframes jgFade{from{opacity:0}to{opacity:1}}',
+'.jg-neb{position:absolute;inset:-20%;pointer-events:none;opacity:.22;}',
+'.jg-neb i{position:absolute;border-radius:50%;display:block;filter:blur(60px);}',
+'.jg-neb i:nth-child(1){left:6%;top:10%;width:58%;height:60%;background:radial-gradient(closest-side,rgba(158,110,214,.55),rgba(158,110,214,0));animation:jgD1 38s ease-in-out infinite alternate;}',
+'.jg-neb i:nth-child(2){right:2%;top:32%;width:52%;height:56%;background:radial-gradient(closest-side,rgba(214,160,86,.48),rgba(214,160,86,0));animation:jgD2 42s ease-in-out infinite alternate;}',
+'@keyframes jgD1{to{transform:translate(6%, -4%)}}',
+'@keyframes jgD2{to{transform:translate(-4%, 6%)}}',
+'.jg-stars{position:absolute;inset:0;pointer-events:none;opacity:.65;',
+  'background-image:radial-gradient(1.2px 1.2px at 20% 18%,#F5E9C6 100%,transparent),',
+    'radial-gradient(1.1px 1.1px at 64% 30%,#EADBC0 100%,transparent),',
+    'radial-gradient(.9px .9px at 78% 62%,#F2E5C8 100%,transparent),',
+    'radial-gradient(1px 1px at 38% 78%,#E8D7B0 100%,transparent),',
+    'radial-gradient(.8px .8px at 12% 55%,#F5E9C6 100%,transparent),',
+    'radial-gradient(1.3px 1.3px at 88% 85%,#EFE0C1 100%,transparent),',
+    'radial-gradient(.7px .7px at 48% 8%,#E4D2AC 100%,transparent),',
+    'radial-gradient(.9px .9px at 72% 14%,#EFD9A8 100%,transparent);}',
+'.jg-glow{position:absolute;left:50%;top:34%;width:min(100vw,540px);height:min(100vw,540px);margin:-25vw 0 0 -50vw;pointer-events:none;',
+  'background:radial-gradient(closest-side,rgba(232,212,138,.14),rgba(232,212,138,0));}',
+'.jg-top{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;align-items:center;gap:8px;z-index:6;',
+  'background:linear-gradient(180deg,rgba(7,5,10,.86),rgba(7,5,10,0));}',
+'.jg-ib{width:38px;height:38px;border-radius:50%;border:1px solid rgba(232,212,138,.36);background:rgba(28,20,40,.7);color:#F3E4C2;',
+  'display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex-shrink:0;transition:background .2s,border-color .2s,transform .15s;}',
+'.jg-ib:hover{background:rgba(58,40,90,.8);border-color:rgba(232,212,138,.76);}',
+'.jg-ib:active{transform:scale(.93);}',
+'.jg-ib.off{opacity:.5;}',
+'.jg-ib svg{display:block;}',
+'.jg-tt{flex:1;min-width:0;text-align:center;line-height:1.25;}',
+'.jg-tt b{display:block;font-size:15px;letter-spacing:.34em;text-indent:.34em;color:#F6ECCE;font-weight:800;}',
+'.jg-tt i{display:block;font-style:normal;font-size:11px;color:#B49C80;letter-spacing:.08em;margin-top:2px;}',
+'.jg-stage{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:10px;',
+  'padding:calc(62px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));box-sizing:border-box;',
+  'overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;transition:opacity .45s ease;}',
+'.jg-root[data-phase="intro"] .jg-stage{opacity:0;pointer-events:none;}',
+'.jg-id{font-size:11.5px;color:#A99BC0;letter-spacing:.04em;text-align:center;line-height:1.65;}',
+'.jg-id b{color:#F3E4C2;font-weight:700;}',
+'.jg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;width:min(92vw,360px);}',
+'.jg-p{position:relative;aspect-ratio:1/1.02;border-radius:10px;border:1px solid rgba(232,212,138,.14);',
+  'background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01));',
+  'padding:6px 8px;box-sizing:border-box;opacity:0;transform:translateY(14px) scale(.92);',
+  'transition:border-color .3s,background .3s,box-shadow .3s;}',
+'.jg-root[data-phase="cast"] .jg-p, .jg-root[data-phase="chart"] .jg-p{animation:jgLand .5s cubic-bezier(.2,.85,.25,1) both;animation-delay:var(--d,0ms);}',
+'@keyframes jgLand{0%{opacity:0;transform:translateY(18px) scale(.86);filter:blur(3px)}55%{opacity:1;filter:none}100%{opacity:1;transform:none}}',
+'.jg-p.zf{border-color:rgba(240,215,154,.85);box-shadow:0 0 20px rgba(232,212,138,.28),inset 0 0 16px rgba(232,212,138,.07);}',
+'.jg-p.zs{border-color:rgba(150,200,255,.7);border-style:dashed;box-shadow:0 0 14px rgba(150,200,255,.24);}',
+'.jg-p.mid{background:rgba(232,212,138,.06);border-color:rgba(232,212,138,.3);}',
+'.jg-shen{position:absolute;top:5px;left:7px;font-size:10px;color:#9E92B8;letter-spacing:.04em;}',
+'.jg-tgan{position:absolute;top:3px;right:7px;font-size:17px;font-weight:800;color:#F6ECCE;letter-spacing:.06em;',
+  'font-family:"Songti SC","STSong","Noto Serif CJK SC",serif;text-shadow:0 0 12px rgba(232,212,138,.55);}',
+'.jg-xing{position:absolute;top:27px;left:50%;transform:translateX(-50%);font-size:11px;color:#C9B9D8;letter-spacing:.1em;white-space:nowrap;}',
+'.jg-men{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:700;color:#F3E4C2;letter-spacing:.1em;}',
+'.jg-dgan{position:absolute;bottom:5px;left:7px;font-size:10.5px;color:#8F82A6;letter-spacing:.06em;}',
+'.jg-gn{position:absolute;bottom:5px;right:7px;font-size:8.5px;color:#6E638A;letter-spacing:.02em;}',
+'.jg-p.mid .jg-xing{color:#F3E4C2;font-size:13px;font-weight:700;}',
+'.jg-p.mid .jg-men{bottom:auto;top:48%;transform:translate(-50%,-50%);font-size:10px;color:#B89C86;}',
+'.jg-ge{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:min(92vw,360px);margin:2px 0;}',
+'.jg-tag{font-size:11px;padding:3px 10px;border-radius:12px;letter-spacing:.08em;}',
+'.jg-tag.good{color:#96E2B4;border:1px solid rgba(95,201,138,.5);background:rgba(95,201,138,.1);}',
+'.jg-tag.bad{color:#FF9E8B;border:1px solid rgba(255,107,82,.5);background:rgba(255,107,82,.09);}',
+'.jg-ft{font-size:11px;color:#9C93B8;text-align:center;line-height:1.7;margin:4px 0 2px;letter-spacing:.04em;}',
+'.jg-ft b{color:#F3E4C2;font-weight:700;}',
+'.jg-cta{width:min(90vw,360px);margin:14px 0 4px;padding:13px 0;border:0;border-radius:22px;cursor:pointer;',
+  'font-size:14px;font-weight:800;letter-spacing:.26em;text-indent:.26em;color:#2B1D0E;',
+  'background:linear-gradient(180deg,#F3DC9C,#D4A94A);box-shadow:0 6px 22px rgba(212,169,74,.3);z-index:5;}',
+'.jg-cta:active{transform:scale(.98);}',
+'.jg-cta.hide{display:none;}',
+'.jg-intro{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;',
+  'padding:calc(72px + env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom));box-sizing:border-box;',
+  'transition:opacity .5s ease,transform .6s cubic-bezier(.2,.8,.2,1);}',
+'.jg-root:not([data-phase="intro"]) .jg-intro{opacity:0;transform:scale(1.05);pointer-events:none;}',
+'.jg-h1{font-size:28px;letter-spacing:.44em;text-indent:.44em;color:#F6ECCE;font-weight:800;margin:0;text-shadow:0 0 28px rgba(232,212,138,.36);}',
+'.jg-sub{font-size:12.5px;color:#B49C80;letter-spacing:.12em;text-align:center;line-height:1.95;margin:0;}',
+'.jg-q{width:100%;max-width:320px;padding:11px 13px;border-radius:12px;border:1px solid rgba(232,212,138,.28);background:rgba(255,255,255,.04);',
+  'color:#F3E4C2;font-size:13.5px;line-height:1.6;resize:none;font-family:inherit;}',
+'.jg-q::placeholder{color:#8B7F9B;}',
+'.jg-btn{padding:13px 40px;border:0;border-radius:24px;cursor:pointer;font-size:14.5px;font-weight:800;letter-spacing:.24em;text-indent:.24em;',
+  'color:#2B1D0E;background:linear-gradient(180deg,#F3DC9C,#D4A94A);box-shadow:0 7px 24px rgba(212,169,74,.32);}',
+'.jg-btn:active{transform:scale(.97);}',
+'.jg-btn.ghost{background:transparent;border:1px solid rgba(232,212,138,.4);color:#F3E4C2;box-shadow:none;}',
+'.jg-rule{font-size:10.5px;color:#6E638A;text-align:center;line-height:1.8;margin:0;}',
+'.jg-sheet{position:absolute;left:0;right:0;bottom:0;z-index:9;max-height:78%;display:flex;flex-direction:column;',
+  'border-radius:18px 18px 0 0;background:#14111F;border-top:1px solid rgba(232,212,138,.32);',
+  'box-shadow:0 -12px 40px rgba(0,0,0,.6);transform:translateY(104%);transition:transform .45s cubic-bezier(.2,.85,.25,1);}',
+'.jg-sheet.on{transform:none;}',
+'.jg-shd{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px;flex-shrink:0;}',
+'.jg-sht{font-size:13px;letter-spacing:.3em;color:#F3E4C2;font-weight:700;}',
+'.jg-mini{padding:5px 12px;border-radius:14px;border:1px solid rgba(232,212,138,.4);background:transparent;color:#F3E4C2;font-size:11.5px;cursor:pointer;}',
+'.jg-sbd{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 10px calc(16px + env(safe-area-inset-bottom));touch-action:pan-y;}',
+'.jg-book{background:#F7F2E7;border-radius:12px;padding:10px 10px 6px;color:#2A2118;',
+  '--card:#FFFDF7;--bg:#F3EDDE;--text:#2A2118;--text-sub:#4F4130;--text-hint:#6B5D49;--pri:#8A5A12;',
+  '--card-border:rgba(120,90,40,.2);--radius:12px;--good:#3E9B5E;--warn:#B8791B;--bad:#C0392B;}',
+'.jg-book .card{box-shadow:none;margin-bottom:8px;}',
+'.jg-confirm{position:absolute;inset:0;z-index:12;display:none;align-items:center;justify-content:center;background:rgba(4,3,8,.72);padding:24px;}',
+'.jg-confirm.on{display:flex;}',
+'.jg-confirm>div{background:#191529;border:1px solid rgba(232,212,138,.36);border-radius:16px;padding:18px;max-width:330px;width:100%;box-sizing:border-box;text-align:center;}',
+'.jg-confirm p{margin:0 0 14px;font-size:13.5px;color:#F3E4C2;line-height:1.7;}',
+'.jg-row{display:flex;gap:10px;justify-content:center;}',
+'.jg-row .jg-btn{padding:10px 26px;font-size:13px;letter-spacing:.14em;text-indent:.14em;}',
+'@media (prefers-reduced-motion:reduce){.jg-root.on{animation:none;} .jg-p{animation:none!important;opacity:1;transform:none;filter:none;} .jg-neb i{animation:none;} .jg-sheet{transition:none;}}'
+];
+function injectCSS(){
+  if(document.getElementById('jgStyle')) return;
+  var st = document.createElement('style');
+  st.id = 'jgStyle';
+  st.type = 'text/css';
+  st.textContent = CSS.join('\n');
+  document.head.appendChild(st);
+}
+
+/* ───────────────────────── 2. 音效（程序合成） ───────────────────────── */
+var AC = null, UNLOCKED = false;
+function muted(){ try{ return localStorage.getItem('zhiming_v2_jg_mute') === '1'; }catch(_e){ return false; } }
+function ctx(){
+  var C = window.AudioContext || window.webkitAudioContext;
+  if(!C) return null;
+  if(AC && (AC.state === 'closed' || AC.state === 'interrupted')) AC = null;
+  if(!AC){ try{ AC = new C(); }catch(_e){ return null; } }
+  return AC;
+}
+function unlock(){
+  try{
+    try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(_e0){}
+    var ac = ctx(); if(!ac) return;
+    if(ac.state !== 'running' && ac.resume){ var p = ac.resume(); if(p && p.catch) p.catch(function(){}); }
+    if(!UNLOCKED){
+      UNLOCKED = true;
+      var b = ac.createBuffer(1, 1, ac.sampleRate || 44100);
+      var s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0);
+    }
+  }catch(_e){}
+}
+function sfx(kind, a){
+  if(muted()) return;
+  try{
+    var ac = ctx(); if(!ac) return;
+    if(ac.state !== 'running'){ try{ var pr = ac.resume(); if(pr && pr.catch) pr.catch(function(){}); }catch(_e0){} }
+    var t = ac.currentTime + 0.02;
+    var out = ac.createGain(); out.gain.value = 1.6; out.connect(ac.destination);
+    var tone = function(t0, dur, f, type, peak, slide){
+      var o = ac.createOscillator(); o.type = type || 'sine';
+      o.frequency.setValueAtTime(f, t0);
+      if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, slide), t0 + dur);
+      var g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(peak, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + dur + 0.05);
+    };
+    if(kind === 'open'){
+      tone(t, 1.3, 146.83, 'sine', 0.12);
+      tone(t + 0.05, 1.1, 220, 'sine', 0.055);
+      tone(t + 0.14, 0.95, 293.66, 'sine', 0.032);
+    } else if(kind === 'place'){
+      var f = a || 392;
+      tone(t, 0.38, f, 'triangle', 0.09);
+      tone(t, 0.24, f * 2, 'sine', 0.028);
+    } else if(kind === 'ring'){
+      [261.63, 329.63, 392, 523.25].forEach(function(fq, i){ tone(t + i * 0.06, 1.3, fq, 'sine', 0.06); });
+    } else if(kind === 'done'){
+      tone(t, 1.95, 261.63, 'sine', 0.09);
+      tone(t + 0.05, 1.7, 392, 'sine', 0.05);
+      tone(t + 0.12, 1.6, 523.25, 'sine', 0.04);
+      tone(t + 0.22, 1.3, 783.99, 'sine', 0.02);
+    } else if(kind === 'tick'){
+      tone(t, 0.09, 880, 'sine', 0.04);
+    }
+  }catch(_e){}
+}
+
+/* ───────────────────────── 3. 状态 ───────────────────────── */
+var S = {
+  root:null, open:false, phase:'intro', r:null, q:'', gender:'男',
+  time:null, cityLng:116.407, cityName:'',
+  timers:[], bodyOverflow:'', alive:false, audBound:false, bookHTML:''
+};
+function T(fn, ms){
+  var id = setTimeout(function(){
+    S.timers = S.timers.filter(function(x){ return x !== id; });
+    try{ fn(); }catch(_e){}
+  }, ms);
+  S.timers.push(id); return id;
+}
+function clearTimers(){
+  S.timers.forEach(function(id){ try{ clearTimeout(id); }catch(_e){} });
+  S.timers = [];
+}
+
+/* ───────────────────────── 4. 取数（当前时刻 + 表单城市） ───────────────────────── */
+function nowForm(){
+  var t = new Date();
+  var sel = document.getElementById('qm-city');
+  var lng = 116.407, nm = '北京';
+  if(sel && sel.options.length){
+    var v = parseFloat(sel.value);
+    if(!isNaN(v) && v !== 0){ lng = v; nm = sel.options[sel.selectedIndex].textContent || nm; }
+  } else {
+    var bz = document.getElementById('bz-city');
+    if(bz && bz.options.length){
+      var v2 = parseFloat(bz.value);
+      if(!isNaN(v2) && v2 !== 0){ lng = v2; nm = bz.options[bz.selectedIndex].textContent || nm; }
+    }
+  }
+  var ge = document.querySelector('input[name="qm-gender"]:checked');
+  return { time:t, cityLng:lng, cityName:nm, gender: ge ? ge.value : '男' };
+}
+
+/* ───────────────────────── 5. 九宫 HTML ───────────────────────── */
+function gridHTML(r){
+  var h = '';
+  ORDER.forEach(function(g, i){
+    var tp = (r.tianpan && r.tianpan[g]) || {};
+    var cls = 'jg-p' + (g === 5 ? ' mid' : '') + (g === r.zhiFuGong ? ' zf' : '') + (g === r.zhiShiGong ? ' zs' : '');
+    if(g === 5){
+      h += '<div class="' + cls + '" data-g="' + g + '" style="--d:' + (i * 95) + 'ms">' +
+        '<span class="jg-gn">中五</span>' +
+        '<span class="jg-xing">中宫</span>' +
+        '<span class="jg-men">寄坤二</span>' +
+        '<span class="jg-dgan">' + esc(r.dipan && r.dipan[5] || '') + '</span></div>';
+    } else {
+      var xing = tp.xing || '';
+      if(g === 2 && r.tianpanXing && r.tianpanXing[5] === '天禽' && xing.indexOf('禽') < 0){
+        xing = xing ? xing + '(禽)' : '天芮(禽)';
+      }
+      h += '<div class="' + cls + '" data-g="' + g + '" style="--d:' + (i * 95) + 'ms">' +
+        '<span class="jg-shen">' + esc((r.bashen && r.bashen[g]) || '') + '</span>' +
+        '<span class="jg-tgan">' + esc(tp.tianGan || '') + '</span>' +
+        '<span class="jg-xing">' + esc(xing) + '</span>' +
+        '<span class="jg-men">' + esc((r.bamen && r.bamen[g]) || '') + '</span>' +
+        '<span class="jg-dgan">' + esc((r.dipan && r.dipan[g]) || '') + '</span>' +
+        '<span class="jg-gn">' + GONG[g] + '</span></div>';
+    }
+  });
+  return h;
+}
+
+function metaHTML(r, p){
+  var t = p.time;
+  var dunCN = r.dun === 'YANG' ? '阳遁' : '阴遁';
+  var juCN = dunCN + ' ' + (r.juNum || '?') + ' 局';
+  var h = '<b>' + t.getFullYear() + '-' + pad(t.getMonth()+1) + '-' + pad(t.getDate()) + '</b> ' +
+    '<b>' + pad(t.getHours()) + ':' + pad(t.getMinutes()) + '</b>（' + esc(p.cityName) + '）<br>' +
+    '<s>' + esc(juCN) + ' · ' + esc(r.sanyuan || '') + ' · ' + esc(r.jieqi || '') +
+    ' · ' + esc(r.pillars.y) + ' ' + esc(r.pillars.m) + ' ' + esc(r.pillars.d) + ' ' + esc(r.pillars.h) + '</s>';
+  return h;
+}
+
+function geHTML(r){
+  var tags = '';
+  (r.goodGe || []).forEach(function(n){ tags += '<span class="jg-tag good">' + esc(n) + '</span>'; });
+  (r.badGe || []).forEach(function(n){ tags += '<span class="jg-tag bad">' + esc(n) + '</span>'; });
+  if(!tags) tags = '<span class="jg-tag" style="color:#8F82A6;border:1px solid rgba(255,255,255,.12);">本局无明显吉凶格</span>';
+  return tags;
+}
+
+function ftHTML(r){
+  var fn = function(g){ return g === 5 ? '坤二' : GONG[g] || ''; };
+  return '值符 <b>' + esc(r.zhiFuXing || '') + '</b> · ' + esc(fn(r.zhiFuGong)) + '宫 ' +
+    '｜ 值使 <b>' + esc(r.zhiShiMen || '') + '门</b> · ' + esc(fn(r.zhiShiGong)) + '宫' +
+    (r.trueSolar ? (' ｜ 真太阳时 ' + esc(r.trueSolar)) : '');
+}
+
+/* ───────────────────────── 6. 写回表单 + 触发核心渲染 ───────────────────────── */
+function writeForm(){
+  var t = S.time;
+  var set = function(id, v){ var el = document.getElementById(id); if(el) el.value = v; };
+  set('qm-year', t.getFullYear()); set('qm-month', t.getMonth()+1); set('qm-day', t.getDate());
+  set('qm-hour', t.getHours()); set('qm-minute', t.getMinutes());
+  var g = document.querySelector('input[name="qm-gender"][value="' + S.gender + '"]');
+  if(g) g.checked = true;
+  var q = document.getElementById('qm-question'); if(q) q.value = S.q || '';
+  var sel = document.getElementById('qm-city');
+  if(sel){
+    var lng = String(S.cityLng);
+    var has = false;
+    for(var i = 0; i < sel.options.length; i++){
+      if(sel.options[i].value === lng){ has = true; break; }
+    }
+    if(!has){
+      var o = document.createElement('option');
+      o.value = lng; o.textContent = S.cityName || '起局地';
+      sel.insertBefore(o, sel.firstChild);
+    }
+    sel.value = lng;
+  }
+}
+
+/* ───────────────────────── 7. 解读卷帘（复用核心 calcQimen 渲染） ───────────────────────── */
+function openSheet(){
+  if(!S.r) return;
+  var bd = $('.jg-sbd', S.root);
+  if(!S.bookHTML){
+    try{
+      writeForm();
+      if(typeof window.calcQimen === 'function') window.calcQimen();
+      var el = document.getElementById('qm-result');
+      var h = el ? el.innerHTML : '';
+      S.bookHTML = String(h).replace(STRIP, '');
+    }catch(_e){ S.bookHTML = ''; }
+  }
+  bd.innerHTML = S.bookHTML
+    ? '<div class="jg-book">' + S.bookHTML + '</div>'
+    : '<div class="jg-book"><div class="card"><div class="card-title">断辞暂不可用</div><div class="desc-text">请关闭后回到奇门页重试</div></div></div>';
+  $('.jg-sheet', S.root).classList.add('on');
+  bd.scrollTop = 0;
+  sfx('tick');
+}
+function closeSheet(){
+  if(!S.root) return;
+  var sh = $('.jg-sheet', S.root);
+  if(sh) sh.classList.remove('on');
+  sfx('tick');
+}
+
+/* ───────────────────────── 8. 仪式（逐宫落位） ───────────────────────── */
+function begin(){
+  if(S.phase !== 'intro' || !S.r) return;
+  S.alive = true;
+  S.root.setAttribute('data-phase', 'cast');
+  S.phase = 'cast';
+  sfx('open');
+  /* 9 宫，每宫 95ms，音高随 pent 序列 */
+  for(var i = 0; i < ORDER.length; i++){
+    (function(k){ T(function(){ if(S.alive && S.phase === 'cast') sfx('place', PENT[k]); }, 180 + k * 95); })(i);
+  }
+  T(function(){ if(S.phase === 'cast') sfx('ring'); }, 180 + ORDER.length * 95 + 140);
+  T(function(){
+    if(S.phase !== 'cast' || !S.alive) return;
+    S.phase = 'chart';
+    S.root.setAttribute('data-phase', 'chart');
+    var cta = $('.jg-cta', S.root);
+    if(cta) cta.classList.remove('hide');
+    sfx('done');
+  }, 180 + ORDER.length * 95 + 700);
+}
+
+/* ───────────────────────── 9. DOM 构建与事件绑定 ───────────────────────── */
+function build(){
+  injectCSS();
+  if(!S.audBound){
+    S.audBound = true;
+    var u = function(){ unlock(); };
+    try{
+      window.addEventListener('pointerdown', u, {capture:true, passive:true});
+      window.addEventListener('touchstart', u, {capture:true, passive:true});
+      window.addEventListener('keydown', u, {capture:true});
+    }catch(_e0){}
+  }
+  if(S.root) return;
+  var r = document.createElement('div');
+  r.className = 'jg-root';
+  r.setAttribute('data-phase', 'intro');
+  r.innerHTML =
+    '<div class="jg-neb"><i></i><i></i></div>' +
+    '<div class="jg-stars"></div>' +
+    '<div class="jg-glow"></div>' +
+    '<div class="jg-top">' +
+      '<button class="jg-ib" data-act="close" aria-label="离开遁甲"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+      '<div class="jg-tt"><b>九宫遁甲</b><i>时家奇门 · 九宫飞布</i></div>' +
+      '<button class="jg-ib" data-act="mute" aria-label="音效开关"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18 6.8a7.4 7.4 0 0 1 0 10.4"/></svg></button>' +
+    '</div>' +
+    '<div class="jg-stage">' +
+      '<div class="jg-id"></div>' +
+      '<div class="jg-grid"></div>' +
+      '<div class="jg-ge"></div>' +
+      '<div class="jg-ft"></div>' +
+      '<button class="jg-cta hide" data-act="read">观 断 辞</button>' +
+    '</div>' +
+    '<div class="jg-intro">' +
+      '<h1 class="jg-h1">九宫遁甲</h1>' +
+      '<p class="jg-sub">静心 · 默念所问之事<br>九宫落位，八门九星八神各归其宫</p>' +
+      '<textarea class="jg-q" rows="2" maxlength="60" placeholder="想问什么？（可留空）"></textarea>' +
+      '<button class="jg-btn" data-act="begin">起 局</button>' +
+      '<p class="jg-rule">以此刻问事之时起局 · 时家奇门 · 拆补法定局 · 转盘 · 值符值使</p>' +
+    '</div>' +
+    '<div class="jg-sheet">' +
+      '<div class="jg-shd"><span class="jg-sht">断 辞</span><button class="jg-mini" data-act="sheetdown">收起</button></div>' +
+      '<div class="jg-sbd"></div>' +
+    '</div>' +
+    '<div class="jg-confirm"><div><p>离开遁甲局？本次排局不会保存。</p><div class="jg-row">' +
+      '<button class="jg-btn ghost" data-act="stay">继续</button><button class="jg-btn" data-act="leave">离开</button></div></div></div>';
+  document.body.appendChild(r);
+  S.root = r;
+  r.addEventListener('click', function(e){
+    var t = e.target;
+    var nb = t && t.closest ? t.closest('[data-act]') : null;
+    var act = nb ? nb.getAttribute('data-act') : null;
+    if(act){
+      if(act === 'close'){ if(S.phase === 'cast' || S.phase === 'chart'){ $('.jg-confirm', r).classList.add('on'); } else close(); return; }
+      if(act === 'stay'){ $('.jg-confirm', r).classList.remove('on'); return; }
+      if(act === 'leave'){ $('.jg-confirm', r).classList.remove('on'); close(); return; }
+      if(act === 'mute'){ toggleMute(); return; }
+      if(act === 'begin'){ begin(); return; }
+      if(act === 'read'){ openSheet(); return; }
+      if(act === 'sheetdown'){ closeSheet(); return; }
+    }
+  });
+  window.addEventListener('keydown', S._kd = function(e){
+    if(!S.open) return;
+    if(e.key === 'Escape'){
+      var cf = $('.jg-confirm', r);
+      if(cf.classList.contains('on')){ cf.classList.remove('on'); return; }
+      if($('.jg-sheet', r).classList.contains('on')){ closeSheet(); return; }
+      if(S.phase === 'cast' || S.phase === 'chart'){ cf.classList.add('on'); return; }
+      close();
+    }
+  });
+}
+
+function toggleMute(){
+  var m = !muted();
+  try{ localStorage.setItem('zhiming_v2_jg_mute', m ? '1' : '0'); }catch(_e){}
+  var b = $('.jg-ib[data-act="mute"]', S.root);
+  if(b) b.classList.toggle('off', m);
+  if(!m) sfx('tick');
+}
+
+/* ───────────────────────── 10. 开关 ───────────────────────── */
+function open(){
+  try{
+    build();
+    var f = nowForm();
+    S.time = f.time; S.cityLng = f.cityLng; S.cityName = f.cityName; S.gender = f.gender;
+    var q = document.getElementById('qm-question');
+    S.q = q ? (q.value || '').trim() : '';
+    if(typeof window.qimenCalc !== 'function'){
+      try{ if(window.showToast) window.showToast('奇门引擎未就绪，请稍后再试', 'warn', 2200); }catch(_e){}
+      return;
+    }
+    var r;
+    try{
+      r = window.qimenCalc({
+        y: S.time.getFullYear(), m: S.time.getMonth() + 1, d: S.time.getDate(),
+        h: S.time.getHours(), minute: S.time.getMinutes(),
+        cityLng: S.cityLng, gender: S.gender, question: S.q
+      });
+    }catch(_e){}
+    if(!r || !r.pillars){
+      try{ if(window.showToast) window.showToast('遁甲局排算失败，请稍后重试', 'warn', 2200); }catch(_e){}
+      return;
+    }
+    S.r = r; S.bookHTML = ''; S.alive = false;
+    S.open = true;
+    S.bodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    S.root.style.display = 'block';
+    S.root.classList.add('on');
+    S.root.setAttribute('data-phase', 'intro');
+    S.phase = 'intro';
+    var grid = $('.jg-grid', S.root); if(grid) grid.innerHTML = gridHTML(r);
+    var idEl = $('.jg-id', S.root); if(idEl) idEl.innerHTML = metaHTML(r, {time:S.time, cityName:S.cityName});
+    var ge = $('.jg-ge', S.root); if(ge) ge.innerHTML = geHTML(r);
+    var ft = $('.jg-ft', S.root); if(ft) ft.innerHTML = ftHTML(r);
+    var qIn = $('.jg-q', S.root); if(qIn) qIn.value = S.q || '';
+    var cta = $('.jg-cta', S.root); if(cta) cta.classList.add('hide');
+    $('.jg-sheet', S.root).classList.remove('on');
+    $('.jg-confirm', S.root).classList.remove('on');
+    var mb = $('.jg-ib[data-act="mute"]', S.root);
+    if(mb) mb.classList.toggle('off', muted());
+    if(AC && AC.state === 'running'){ sfx('open'); }
+  }catch(e){
+    try{ if(window.showToast) window.showToast('遁甲局开启失败：' + (e && e.message || e), 'error', 2400); }catch(_e){}
+  }
+}
+
+function close(){
+  if(!S.open) return;
+  S.open = false; S.alive = false;
+  clearTimers();
+  try{ if(navigator.audioSession) navigator.audioSession.type = 'auto'; }catch(_e){}
+  if(S.root){ S.root.classList.remove('on'); S.root.style.display = 'none'; }
+  try{ document.body.style.overflow = S.bodyOverflow || ''; }catch(_e2){}
+}
+
+window.__jiugongSanctum = { open:open, close:close, isOpen:function(){ return S.open; } };
+/* 入口钩子 window.__openJiugong 在核心块（负责懒加载本模块），此处不重复定义 */
 })();
 </script>
 </body>

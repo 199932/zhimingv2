@@ -450,6 +450,18 @@ body.theme-wu .tarot-spread-tab.active{background:var(--pri-light);border-color:
 .ly-entry-go{flex-shrink:0;height:34px;padding:0 14px;border-radius:17px;display:flex;align-items:center;
   font-size:12.5px;font-weight:700;letter-spacing:.08em;color:#1E1408;
   background:linear-gradient(180deg,#F0D79A,#D2A24A);}
+.jg-entry{display:flex;align-items:center;gap:12px;padding:14px 16px;margin:12px 0;cursor:pointer;
+  border-radius:var(--radius);border:1px solid rgba(232,212,138,.52);
+  background:linear-gradient(135deg,#2A1E3A 0%,#1A1324 55%,#0B0812 100%);
+  box-shadow:0 6px 22px rgba(12,8,26,.36);transition:transform .18s ease,border-color .2s ease;}
+.jg-entry:hover{transform:translateY(-1px);border-color:#E8D0A8;}
+.jg-entry:active{transform:scale(.985);}
+.jg-entry-txt{flex:1;min-width:0;}
+.jg-entry-txt b{display:block;font-size:16px;letter-spacing:.26em;color:#F3E4C2;font-weight:800;}
+.jg-entry-txt i{display:block;font-style:normal;font-size:11.5px;color:#B89C86;margin-top:4px;letter-spacing:.04em;}
+.jg-entry-go{flex-shrink:0;height:34px;padding:0 14px;border-radius:17px;display:flex;align-items:center;
+  font-size:12.5px;font-weight:700;letter-spacing:.08em;color:#2B1D0E;
+  background:linear-gradient(180deg,#F3DC9C,#D4A94A);}
 @media (prefers-reduced-motion:reduce){
   .section.active{animation:none;}
   .tarot-card{transition:none;}
