@@ -3140,6 +3140,32 @@ body[data-skin] #dailyStickCard .card-title{white-space:nowrap;flex-shrink:0;}
   .sk-card,.sk-card:hover{transition:none;transform:none;}
   .pv-forest .pv-note,.pv-forest .pv-tag,.pv-forest .pv-tape{transition:none;}
 }
+/* ═══ v2.294.0 结果页建筑师：四大分区 + 粘性分区导航（全走主题变量，兼容各皮肤） ═══ */
+.bz-arch-nav{position:sticky;top:54px;z-index:30;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;margin:0 0 14px;background:var(--header-bg,var(--card));border:1px solid var(--card-border);border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);}
+.bz-arch-navlabel{font-size:10.5px;color:var(--text-hint);flex:none;letter-spacing:1px;}
+.bz-arch-chip{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:16px;border:1px solid var(--card-border);background:var(--card);color:var(--text);font-size:12px;cursor:pointer;min-height:30px;font-family:inherit;}
+.bz-arch-chip b{font-size:10.5px;color:var(--text-hint);font-weight:600;}
+.bz-arch-chip:active{background:var(--pri-light);}
+.bz-arch-sec{margin:0 0 18px;scroll-margin-top:110px;}
+.bz-arch-head{display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 12px;border-radius:12px 12px 0 0;background:var(--pri-light);border:1px solid var(--card-border);border-bottom:none;user-select:none;-webkit-user-select:none;}
+.bz-arch-ic{font-size:16px;line-height:1;}
+.bz-arch-name{font-family:var(--serif);font-size:15px;font-weight:800;color:var(--pri-dark);letter-spacing:2px;}
+.bz-arch-chev{margin-left:auto;color:var(--text-hint);font-size:12px;transition:transform .2s;}
+.bz-arch-closed .bz-arch-chev{transform:rotate(-90deg);}
+.bz-arch-desc{font-size:11px;color:var(--text-hint);line-height:1.6;padding:6px 12px;border:1px solid var(--card-border);border-top:none;border-bottom:none;background:var(--card);}
+.bz-arch-body{padding:10px 0 0;}
+.bz-arch-closed .bz-arch-desc,.bz-arch-closed .bz-arch-body{display:none;}
+.bz-arch-closed .bz-arch-head{border-radius:12px;border-bottom:1px solid var(--card-border);}
+.bz-arch-fold{margin-bottom:12px;}
+.bz-arch-fold>summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--pri);padding:9px 12px;border:1px dashed var(--card-border);border-radius:10px;background:var(--card);list-style:none;}
+.bz-arch-fold>summary::-webkit-details-marker{display:none;}
+.bz-arch-fold>summary::before{content:"▸ ";color:var(--text-hint);}
+.bz-arch-fold[open]>summary::before{content:"▾ ";}
+.bz-arch-fold[open]>summary{margin-bottom:8px;}
+.bz-arch-fold:not([open])>.card{display:none;}
+.bz-arch-fold>.card>.card-title{display:none;}
+.mp-book .bz-arch-nav{position:static;}
+@media (prefers-reduced-motion:reduce){ .bz-arch-chev{transition:none;} }
 </style>
 </head>
 <body class="theme-light">
@@ -38825,8 +38851,14 @@ window.__bzArchEngine = (function(){
     if(t.indexOf('两套语言对照')>=0) return ['act',40,0];
     return ['act',900,0];
   }
+  function pinRank(n){
+    var id=n.id||'', cls=(typeof n.className==='string')?n.className:'';
+    if(id==='bzLifeNavCard'||id==='bzLifeNavSlot'||cls.indexOf('lnv-card')>=0) return 0;
+    return 9;
+  }
   function pinOf(n){
     var t=titleOf(n), cls=(typeof n.className==='string')?n.className:'';
+    if(pinRank(n)===0) return 'top';
     if(t.indexOf('30 秒看懂你的命')>=0||t.indexOf('你的命，一页纸')>=0) return 'top';
     if(cls.indexOf('hint')>=0||cls.indexOf('foot-disclaimer')>=0) return 'bot';
     return '';
@@ -38867,10 +38899,14 @@ window.__bzArchEngine = (function(){
         Array.prototype.slice.call(root.children).forEach(function(n){
           if(n===nav||n.classList.contains('bz-arch-sec')||n.getAttribute('data-bzpin')) return;
           var pin=pinOf(n);
-          if(pin){ n.setAttribute('data-bzpin',pin); if(pin==='top') root.insertBefore(n,nav); else root.appendChild(n); return; }
+          if(pin){ n.setAttribute('data-bzpin',pin); n.setAttribute('data-bzprk',pinRank(n)); if(pin!=='top') root.appendChild(n); return; }
           var c=classify(n), body=bodies[c[0]];
           if(body) place(n,body,c);
         });
+        /* 1.5) 置顶区按 rank 排序紧贴 nav 上方：运势节奏卡(rank0)恒为第一张 */
+        var tops=Array.prototype.slice.call(root.querySelectorAll(':scope > [data-bzpin="top"]'));
+        tops.sort(function(a,b){ return (+(a.getAttribute('data-bzprk')||9))-(+(b.getAttribute('data-bzprk')||9)); });
+        tops.forEach(function(el){ root.insertBefore(el,nav); });
         SECS.forEach(function(s){
           var body=bodies[s.key]; if(!body) return;
           Array.prototype.slice.call(body.children).forEach(function(n){
@@ -38924,6 +38960,8 @@ window.__bzArchEngine = (function(){
         var sec=root.querySelector('#bzsec-'+chip.getAttribute('data-sec'));
         if(sec){ sec.classList.remove('bz-arch-closed'); sec.scrollIntoView({behavior:'smooth',block:'start'}); }
       });
+      var _lnv0=document.getElementById('bzLifeNavSlot');
+      if(_lnv0&&_lnv0.parentNode===root){ _lnv0.setAttribute('data-bzpin','top'); _lnv0.setAttribute('data-bzprk','0'); root.insertBefore(_lnv0,root.firstChild); }
       root.appendChild(nav);
       SECS.forEach(function(s){
         var sec=document.createElement('section');
