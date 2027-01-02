@@ -3694,7 +3694,7 @@ body[data-skin] #dailyStickCard .card-title{white-space:nowrap;flex-shrink:0;}
 </div>
 <!-- ===== 顶部栏 ===== -->
 <div class="topbar">
-  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.293.0</span></div>
+  <div class="brand">知命 V2<span style="font-size:9px;opacity:.5;margin-left:3px;">v2.293.1</span></div>
 
   <!-- Streak 计数器已移除（用户反馈没用）——数据仍记录于 zhiming_v2_streak_data -->
   <div class="today" id="topToday">加载中...</div>
@@ -4816,7 +4816,7 @@ const DEBUG=false;const _log=(...a)=>{if(DEBUG)console.log(...a)};const _warn=(.
 // 用户手势标记：无手势时浏览器会拦截 navigator.vibrate，仅在用户已交互后启用振动反馈
 window.__userTapped=false;['touchstart','click'].forEach(function(ev){window.addEventListener(ev,function(){window.__userTapped=true;},{capture:true,passive:true});});
 
-const ZHIMING_BUILD = 'v2.293.0-20270102'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
+const ZHIMING_BUILD = 'v2.293.1-20270102'; // 由 build.js 从 banner 版本自动派生；此处为源码占位，构建时覆盖
 
 // ===== E1: 全局错误拦截 =====
 window._errLog=[];
@@ -45360,6 +45360,18 @@ var CSS = [
 '.jg-tag.bad{color:#FF9E8B;border:1px solid rgba(255,107,82,.5);background:rgba(255,107,82,.09);}',
 '.jg-ft{font-size:11px;color:#9C93B8;text-align:center;line-height:1.7;margin:4px 0 2px;letter-spacing:.04em;}',
 '.jg-ft b{color:#F3E4C2;font-weight:700;}',
+/* v2.293.1 十二时辰横滑 + 点宫看宫义 */
+'.jg-shi{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;max-width:min(94vw,368px);margin:2px 0 0;}',
+'.jg-sh{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11.5px;cursor:pointer;',
+  'border:1px solid rgba(232,212,138,.2);color:#A99BC0;background:rgba(255,255,255,.03);transition:border-color .2s,background .2s,color .2s;}',
+'.jg-sh:hover{border-color:rgba(232,212,138,.6);color:#F3E4C2;}',
+'.jg-sh.cur{border-color:#E8D48A;color:#1B1408;font-weight:800;background:linear-gradient(180deg,#F3DC9C,#D4A94A);}',
+'.jg-pal{width:min(92vw,360px);min-height:20px;font-size:11.5px;color:#C9B9D8;line-height:1.75;margin:2px 0 0;text-align:left;}',
+'.jg-pal .jg-ph{color:#F3E4C2;font-weight:700;letter-spacing:.06em;margin-bottom:2px;}',
+'.jg-pr{margin:1px 0;}',
+'.jg-pr i{display:inline-block;font-style:normal;color:#F3E4C2;margin-right:6px;padding:0 6px;border-radius:8px;border:1px solid rgba(232,212,138,.28);font-size:10.5px;}',
+'.jg-pm{font-size:10.5px;color:#8F82A6;margin-top:2px;}',
+'.jg-p.sel{border-color:rgba(240,215,154,.9);box-shadow:0 0 18px rgba(232,212,138,.3);}',
 '.jg-cta{width:min(90vw,360px);margin:14px 0 4px;padding:13px 0;border:0;border-radius:22px;cursor:pointer;',
   'font-size:14px;font-weight:800;letter-spacing:.26em;text-indent:.26em;color:#2B1D0E;',
   'background:linear-gradient(180deg,#F3DC9C,#D4A94A);box-shadow:0 6px 22px rgba(212,169,74,.3);z-index:5;}',
@@ -45397,7 +45409,7 @@ var CSS = [
 '.jg-confirm p{margin:0 0 14px;font-size:13.5px;color:#F3E4C2;line-height:1.7;}',
 '.jg-row{display:flex;gap:10px;justify-content:center;}',
 '.jg-row .jg-btn{padding:10px 26px;font-size:13px;letter-spacing:.14em;text-indent:.14em;}',
-'@media (prefers-reduced-motion:reduce){.jg-root.on{animation:none;} .jg-p{animation:none!important;opacity:1;transform:none;filter:none;} .jg-neb i{animation:none;} .jg-sheet{transition:none;}}'
+'@media (prefers-reduced-motion:reduce){.jg-root.on{animation:none;} .jg-p{animation:none!important;opacity:1;transform:none;filter:none;} .jg-neb i{animation:none;} .jg-sheet{transition:none;} .jg-sh{transition:none;}}'
 ];
 function injectCSS(){
   if(document.getElementById('jgStyle')) return;
@@ -45504,6 +45516,41 @@ function nowForm(){
   return { time:t, cityLng:lng, cityName:nm, gender: ge ? ge.value : '男' };
 }
 
+/* v2.293.1 十二时辰（正点小时）与宫义文案（八神/九星/八门各一句人话，零恐吓词） */
+var SHI = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+var SHI_HOUR = [0,2,4,6,8,10,12,14,16,18,20,22];
+var SHEN_T = {
+  '值符':'主事的主心骨——事情的关键人物或关键环节，顺着它走最省力。',
+  '腾蛇':'变数与反复——计划容易临时改口，留一手备用方案。',
+  '太阴':'暗中助力——有人背后帮忙，或事情宜低调推进，别声张。',
+  '六合':'合作与撮合——找人搭伙、谈条件、定下来在这一宫最顺。',
+  '白虎':'阻力与压力——这一宫的事推进费力，别硬碰，换个时间或换个方式。',
+  '玄武':'模糊与隐瞒——信息可能不完整，先核实再决定，别凭猜。',
+  '九地':'沉淀与守——适合攒实力、做长线，不急着露头。',
+  '九天':'舒展与上行——适合主动出击、扩大范围、往高处走。'
+};
+var XING_T = {
+  '天蓬':'胆大敢闯——适合开拓，但也容易冲动，先算好代价。',
+  '天芮':'问题所在——这里藏着要处理的毛病，先看清再动手。',
+  '天冲':'快与冲——节奏快、见效快，也容易急躁。',
+  '天辅':'学习与辅助——适合请教、进修、找资料、靠人帮。',
+  '天禽':'居中统筹——适合做协调、抓总，不宜偏执一端。',
+  '天心':'决断与调养——适合做决定，也适合调理身体。',
+  '天柱':'支撑与口舌——适合立规矩、谈判，也容易有争执。',
+  '天任':'踏实承载——适合守成、扛责任、慢工出细活。',
+  '天英':'显达与虚火——容易出彩，也容易烧过头，注意分寸。'
+};
+var MEN_T = {
+  '休':'休养与平稳——宜缓一缓、养精蓄锐，不宜强推。',
+  '生':'生长与财源——适合开始新事、谈钱、投入。',
+  '伤':'损伤与竞争——容易有摩擦或损耗，别赌气。',
+  '杜':'遮蔽与保密——适合藏一手、内部处理，不宜公开。',
+  '景':'文书与显现——适合写方案、露面、造声势。',
+  '死':'终结与停摆——事情到这里容易卡住，宜收尾不宜开新。',
+  '惊':'惊动与口舌——容易起争议或消息惊扰，先稳住。',
+  '开':'开张与通达——适合启动、公开、往前走。'
+};
+
 /* ───────────────────────── 5. 九宫 HTML ───────────────────────── */
 function gridHTML(r){
   var h = '';
@@ -45557,6 +45604,78 @@ function ftHTML(r){
   return '值符 <b>' + esc(r.zhiFuXing || '') + '</b> · ' + esc(fn(r.zhiFuGong)) + '宫 ' +
     '｜ 值使 <b>' + esc(r.zhiShiMen || '') + '门</b> · ' + esc(fn(r.zhiShiGong)) + '宫' +
     (r.trueSolar ? (' ｜ 真太阳时 ' + esc(r.trueSolar)) : '');
+}
+
+/* v2.293.1 十二时辰横滑：当前局时支高亮 */
+function shiHTML(r){
+  var cur = r.shiZhi || '', h = '';
+  for(var i = 0; i < SHI.length; i++){
+    h += '<span class="jg-sh' + (SHI[i] === cur ? ' cur' : '') + '" data-shi="' + i + '">' + SHI[i] + '</span>';
+  }
+  return h;
+}
+
+/* v2.293.1 点宫看宫义 */
+function palaceHTML(g){
+  var r = S.r; if(!r) return '';
+  var tp = (r.tianpan && r.tianpan[g]) || {};
+  var shen = (r.bashen && r.bashen[g]) || '';
+  var xing = tp.xing || '';
+  var men = (r.bamen && r.bamen[g]) || '';
+  var tg = tp.tianGan || '', dg = (r.dipan && r.dipan[g]) || '';
+  var head = '<b>' + (GONG[g] || '') + '</b>' +
+    (g === r.zhiFuGong ? ' · 值符宫' : '') + (g === r.zhiShiGong ? ' · 值使宫' : '');
+  var rows = '';
+  if(g === 5){
+    rows = '<div class="jg-pr">中宫寄坤二——本宫不单独论事，天禽星随之同动。</div>';
+  } else {
+    if(shen) rows += '<div class="jg-pr"><i>' + esc(shen) + '</i>' + esc(SHEN_T[shen] || '') + '</div>';
+    if(xing) rows += '<div class="jg-pr"><i>' + esc(xing) + '</i>' + esc(XING_T[xing] || '') + '</div>';
+    if(men) rows += '<div class="jg-pr"><i>' + esc(men) + '门</i>' + esc(MEN_T[men] || '') + '</div>';
+  }
+  var tail = '<div class="jg-pm">天盘 ' + esc(tg || '—') + ' ｜ 地盘 ' + esc(dg || '—') + '</div>';
+  return '<div class="jg-ph">' + head + '</div>' + rows + tail;
+}
+
+/* v2.293.1 换时辰重排整局（日期不变，只换时辰正点） */
+function recast(shiIdx){
+  if(S.phase !== 'chart' || !S.time) return;
+  var i = +shiIdx;
+  if(isNaN(i) || i < 0 || i > 11) return;
+  var t = new Date(S.time.getTime());
+  t.setHours(SHI_HOUR[i], 0, 0, 0);
+  var r;
+  try{
+    r = window.qimenCalc({
+      y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate(),
+      h: t.getHours(), minute: 0,
+      cityLng: S.cityLng, gender: S.gender, question: S.q
+    });
+  }catch(_e){}
+  if(!r || !r.pillars) return;
+  S.time = t; S.r = r; S.bookHTML = ''; S.alive = true;
+  var grid = $('.jg-grid', S.root); if(grid) grid.innerHTML = gridHTML(r);
+  var idEl = $('.jg-id', S.root); if(idEl) idEl.innerHTML = metaHTML(r, {time:S.time, cityName:S.cityName});
+  var ge = $('.jg-ge', S.root); if(ge) ge.innerHTML = geHTML(r);
+  var ft = $('.jg-ft', S.root); if(ft) ft.innerHTML = ftHTML(r);
+  var shi = $('.jg-shi', S.root); if(shi) shi.innerHTML = shiHTML(r);
+  var pal = $('.jg-pal', S.root); if(pal) pal.innerHTML = '';
+  $$('.jg-p', S.root).forEach(function(x){ x.classList.remove('sel'); });
+  /* 落位动画重播（缩短间隔） */
+  clearTimers();
+  S.root.setAttribute('data-phase', 'cast');
+  S.phase = 'cast';
+  for(var k = 0; k < ORDER.length; k++){
+    (function(n){ T(function(){ if(S.alive && S.phase === 'cast') sfx('place', PENT[n]); }, 120 + n * 70); })(k);
+  }
+  T(function(){
+    if(S.phase !== 'cast') return;
+    S.phase = 'chart';
+    S.root.setAttribute('data-phase', 'chart');
+    var cta = $('.jg-cta', S.root); if(cta) cta.classList.remove('hide');
+  }, 120 + ORDER.length * 70 + 500);
+  /* 卷帘若开着，同步刷新断辞 */
+  try{ if($('.jg-sheet', S.root).classList.contains('on')) openSheet(); }catch(_e2){}
 }
 
 /* ───────────────────────── 6. 写回表单 + 触发核心渲染 ───────────────────────── */
@@ -45661,8 +45780,10 @@ function build(){
     '<div class="jg-stage">' +
       '<div class="jg-id"></div>' +
       '<div class="jg-grid"></div>' +
+      '<div class="jg-shi"></div>' +
       '<div class="jg-ge"></div>' +
       '<div class="jg-ft"></div>' +
+      '<div class="jg-pal"></div>' +
       '<button class="jg-cta hide" data-act="read">观 断 辞</button>' +
     '</div>' +
     '<div class="jg-intro">' +
@@ -45670,7 +45791,7 @@ function build(){
       '<p class="jg-sub">静心 · 默念所问之事<br>九宫落位，八门九星八神各归其宫</p>' +
       '<textarea class="jg-q" rows="2" maxlength="60" placeholder="想问什么？（可留空）"></textarea>' +
       '<button class="jg-btn" data-act="begin">起 局</button>' +
-      '<p class="jg-rule">以此刻问事之时起局 · 时家奇门 · 拆补法定局 · 转盘 · 值符值使</p>' +
+      '<p class="jg-rule">以此刻问事之时起局 · 时家奇门 · 拆补法定局 · 转盘 · 值符值使<br>点时辰可换局 · 点任一宫看宫义</p>' +
     '</div>' +
     '<div class="jg-sheet">' +
       '<div class="jg-shd"><span class="jg-sht">断 辞</span><button class="jg-mini" data-act="sheetdown">收起</button></div>' +
@@ -45692,6 +45813,19 @@ function build(){
       if(act === 'begin'){ begin(); return; }
       if(act === 'read'){ openSheet(); return; }
       if(act === 'sheetdown'){ closeSheet(); return; }
+    }
+    /* v2.293.1 时辰胶囊 → 换时辰重排 */
+    var sh = t && t.closest ? t.closest('.jg-sh') : null;
+    if(sh && S.r){ recast(sh.getAttribute('data-shi')); return; }
+    /* v2.293.1 点宫 → 宫义面板 */
+    var pp = t && t.closest ? t.closest('.jg-p') : null;
+    if(pp && S.r){
+      var gg = +pp.getAttribute('data-g');
+      var pal = $('.jg-pal', S.root);
+      if(pal) pal.innerHTML = palaceHTML(gg);
+      $$('.jg-p', S.root).forEach(function(x){ x.classList.toggle('sel', x === pp); });
+      sfx('place', PENT[(gg - 1) % 9]);
+      return;
     }
   });
   window.addEventListener('keydown', S._kd = function(e){
@@ -45750,6 +45884,8 @@ function open(){
     var idEl = $('.jg-id', S.root); if(idEl) idEl.innerHTML = metaHTML(r, {time:S.time, cityName:S.cityName});
     var ge = $('.jg-ge', S.root); if(ge) ge.innerHTML = geHTML(r);
     var ft = $('.jg-ft', S.root); if(ft) ft.innerHTML = ftHTML(r);
+    var shi = $('.jg-shi', S.root); if(shi) shi.innerHTML = shiHTML(r);
+    var pal = $('.jg-pal', S.root); if(pal) pal.innerHTML = '';
     var qIn = $('.jg-q', S.root); if(qIn) qIn.value = S.q || '';
     var cta = $('.jg-cta', S.root); if(cta) cta.classList.add('hide');
     $('.jg-sheet', S.root).classList.remove('on');

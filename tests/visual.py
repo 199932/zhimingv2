@@ -93,11 +93,35 @@ def main():
             ctx.add_init_script(LONGTASK_JS)
             pg = ctx.new_page()
             pg.goto('http://127.0.0.1:8899/index.html?v=visual-%s' % key, wait_until='domcontentloaded', timeout=45000)
-            pg.wait_for_timeout(4200)
+            # 坑235：固定等待会被「模块到货时序」打穿——today 页 6~7% 假红。
+            # 改为等网络空闲后再等固定时间，并在截图后做稳定性校验（两次一致才认）。
+            try:
+                pg.wait_for_load_state('networkidle', timeout=15000)
+            except Exception:
+                pass
+            pg.wait_for_timeout(3200)
             pg.evaluate("(function(k){ if(window.switchTab) window.switchTab(k); window.scrollTo(0,0); })('%s')" % tab)
             pg.wait_for_timeout(2600)
             tmp = os.path.join(BASE, '.tmp_%s.png' % key)
-            pg.screenshot(path=tmp, full_page=False)
+            # 稳定性校验：连拍两张，像素差 < 0.3% 才认；否则再等 1.2s 重拍（最多 3 轮）
+            from PIL import Image as _Im, ImageChops as _IC
+            for _try in range(3):
+                pg.screenshot(path=tmp, full_page=False)
+                _chk = os.path.join(BASE, '.chk_%s.png' % key)
+                pg.screenshot(path=_chk, full_page=False)
+                try:
+                    _a = _Im.open(tmp).convert('RGB'); _b = _Im.open(_chk).convert('RGB')
+                    _h = _IC.difference(_a, _b).convert('L').histogram()
+                    _ratio = sum(_h[24:]) / (_a.size[0] * _a.size[1])
+                except Exception:
+                    _ratio = 0.0
+                try:
+                    os.remove(_chk)
+                except OSError:
+                    pass
+                if _ratio < 0.003:
+                    break
+                pg.wait_for_timeout(1200)
             if key == 'today-1200':
                 last_perf = pg.evaluate(PERF_JS)
             ctx.close()

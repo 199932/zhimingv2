@@ -1,5 +1,10 @@
-const CACHE = 'zhiming_v2_e64a84177c12';
-const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.da1ce040.js', './assets/mod-health.fb9307db.js', './assets/mod-chart.d61f2260.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.5f8ea942.js', './assets/mod-strokes.86f24d39.js', './assets/mod-extra.aac1e2d1.js', './assets/mod-tarot.fb636863.js', './assets/mod-liuyao.721715af.js', './assets/mod-mingpan.f137aa13.js', './assets/mod-jiugong.f6ebcbcb.js', './assets/style.ce25a1d0.css'];
+<<<<<<< HEAD
+const CACHE = 'zhiming_v2_4d4039995ff4';
+const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.22fca5a0.js', './assets/mod-health.fb9307db.js', './assets/mod-chart.d61f2260.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.5f8ea942.js', './assets/mod-strokes.86f24d39.js', './assets/mod-extra.aac1e2d1.js', './assets/mod-tarot.fb636863.js', './assets/mod-liuyao.721715af.js', './assets/mod-mingpan.f137aa13.js', './assets/mod-jiugong.afa613b0.js', './assets/style.ce25a1d0.css'];
+=======
+const CACHE = 'zhiming_v2_040a6fc58d8b';
+const PRECACHE = ['./', './index.html', './widget.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './donate-qr.png', './assets/app.14e9690e.js', './assets/mod-health.fb9307db.js', './assets/mod-chart.d61f2260.js', './assets/mod-cities.0508c575.js', './assets/mod-zh.5f8ea942.js', './assets/mod-strokes.86f24d39.js', './assets/mod-extra.aac1e2d1.js', './assets/mod-tarot.fb636863.js', './assets/mod-liuyao.721715af.js', './assets/mod-mingpan.f137aa13.js', './assets/mod-jiugong.afa613b0.js', './assets/style.e795ace8.css'];
+>>>>>>> a4e5932 (v2.293.1 九宫遁甲增强：十二时辰横滑换局 + 点宫看宫义；修 package.json 钉版本；视觉基线加固)
 
 self.addEventListener('install', e => {
   e.waitUntil(

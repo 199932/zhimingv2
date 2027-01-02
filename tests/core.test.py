@@ -4117,6 +4117,73 @@ try:
         check('T166e 关闭零残留（隐藏 / 还原滚动 / 零报错）',
               all(jg_closed.values()) and len(t166_errs) == 0, 'closed=%s errs=%s' % (jg_closed, t166_errs[:2]))
         t166_ctx.close()
+        # ---------- T167 九宫遁甲时辰横滑与点宫宫义（v2.293.1） ----------
+        # 守护点：①12 枚时辰胶囊且当前时支高亮 1 枚；②点另一时辰 → 整局重排（时柱/值符值使可变化、
+        #        高亮移位、九宫重绘）；③点宫 → 宫义面板有内容且选中态 1 个；④关闭零残留零报错。
+        t167_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        t167_pg = t167_ctx.new_page()
+        t167_errs = []
+        t167_pg.on('pageerror', lambda e: t167_errs.append(str(e)))
+        t167_pg.goto(f'http://localhost:{PORT}/index.html?v=t167' + str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        t167_pg.wait_for_timeout(2200)
+        t167_pg.evaluate("window.switchTab('cn'); window.switchSec('cn','cn4');")
+        t167_pg.evaluate("window.__openJiugong()")
+        t167_pg.wait_for_function("typeof window.__jiugongSanctum === 'object'", timeout=15000)
+        t167_pg.wait_for_timeout(600)
+        t167_pg.click('.jg-btn[data-act="begin"]')
+        t167_pg.wait_for_function("document.querySelector('.jg-root').getAttribute('data-phase')==='chart'", timeout=15000)
+        t167_pg.wait_for_timeout(400)
+        jg_shi0 = t167_pg.evaluate("""() => ({
+          n: document.querySelectorAll('.jg-sh').length,
+          cur: document.querySelectorAll('.jg-sh.cur').length,
+          curTxt: ((document.querySelector('.jg-sh.cur')||{}).textContent||''),
+          ft: ((document.querySelector('.jg-ft')||{}).textContent||''),
+          id: ((document.querySelector('.jg-id')||{}).textContent||'')
+        })""")
+        # 找一个与当前不同的时辰点下去
+        t167_pg.evaluate("""() => {
+          const cur = (document.querySelector('.jg-sh.cur')||{}).textContent || '';
+          const all = [...document.querySelectorAll('.jg-sh')];
+          const other = all.find(x => x.textContent !== cur) || all[0];
+          other.click();
+        }""")
+        t167_pg.wait_for_function("document.querySelector('.jg-root').getAttribute('data-phase')==='chart'", timeout=15000)
+        t167_pg.wait_for_timeout(600)
+        jg_shi1 = t167_pg.evaluate("""() => ({
+          cur: document.querySelectorAll('.jg-sh.cur').length,
+          curTxt: ((document.querySelector('.jg-sh.cur')||{}).textContent||''),
+          ft: ((document.querySelector('.jg-ft')||{}).textContent||''),
+          id: ((document.querySelector('.jg-id')||{}).textContent||''),
+          palaces: document.querySelectorAll('.jg-p').length,
+          sel: document.querySelectorAll('.jg-p.sel').length
+        })""")
+        t167_pg.evaluate("document.querySelectorAll('.jg-p')[0].click()")
+        t167_pg.wait_for_timeout(300)
+        jg_pal = t167_pg.evaluate("""() => {
+          const pal = document.querySelector('.jg-pal');
+          const txt = pal ? pal.textContent : '';
+          return { len: txt.length, rows: document.querySelectorAll('.jg-pr').length,
+                   sel: document.querySelectorAll('.jg-p.sel').length,
+                   hasHead: !!document.querySelector('.jg-ph'),
+                   noFear: !/大凶|必败|破产|血光|注定|倒霉/.test(txt) };
+        }""")
+        jg_closed2 = t167_pg.evaluate("""() => { window.__jiugongSanctum.close(); return {
+          hidden: document.querySelector('.jg-root').style.display === 'none',
+          bodyRestored: document.body.style.overflow !== 'hidden',
+          notOpen: !window.__jiugongSanctum.isOpen() }; }""")
+        check('T167a 十二时辰胶囊（12 枚 / 当前时支高亮 1 枚）',
+              jg_shi0['n'] == 12 and jg_shi0['cur'] == 1 and len(jg_shi0['curTxt']) == 1, str(jg_shi0))
+        check('T167b 点时辰换局（高亮移位 / 九宫 9 宫在位 / 时辰串变化）',
+              jg_shi1['cur'] == 1 and jg_shi1['curTxt'] != jg_shi0['curTxt'] and jg_shi1['palaces'] == 9
+              and (jg_shi1['id'] != jg_shi0['id'] or jg_shi1['ft'] != jg_shi0['ft']),
+              'before=%s after=%s' % ({k: jg_shi0[k] for k in ('curTxt','id')}, {k: jg_shi1[k] for k in ('curTxt','id','palaces')}))
+        check('T167c 点宫看宫义（面板有内容 / 选中态 1 个 / 零恐吓词）',
+              jg_pal['len'] > 20 and jg_pal['rows'] >= 1 and jg_pal['sel'] == 1 and jg_pal['hasHead'] and jg_pal['noFear'],
+              str(jg_pal))
+        check('T167d 关闭零残留（隐藏 / 还原滚动 / 零报错）',
+              all(jg_closed2.values()) and len(t167_errs) == 0, 'closed=%s errs=%s' % (jg_closed2, t167_errs[:2]))
+        t167_ctx.close()
+
 
         t165_ctx.close()
         t164_ctx.close()
