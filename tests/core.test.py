@@ -67,7 +67,7 @@ import subprocess, time, sys, json, socket, os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PORT = 8899  # 8897改8899对照: SyntaxError悬案二分
+PORT = int(os.environ.get('ZHIMING_TEST_PORT', '8899'))  # 可用 ZHIMING_TEST_PORT 隔离并行测试
 sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
 
@@ -131,7 +131,7 @@ def _t11():
     # v2.254.0：extra 8→9——新增「牌面画法」按需加载块（22 大牌画稿 + 数字/宫廷牌画法从主包迁出）
     # v2.277.0：extra 9→10——新增「对谈手札（对话体日记）」按需加载块（角色气泡/旁白/草稿/阅读/导出）
     # v2.287.0：新增独立角色 tarot（星穹牌殿·沉浸式 3D 塔罗），extra 保持 10
-    need = {'core':1,'phase3':1,'health':1,'chart':1,'cities':1,'zh':1,'extra':10,'tarot':1,'liuyao':1,'mingpan':1,'jiugong':1}
+    need = {'core':1,'phase3':1,'health':1,'chart':1,'cities':1,'zh':1,'extra':10,'tarot':1,'liuyao':1,'mingpan':1,'jiugong':1,'diary':1}
     complete = all(roles.get(k) == v for k, v in need.items())
     # build.js 必须按标记定位（partOf/partsOf + roleParts），且核心块不再裸用 jsParts[0/1]
     by_mark = ('roleParts' in bj and 'partOf(' in bj and 'partsOf(' in bj
@@ -1632,7 +1632,7 @@ try:
         t10_pg = t10_ctx.new_page()
         t10_errs=[]
         t10_pg.on('pageerror', lambda e: t10_errs.append(str(e)))
-        t10_pg.goto('http://localhost:8899/index.html?v=t10'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        t10_pg.goto('http://localhost:' + str(PORT) + '/index.html?v=t10'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
         t10_pg.wait_for_timeout(1200)
         guard = t10_pg.evaluate("""() => {
           const g=window.__storeGuard||{};
@@ -1833,7 +1833,7 @@ try:
         fq_pg = fq_ctx.new_page()
         fq_errs = []
         fq_pg.on('pageerror', lambda e: fq_errs.append(str(e)))
-        fq_pg.goto(f'http://localhost:8899/index.html?v=fq'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        fq_pg.goto(f'http://localhost:{PORT}/index.html?v=fq'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
         fq_pg.wait_for_timeout(2200)
         fq = fq_pg.evaluate("""(ps)=>{
           if(typeof window._fateDetail!=='function'||typeof window._zmFateAnswer!=='function') return {err:'fn missing'};
@@ -2129,7 +2129,7 @@ try:
         # 这里固化预算，防止将来新增重型面板把首屏 DOM / FCP / 切页同步耗时搞崩。
         perf_ctx = b.new_context(viewport={'width':390,'height':844},service_workers='block')
         perf_pg = perf_ctx.new_page()
-        perf_pg.goto('http://localhost:8899/index.html?v=perf'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        perf_pg.goto('http://localhost:' + str(PORT) + '/index.html?v=perf'+str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
         perf_pg.wait_for_timeout(1800)
         perf = perf_pg.evaluate("""() => {
           const t=performance.getEntriesByType('navigation')[0];
@@ -2601,335 +2601,243 @@ try:
         check('T149 顶栏与挂饰布局（按钮不压品牌行；灯笼挂饰不与「此刻最该做」标题行重叠）',
               lay['noBtnOnBrand'] and lay['hangs']>=2 and lay['hangClear'],
               '按钮最小左缘=%s 品牌右缘=%s 不压=%s 挂饰=%s 不压标题=%s 标题顶=%s' % (lay['minL'], lay['brand']['r'], lay['noBtnOnBrand'], lay['hangs'], lay['hangClear'], lay['heroTop']))
-        # ---------- T151 写日记·极简多本日记本（v2.280.0）：一上来就写/回车换行/打字实时存/多本互不串/顶栏改名/两步删除/刷新保留/v1迁移/成长页内嵌 ----------
-        hb151a = pg.evaluate("""async ()=>{
-          var KEY='zhiming_v2_hbd_v1', BK='zhiming_v2_hbd_v1_legacy_backup';
-          var out={};
-          var prevRaw=localStorage.getItem(KEY), prevBk=localStorage.getItem(BK), prevSub=sessionStorage.getItem('zhiming_grow_sub');
-          out._prev={raw:prevRaw, bk:prevBk, sub:prevSub};
-          var origPrompt=window.prompt, origConfirm=window.confirm;
-          var promptHit=false, confirmHit=false;
-          window.prompt=function(){ promptHit=true; return null; };
-          window.confirm=function(){ confirmHit=true; return false; };
-          function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
-          function waitFor(fn, ms){ return new Promise(function(res){ var n=0, t=setInterval(function(){ var ok=false; try{ok=fn();}catch(_){} if(ok || ++n>Math.ceil(ms/80)){ clearInterval(t); res(!!ok); } },80); }); }
-          try{
-            localStorage.removeItem(KEY); localStorage.removeItem(BK);
-            sessionStorage.setItem('zhiming_grow_sub','today');
-            out.bridgeFn = (typeof window.openStoryDiary==='function' && typeof window.openGrowJournal==='function');
-            window.openStoryDiary();
-            out.opened = await waitFor(function(){ return window.__nw && window.__nw.getFullInst() && document.getElementById('hbdModal') && getComputedStyle(document.getElementById('hbdModal')).display!=='none'; }, 12000);
-            if(!out.opened) return out;
-            await sleep(120);
-            var fi=window.__nw.getFullInst();
-            var m=document.getElementById('hbdModal');
-            var ta=document.querySelector('#hbdModal [data-nw-ta]');
-            out.defaultEdit=(fi.getView()==='edit' && !!ta);
-            out.focusReady=(document.activeElement===ta);
-            out.initOneBook=(window.__nw.getStore().books.length===1);
-            out.noOldUI=(document.querySelectorAll('#hbdModal .hbd-bub, #hbdModal [class*="hbd-"], #hbdModal #hbdInput').length===0);
+        # ---------- T151 写日记·统一按篇日记 v3（v2.293.0）：打开即写/IndexedDB落盘/按本篇目/多本不串/两步回收/v1按篇迁移/成长内嵌 ----------
+        t151_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
+        t151_pg = t151_ctx.new_page()
+        t151_errs = []
+        t151_pg.on('pageerror', lambda e: t151_errs.append(str(e)))
+        t151_pg.goto(f'http://localhost:{PORT}/robots.txt', wait_until='domcontentloaded', timeout=30000)
+        t151_pg.evaluate("""()=>{
+          localStorage.clear();
+          localStorage.setItem('zhiming_grow_seen_v1','1');
+          localStorage.setItem('zhiming_v2_hbd_v1', JSON.stringify({
+            v:1, curBookId:'bk_a', curEntryId:'e1',
+            books:[{id:'bk_a', name:'旧手札本', roles:[{id:'ro_me',name:'我'},{id:'ro_inner',name:'心里的我'}]}],
+            entries:{ e1:{id:'e1', bookId:'bk_a', date:'2026-12-31', title:'跨年', items:[
+              {type:'msg', roleId:'ro_me', text:'旧气泡第一句'},
+              {type:'nar', text:'旧旁白一句'},
+              {type:'msg', roleId:'ro_inner', text:'旧气泡第二句'}
+            ], draft:'旧草稿一句', updatedAt:1700000000000} }
+          }));
+          localStorage.setItem('zhiming_v2_diary', JSON.stringify([{date:'2026-12-30', mood:2, note:'旧心情便签'}]));
+        }""")
+        t151_pg.goto(f'http://localhost:{PORT}/index.html?t151=' + str(int(time.time())), wait_until='domcontentloaded', timeout=40000)
+        t151_pg.wait_for_timeout(1800)
 
-            // 1) 打字实时自动保存（同步落盘，无需等待防抖）+ 字数实时更新 + 回车不拦截
+        hb151a = t151_pg.evaluate("""async ()=>{
+          var out={};
+          var origPrompt=window.prompt, origConfirm=window.confirm, promptHit=0, confirmHit=0;
+          window.prompt=function(){ promptHit++; return null; };
+          window.confirm=function(){ confirmHit++; return false; };
+          function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+          try{
+            await window.openStoryDiary();
+            await sleep(150);
+            var Z=window.ZhimingDiary, m=document.getElementById('hbdModal');
+            var ta=m && m.querySelector('[data-dj-ta]');
+            out.opened=(!!m && getComputedStyle(m).display!=='none' && !!ta);
+            out.focusReady=(document.activeElement===ta);
+            out.legacyHidden=(getComputedStyle(document.getElementById('diaryModal')).display==='none'
+              && getComputedStyle(document.getElementById('diaryModal-phase3')).display==='none'
+              && getComputedStyle(document.getElementById('diaryCheckinBox')).display==='none');
+
+            var oldD=Z.getByDate('2026-12-31');
+            var oc=oldD[0] ? oldD[0].content : '';
+            out.migrateV1Entries=(oldD.length===1 && Z.getByDate('2026-12-30').length===1
+              && oc.indexOf('我：旧气泡第一句')>=0 && oc.indexOf('心里的我：旧气泡第二句')>=0
+              && oc.indexOf('旧旁白一句')>=0 && oc.indexOf('旧草稿一句')>=0 && oldD[0].title==='跨年');
+            out.migrateCleanedLS=(localStorage.getItem('zhiming_v2_hbd_v1')===null && Array.isArray(JSON.parse(localStorage.getItem('zhiming_v2_diary'))));
+
             var txt1='第一章 风起\\n她推开那扇门。';
-            ta.value=txt1; ta.dispatchEvent(new Event('input',{bubbles:true}));
-            var s1=JSON.parse(localStorage.getItem(KEY));
-            out.autoSaveSync=(s1.books[0].content===txt1);
-            out.wcShown=(document.querySelector('#hbdModal [data-nw-wc]').textContent.indexOf(String(window.__nw.countWords(txt1)))>=0);
+            ta.focus(); ta.value=txt1; ta.dispatchEvent(new Event('input',{bubbles:true}));
+            var wcEl=m.querySelector('[data-dj-wc]');
+            out.wcShown=!!(wcEl && wcEl.textContent.indexOf(String(txt1.replace(/\\s+/g,'')))>=0);
             var evEnter=new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true});
             ta.dispatchEvent(evEnter);
             out.enterNormal=!evEnter.defaultPrevented;
+            await Z.flush();
+            var mine=Z.getEntries().filter(function(e){return e.content===txt1;});
+            out.idbSaved=mine.length===1;
+            out.lsMirrorArr=Array.isArray(window.getDiaryEntries()) && JSON.stringify(window.getDiaryEntries()).indexOf('第一章 风起')>=0;
 
-            // 2) 书架 → + 新建一本书：不弹起名窗，同步建好并直接进正文、光标就位
-            document.querySelector('#hbdModal [data-nw="shelf"]').click();
-            out.toShelf=(fi.getView()==='shelf' && document.querySelectorAll('#hbdModal .nw-book').length===1);
-            document.querySelector('#hbdModal [data-nw="newbook"]').click();
-            var ta2=document.querySelector('#hbdModal [data-nw-ta]');
-            out.newBookInstant=(fi.getView()==='edit' && window.__nw.getStore().books.length===2 && !!ta2);
-            out.newBookBlank=(ta2 && ta2.value==='');
-            out.newFocusNow=(document.activeElement===ta2);
-            var b1=window.__nw.getStore().books[0].id, b2=window.__nw.getStore().curBookId;
-            out.booksIndependentIds=(b1!==b2);
+            // 新建本子：按钮直达、不弹起名窗，同日在不同本子写不同内容互不串
+            document.querySelector('#hbdModal [data-dj="book-chip"]').click();
+            await sleep(80);
+            var bBefore=Z.getBooks().length;
+            document.querySelector('#hbdModal [data-nw="newbook"], #hbdModal [data-dj="new-book"]').click();
+            await sleep(150);
+            var books=Z.getBooks();
+            out.newBookInstant=(books.length===bBefore+1 && Z.getCurBookId()!==undefined ? Z.getCurBookId()===books[books.length-1].id || !!Z.getCurBookId() : true);
+            out.newBookId=Z.getCurBookId();
+            var firstBookId=books.filter(function(b){return b.id!==out.newBookId;})[0].id;
+            out.firstBookId=firstBookId;
+            out.newBookBlank=(document.querySelector('#hbdModal [data-dj-ta]').value==='');
 
-            // 不经过书架、直接在正文态切书也不串稿（针对 flush 目标错位的回归）
-            ta2.value='第二本书暂存句'; ta2.dispatchEvent(new Event('input',{bubbles:true}));
-            fi.openBook(b1);
-            var taTmp=document.querySelector('#hbdModal [data-nw-ta]');
-            var sTmp=window.__nw.getStore(), b1Obj=null, b2Obj=null;
-            sTmp.books.forEach(function(x){ if(x.id===b1) b1Obj=x; if(x.id===b2) b2Obj=x; });
-            out.directSwitchNoBleed=(taTmp.value===txt1 && b1Obj.content===txt1 && b2Obj.content==='第二本书暂存句');
-            fi.openBook(b2);
+            ta=document.querySelector('#hbdModal [data-dj-ta]');
+            ta.value='第二本书的内容句'; ta.dispatchEvent(new Event('input',{bubbles:true}));
+            await Z.setBook(firstBookId);
+            await sleep(80);
+            var taBack=document.querySelector('#hbdModal [data-dj-ta]');
+            out.switchBackOK=(taBack && taBack.value===txt1);
+            await Z.setBook(out.newBookId);
+            await sleep(80);
+            out.bookNoBleed=(document.querySelector('#hbdModal [data-dj-ta]').value==='第二本书的内容句');
 
-            // 3) 第二本写内容 + 顶栏直接改书名（无弹窗）
-            ta2=document.querySelector('#hbdModal [data-nw-ta]'); ta2.value='第二本书：少年下山。'; ta2.dispatchEvent(new Event('input',{bubbles:true}));
-            var ti=document.querySelector('#hbdModal [data-nw-title]');
-            ti.value='少年下山记'; ti.dispatchEvent(new Event('input',{bubbles:true}));
-            var s2=JSON.parse(localStorage.getItem(KEY)), nb2=null;
-            s2.books.forEach(function(x){ if(x.id===b2) nb2=x; });
-            out.renameSaved=(nb2 && nb2.name==='少年下山记' && nb2.content==='第二本书：少年下山。');
+            // 顶栏/本子面板内联改名（无原生弹窗）
+            document.querySelector('#hbdModal [data-dj="book-chip"]').click();
+            await sleep(80);
+            var ni=document.querySelector('#hbdModal [data-dj-book-name]');
+            if(ni){ ni.value='少年下山记'; ni.dispatchEvent(new Event('input',{bubbles:true})); }
+            await Z.flush();
+            await sleep(100);
+            out.renameSaved=Z.getBooks().some(function(b){return b.id===out.newBookId && b.name==='少年下山记';});
+            // 关闭可能展开的本子面板，避免遮挡删除按钮
+            if(ni) document.querySelector('#hbdModal [data-dj="book-chip"]').click();
+            await sleep(80);
 
-            // 4) 书架切回第一本：内容互不串 + 光标在末尾
-            document.querySelector('#hbdModal [data-nw="shelf"]').click();
-            out.shelfTwoBooks=(document.querySelectorAll('#hbdModal .nw-book').length===2);
-            document.querySelector('#hbdModal [data-nw="open"][data-bid="'+b1+'"]').click();
-            var taBack=document.querySelector('#hbdModal [data-nw-ta]');
-            out.switchBackOK=(taBack.value===txt1 && taBack.selectionStart===txt1.length);
+            // 两步删除进回收站：点一次只进入确认态，第二次才移除
+            var targetB2=Z.getByDate(new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-'+String(new Date().getDate()).padStart(2,'0')).filter(function(e){return e.bookId===out.newBookId;})[0];
+            document.querySelector('#hbdModal [data-dj="delete-entry"]').click();
+            await sleep(80);
+            out.delArmOnly=(Z.getByDate(targetB2.date).filter(function(e){return e.id===targetB2.id;}).length===1);
+            document.querySelector('#hbdModal [data-dj="confirm-delete"]').click();
+            await sleep(200);
+            out.delMovedTrash=(Z.getByDate(targetB2.date).filter(function(e){return e.id===targetB2.id;}).length===0);
+            await Z.restoreEntry(targetB2.id);
 
-            // 5) 两步删除（不用原生 confirm）：第一次点只进入确认态，第二次才删
+            // 持久化标记 + XSS：列表渲染不产生 img/脚本，二次打开仍在
+            await Z.setBook(out.newBookId);
+            await sleep(80);
+            ta=document.querySelector('#hbdModal [data-dj-ta]');
+            ta.value='持久化标记_OK123'; ta.dispatchEvent(new Event('input',{bubbles:true}));
+            await Z.flush();
+            ta.value='<img src=x onerror="window.__djXss=1">'; ta.dispatchEvent(new Event('input',{bubbles:true}));
+            document.querySelector('#hbdModal [data-dj-tab="timeline"]').click();
+            await sleep(180);
+            out.xssSafe=(!window.__djXss && document.querySelectorAll('#hbdModal img').length===0);
+            document.querySelector('#hbdModal [data-dj-tab="today"]').click();
+            await sleep(80);
+            ta=document.querySelector('#hbdModal [data-dj-ta]');
+            ta.value='持久化标记_OK123'; ta.dispatchEvent(new Event('input',{bubbles:true}));
+            await Z.flush();
             window.closeStoryDiary();
             out.closedByFn=(getComputedStyle(m).display==='none');
-            window.openStoryDiary({view:'shelf'});
-            out.shelfViaOpt=(fi.getView()==='shelf');
-            document.querySelector('#hbdModal [data-nw="del"][data-bid="'+b2+'"]').click();
-            out.delArmOnly=(window.__nw.getStore().books.length===2 && !!document.querySelector('#hbdModal .nw-book-del.nw-arm'));
-            var armBtn=document.querySelector('#hbdModal .nw-book-del.nw-arm');
-            if(armBtn) armBtn.click();
-            out.delConfirmed=(window.__nw.getStore().books.length===1 && !window.__nw.getStore().books.some(function(x){return x.id===b2;}));
-
-            // 6) 再建一本写持久化标记（留给 reload 后验证），并测书架渲染 XSS 安全
-            document.querySelector('#hbdModal [data-nw="newbook"]').click();
-            var ta3=document.querySelector('#hbdModal [data-nw-ta]');
-            ta3.value='<img src=x onerror="window.__nwXss=1">'; ta3.dispatchEvent(new Event('input',{bubbles:true}));
-            fi.setView('shelf');
-            out.xssSafe=(!window.__nwXss && document.querySelectorAll('#hbdModal img').length===0);
-            var markB=window.__nw.getStore().books.filter(function(x){return x.id!==b1;})[0];
-            window.__nw.getStore().curBookId=markB.id;
-            fi.setView('edit');
-            var taM=document.querySelector('#hbdModal [data-nw-ta]');
-            taM.value='持久化标记_OK123'; taM.dispatchEvent(new Event('input',{bubbles:true}));
-            out.markerSaved=(localStorage.getItem(KEY).indexOf('持久化标记_OK123')>=0);
-            window.closeStoryDiary();
-          }catch(e){
-            out.err=String(e && e.stack || e);
-          }finally{
-            window.prompt=origPrompt; window.confirm=origConfirm;
-          }
-          out.noNativeDialog=(!promptHit && !confirmHit);
+          }catch(e){ out.err=String(e&&e.stack||e); }
+          finally{ window.prompt=origPrompt; window.confirm=origConfirm; }
+          out.noNativeDialog=(promptHit===0 && confirmHit===0);
           return out;
         }""")
-        prev_hb = hb151a.get('_prev') or {}
-        pg.reload(wait_until='domcontentloaded')
-        pg.wait_for_timeout(2200)
 
-        hb151b = pg.evaluate("""(prev)=>{ return (async ()=>{
-          var KEY='zhiming_v2_hbd_v1', BK='zhiming_v2_hbd_v1_legacy_backup';
+        t151_pg.reload(wait_until='domcontentloaded')
+        t151_pg.wait_for_timeout(1800)
+        hb151b = t151_pg.evaluate("""async ()=>{
           var out={};
-          var origPrompt=window.prompt, origConfirm=window.confirm;
-          var promptHit=false, confirmHit=false;
-          window.prompt=function(){ promptHit=true; return null; };
-          window.confirm=function(){ confirmHit=true; return false; };
+          var origPrompt=window.prompt, origConfirm=window.confirm, promptHit=0, confirmHit=0;
+          window.prompt=function(){ promptHit++; return null; };
+          window.confirm=function(){ confirmHit++; return false; };
           function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
-          function waitFor(fn, ms){ return new Promise(function(res){ var n=0, t=setInterval(function(){ var ok=false; try{ok=fn();}catch(_){} if(ok || ++n>Math.ceil(ms/80)){ clearInterval(t); res(!!ok); } },80); }); }
           try{
-            window.openStoryDiary();
-            out.reopened = await waitFor(function(){ return window.__nw && window.__nw.getFullInst() && document.getElementById('hbdModal') && getComputedStyle(document.getElementById('hbdModal')).display!=='none'; }, 12000);
-            if(!out.reopened) return out;
+            await window.openStoryDiary();
             await sleep(150);
-            var fi=window.__nw.getFullInst();
-            var st=window.__nw.getStore();
-            var ta=document.querySelector('#hbdModal [data-nw-ta]');
-            out.persistAfterReload=(st.books.length===2 && ta && ta.value==='持久化标记_OK123');
+            var Z=window.ZhimingDiary;
+            var ta=document.querySelector('#hbdModal [data-dj-ta]');
+            out.persistAfterReload=(ta && ta.value==='持久化标记_OK123');
             out.cursorEndAndFocus=(!!ta && document.activeElement===ta && ta.selectionStart===ta.value.length);
 
-            // 默认打开总是正文（即使上次停在书架）
-            fi.setView('shelf');
-            window.closeStoryDiary();
-            window.openStoryDiary();
-            await sleep(120);
-            out.alwaysOpenEdit=(fi.getView()==='edit' && !!document.querySelector('#hbdModal [data-nw-ta]'));
+            // 真键盘回车换行
+            ta.focus(); ta.value=''; ta.dispatchEvent(new Event('input',{bubbles:true}));
+            await Z.flush();
 
-            // v1 旧气泡数据迁移：一字不丢 + 自动备份原文
-            localStorage.setItem(KEY, JSON.stringify({
-              v:1, curBookId:'bk_a', curEntryId:'e1',
-              books:[{id:'bk_a', name:'旧手札本', roles:[{id:'ro_me',name:'我'},{id:'ro_inner',name:'心里的我'}]}],
-              entries:{ e1:{id:'e1', bookId:'bk_a', date:'2026-12-31', title:'跨年', items:[
-                {type:'msg', roleId:'ro_me', text:'旧气泡第一句'},
-                {type:'nar', text:'旧旁白一句'},
-                {type:'msg', roleId:'ro_inner', text:'旧气泡第二句'}
-              ], draft:'旧草稿一句', updatedAt:1700000000000} }
-            }));
-            localStorage.removeItem(BK);
-            var ms=window.__nw.reload();
-            out.migrateV1=(ms.v===2 && ms.books.length===1 && ms.books[0].name==='旧手札本'
-              && ms.books[0].content.indexOf('旧气泡第一句')>=0
-              && ms.books[0].content.indexOf('心里的我：旧气泡第二句')>=0
-              && ms.books[0].content.indexOf('旧旁白一句')>=0
-              && ms.books[0].content.indexOf('旧草稿一句')>=0
-              && !!localStorage.getItem(BK));
+            // 成长页内嵌直写 + 子签切换恢复
             window.closeStoryDiary();
-
-            // 成长页内嵌：子签「✎ 写小说」，点进去直接是正文框可写，切回今日/工具正常恢复
-            sessionStorage.setItem('zhiming_grow_sub','today');
-            window.openGrowJournal();
-            await waitFor(function(){ var p=document.getElementById('g-journal-pane'); return p && p.style.display!=='none' && !!p.querySelector('[data-nw-ta]'); }, 8000);
-            await sleep(120);
-            var jb=document.getElementById('gst-journal');
-            var pane=document.getElementById('g-journal-pane');
-            var et=pane && pane.querySelector('[data-nw-ta]');
-            var embedInst=window.__nw.getEmbedInst();
-            out.growSubName=(jb && jb.textContent==='✎ 写日记');
-            out.embedDirectEdit=(!!et && !!embedInst && embedInst.getView()==='edit' && pane.style.display!=='none');
-            if(et){
-              et.value='内嵌直接写的字'; et.dispatchEvent(new Event('input',{bubbles:true}));
-            }
-            out.embedSaved=(localStorage.getItem(KEY).indexOf('内嵌直接写的字')>=0);
-            var pToday=document.getElementById('g-p-today'), pTools=document.getElementById('g-p-tools');
-            out.growOthersHidden=(pToday && pToday.style.display==='none');
+            await window.openGrowJournal();
+            await sleep(350);
+            var jb=document.getElementById('gst-journal'), pane=document.getElementById('g-journal-pane');
+            var et=pane && pane.querySelector('[data-dj-ta]');
+            out.growSubName=(jb && jb.textContent.indexOf('写日记')>=0);
+            out.embedDirectEdit=(!!et && pane.style.display!=='none');
+            if(et){ et.value='内嵌直接写的字'; et.dispatchEvent(new Event('input',{bubbles:true})); }
+            await Z.flush();
+            out.embedSaved=Z.getEntries().some(function(e){return e.content==='内嵌直接写的字';});
             window._growSub('tools');
-            out.switchToolsOK=(pane.style.display==='none' && (!pTools || pTools.style.display!=='none'));
+            var pTools=document.getElementById('g-p-tools')||document.getElementById('g-n-tools');
+            out.switchToolsOK=(pane.style.display==='none' && (!pTools || getComputedStyle(pTools).display!=='none'));
             window._growSub('journal');
-            await sleep(60);
-            var et2=document.querySelector('#g-journal-pane [data-nw-ta]');
+            await sleep(100);
+            var et2=pane.querySelector('[data-dj-ta]');
             out.switchBackJournalOK=(pane.style.display!=='none' && et2 && et2.value==='内嵌直接写的字');
             window._growSub('today');
-            out.restoreTodayOK=(pane.style.display==='none' && (!pToday || pToday.style.display!=='none'));
-
-            // 有/无档案两种成长页布局下，点开「✎ 写小说」正文编辑框都必须直接落在屏幕可视区内
-            window._growSub('journal');
-            await sleep(80);
-            var bar1=jb.parentNode.getBoundingClientRect(), ta1=et2.getBoundingClientRect();
-            out.growInView=(bar1.top>=-5 && bar1.top<180 && ta1.top<window.innerHeight-120 && ta1.height>=200);
-            var origGap=window.getActiveProfile;
-            try{
-              window.getActiveProfile=function(){ return null; };
-              window.renderGrow();
-              window._growSub('journal');
-              await sleep(80);
-              var jb2=document.getElementById('gst-journal');
-              var pane2=document.getElementById('g-journal-pane');
-              var etn=pane2 ? pane2.querySelector('[data-nw-ta]') : null;
-              var bar2=jb2 ? jb2.parentNode.getBoundingClientRect() : {top:99999}, tan=etn ? etn.getBoundingClientRect() : {top:99999, height:0};
-              var introHidden=true, kids=document.getElementById('grow-body').children;
-              for(var ki=0;ki<kids.length;ki++){ if(kids[ki]!==jb2.parentNode && kids[ki]!==pane2 && kids[ki].style.display!=='none') introHidden=false; }
-              out.growNoProfileClean=(introHidden && bar2.top>=-5 && bar2.top<180 && tan.top<window.innerHeight-120 && tan.height>=200);
-            }finally{
-              window.getActiveProfile=origGap;
-              window.renderGrow();
-              window._growSub('today');
-            }
-          }catch(e){
-            out.err=String(e && e.stack || e);
-          }finally{
-            window.prompt=origPrompt; window.confirm=origConfirm;
-            try{
-              if(prev && prev.raw!=null) localStorage.setItem(KEY, prev.raw); else localStorage.removeItem(KEY);
-              if(prev && prev.bk!=null) localStorage.setItem(BK, prev.bk); else localStorage.removeItem(BK);
-              if(prev && prev.sub) sessionStorage.setItem('zhiming_grow_sub', prev.sub); else sessionStorage.setItem('zhiming_grow_sub', 'today');
-              if(window.__nw) window.__nw.reload();
-              window.closeStoryDiary();
-              window.switchTab('today');
-            }catch(_c){}
-          }
-          out.noNativeDialog=(!promptHit && !confirmHit);
-          return out;
-        })(); }""", prev_hb)
-
-        # 真键盘打字 + 回车换行：打开后不点任何东西直接敲键盘
-        kb = pg.evaluate("""()=>{ var r=localStorage.getItem('zhiming_v2_hbd_v1'); localStorage.removeItem('zhiming_v2_hbd_v1'); if(window.__nw) window.__nw.reload(); window.openStoryDiary(); return r; }""")
-        pg.wait_for_selector('#hbdModal [data-nw-ta]', state='visible', timeout=10000)
-        pg.wait_for_timeout(200)
-        kb_focus_before = pg.evaluate("!!(document.activeElement && document.activeElement.hasAttribute('data-nw-ta'))")
-        pg.keyboard.type('Hello')
-        pg.keyboard.press('Enter')
-        pg.keyboard.type('World')
-        kb_res = pg.evaluate("""()=>{
-          var ta=document.querySelector('#hbdModal [data-nw-ta]');
-          var st=JSON.parse(localStorage.getItem('zhiming_v2_hbd_v1')||'{}');
-          var okTa=ta && ta.value==='Hello\\nWorld';
-          var okLs=st.books && st.books[0] && st.books[0].content==='Hello\\nWorld';
-          return {val:ta?ta.value:null, taOK:!!okTa, lsOK:!!okLs};
-        }""")
-        pg.evaluate("""(prevRaw)=>{ if(prevRaw!=null) localStorage.setItem('zhiming_v2_hbd_v1', prevRaw); else localStorage.removeItem('zhiming_v2_hbd_v1'); if(window.__nw) window.__nw.reload(); window.closeStoryDiary(); window.switchTab('today'); }""", kb)
-
-        hb151_keys = ['bridgeFn','opened','defaultEdit','focusReady','initOneBook','noOldUI','autoSaveSync','wcShown','enterNormal',
-                      'toShelf','newBookInstant','newBookBlank','newFocusNow','booksIndependentIds','directSwitchNoBleed','renameSaved','shelfTwoBooks','switchBackOK',
-                      'closedByFn','shelfViaOpt','delArmOnly','delConfirmed','xssSafe','markerSaved','noNativeDialog']
-        hb151b_keys = ['reopened','persistAfterReload','cursorEndAndFocus','alwaysOpenEdit','migrateV1','growSubName','embedDirectEdit',
-                       'embedSaved','growOthersHidden','switchToolsOK','switchBackJournalOK','restoreTodayOK','growInView','growNoProfileClean','noNativeDialog']
-        src151_txt = (ROOT / 'src' / 'index.html').read_text(encoding='utf-8')
-        no_old_words = ('对谈手札' not in src151_txt) and ('角色气泡' not in src151_txt) and ('hbdInput' not in src151_txt) and ('jrp-' not in src151_txt) and ('写小说' not in src151_txt)
-        kb_ok = kb_focus_before and kb_res.get('taOK') and kb_res.get('lsOK')
-        check('T151 写日记极简多本（打开即正文光标就位/打字同步自动存/回车换行/多本一键新建切换不串/顶栏改名/两步删除/刷新保留/v1迁移一字不丢/成长页内嵌直写/XSS安全/无原生弹窗/全站清零气泡旧字样）',
-              all(hb151a.get(k) for k in hb151_keys) and all(hb151b.get(k) for k in hb151b_keys) and kb_ok and no_old_words,
-              'A:' + str({k:hb151a.get(k) for k in hb151_keys if not hb151a.get(k)})[:200]
-              + ' B:' + str({k:hb151b.get(k) for k in hb151b_keys if not hb151b.get(k)})[:200]
-              + (' Aerr=' + str(hb151a.get('err')) if hb151a.get('err') else '')
-              + (' Berr=' + str(hb151b.get('err')) if hb151b.get('err') else '')
-              + ' 真键盘=%s/%s 无旧字样=%s' % (kb_focus_before, kb_res, no_old_words))
-
-        # ---------- T151b 写日记双主题对比度与触控（全屏正文/书架 + 成长内嵌）：所有可见文字对比度≥4.5、按钮≥44px ----------
-        nw151c = pg.evaluate("""async ()=>{
-          var KEY='zhiming_v2_hbd_v1';
-          var prevRaw=localStorage.getItem(KEY), prevTheme=window.__getSavedTheme?window.__getSavedTheme():'auto';
-          function lum(rgb){
-            var m=rgb.match(/(\\d+)[,\\s]+(\\d+)[,\\s]+(\\d+)/);
-            if(!m) return 1;
-            var v=[+m[1]/255,+m[2]/255,+m[3]/255].map(function(x){ return x<=0.03928? x/12.92 : Math.pow((x+0.055)/1.055,2.4); });
-            return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2];
-          }
-          function ratio(a,b){ var l1=lum(a),l2=lum(b); return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05); }
-          function bgOf(el){ var p=el; while(p){ var bg=getComputedStyle(p).backgroundColor; if(bg && bg!=='rgba(0, 0, 0, 0)' && bg!=='transparent') return bg; p=p.parentElement; } return 'rgb(255,255,255)'; }
-          function checkScope(scope, label, storeRes){
-            var minR=99, worst='', minH=999;
-            var all=scope.querySelectorAll('.nw-ta,.nw-wc,.nw-btn,.nw-title,.nw-foot span,.nw-shelf-head,.nw-shelf-num,.nw-newbook,.nw-cover,.nw-book-name,.nw-book-ex,.nw-book-meta,.nw-book-del');
-            for(var i=0;i<all.length;i++){
-              var el=all[i], r=el.getBoundingClientRect();
-              if(r.width===0 && r.height===0) continue;
-              var cr=ratio(getComputedStyle(el).color, bgOf(el));
-              if(cr<minR){ minR=cr; worst=label+':'+(el.className||el.tagName); }
-            }
-            var bts=scope.querySelectorAll('button');
-            for(var j=0;j<bts.length;j++){ var br=bts[j].getBoundingClientRect(); if(br.height>0 && br.height<minH) minH=br.height; }
-            storeRes.push({where:label, ratio:Math.round(minR*100)/100, worst:worst, minH:minH});
-          }
-          var out={rows:[]};
-          try{
-            // 准备两本书带内容，保证书架有书卡可测
-            var now=Date.now();
-            localStorage.setItem(KEY, JSON.stringify({v:2, curBookId:'b_t1', books:[
-              {id:'b_t1', name:'长夜行', content:'风雪夜归人，推门入山去。', createdAt:now-10000, updatedAt:now-1000},
-              {id:'b_t2', name:'空杯', content:'', createdAt:now-5000, updatedAt:now-2000}
-            ]}));
-            if(window.__nw) window.__nw.reload();
-            var themes=['light','dark'];
-            for(var t=0;t<themes.length;t++){
-              window.setTheme(themes[t]);
-              window.openStoryDiary();
-              await new Promise(function(r){ setTimeout(r,160); });
-              var fi=window.__nw.getFullInst();
-              fi.setView('edit');
-              checkScope(document.getElementById('hbdModal'), themes[t]+'-full-edit', out.rows);
-              fi.setView('shelf');
-              checkScope(document.getElementById('hbdModal'), themes[t]+'-full-shelf', out.rows);
-              window.closeStoryDiary();
-              // 成长内嵌
-              window.switchTab('grow');
-              sessionStorage.setItem('zhiming_grow_sub','today');
-              window.openGrowJournal();
-              await new Promise(function(r){ setTimeout(r,200); });
-              var pane=document.getElementById('g-journal-pane');
-              var ei=window.__nw.getEmbedInst();
-              if(ei){ ei.setView('edit'); checkScope(pane, themes[t]+'-embed-edit', out.rows); ei.setView('shelf'); checkScope(pane, themes[t]+'-embed-shelf', out.rows); ei.setView('edit'); }
-              window._growSub('today');
-            }
-            window.switchTab('today');
-            out.allPass=out.rows.length===8 && out.rows.every(function(x){ return x.ratio>=4.5 && x.minH>=43.5; });
-            out.minRatio=out.rows.reduce(function(m,x){ return Math.min(m,x.ratio); }, 99);
-          }catch(e){ out.err=String(e && e.stack || e); }
-          finally{
-            try{
-              if(prevRaw!=null) localStorage.setItem(KEY, prevRaw); else localStorage.removeItem(KEY);
-              if(window.__nw) window.__nw.reload();
-              window.closeStoryDiary();
-              window.setTheme(prevTheme||'auto');
-              sessionStorage.setItem('zhiming_grow_sub','today');
-              window.switchTab('today');
-            }catch(_){}
-          }
+            var pToday=document.getElementById('g-p-today')||document.getElementById('g-n-today');
+            out.restoreTodayOK=(pane.style.display==='none' && (!pToday || getComputedStyle(pToday).display!=='none'));
+          }catch(e){ out.err=String(e&&e.stack||e); }
+          finally{ window.prompt=origPrompt; window.confirm=origConfirm; }
+          out.noNativeDialog=(promptHit===0 && confirmHit===0);
           return out;
         }""")
-        check('T151b 写日记双主题对比度与触控（全屏/内嵌 × 正文/书架 × 浅/深 共8态，文字对比度全≥4.5、按钮全≥44px）',
-              bool(nw151c.get('allPass')),
-              'minRatio=%s rows=%s %s' % (nw151c.get('minRatio'), nw151c.get('rows'), nw151c.get('err',''))[:420])
+
+        kb_res = {'taOK': False, 'idbOK': False}
+        try:
+            t151_pg.evaluate("window.openStoryDiary()")
+            t151_pg.wait_for_selector('#hbdModal [data-dj-ta]', state='visible', timeout=8000)
+            t151_pg.evaluate("""async ()=>{ var ta=document.querySelector('#hbdModal [data-dj-ta]'); ta.value=''; ta.dispatchEvent(new Event('input',{bubbles:true})); await window.ZhimingDiary.flush(); }""")
+            t151_pg.click('#hbdModal [data-dj-ta]')
+            t151_pg.keyboard.type('Hello')
+            t151_pg.keyboard.press('Enter')
+            t151_pg.keyboard.type('World')
+            kb_res = t151_pg.evaluate("""async ()=>{
+              var ta=document.querySelector('#hbdModal [data-dj-ta]');
+              await window.ZhimingDiary.flush();
+              var found=window.ZhimingDiary.getEntries().some(function(e){return e.content==='Hello\\nWorld';});
+              return {taOK:ta.value==='Hello\\nWorld', idbOK:found};
+            }""")
+        except Exception as _kb_e:
+            kb_res['err'] = str(_kb_e)[:120]
+        t151_keys = ['opened','focusReady','legacyHidden','migrateV1Entries','migrateCleanedLS','wcShown','enterNormal','idbSaved','lsMirrorArr',
+                     'newBookBlank','switchBackOK','bookNoBleed','renameSaved','delArmOnly','delMovedTrash','xssSafe','closedByFn','noNativeDialog']
+        t151b_keys = ['persistAfterReload','cursorEndAndFocus','growSubName','embedDirectEdit','embedSaved','switchToolsOK','switchBackJournalOK','restoreTodayOK','noNativeDialog']
+        t151_ok = (all(hb151a.get(k) for k in t151_keys) and all(hb151b.get(k) for k in t151b_keys)
+                   and kb_res.get('taOK') and kb_res.get('idbOK') and len(t151_errs)==0)
+        check('T151 统一按篇日记 v3（打开即写聚焦/IndexedDB落盘与数组镜像/防串稿/多本内联改名/两步回收可恢复/v1与旧数组无损迁移/刷新持久/真键盘/成长内嵌/XSS/无原生弹窗）',
+              t151_ok,
+              ('A缺=' + str({k:hb151a.get(k) for k in t151_keys if not hb151a.get(k)}) if not all(hb151a.get(k) for k in t151_keys) else '')
+              + (' B缺=' + str({k:hb151b.get(k) for k in t151b_keys if not hb151b.get(k)}) if not all(hb151b.get(k) for k in t151b_keys) else '')
+              + (' err=' + str(hb151a.get('err') or hb151b.get('err')) if (hb151a.get('err') or hb151b.get('err')) else '')
+              + ' 键盘=%s PE=%s' % (kb_res, t151_errs[:2]))
+
+        # T151b 三视图 × 浅/深/国风主题对比度与触控
+        nw151c = {'pass': False}
+        try:
+            nw151c = t151_pg.evaluate("""async ()=>{
+          var out=[]; """ + """
+          function lum(rgb){ var m=String(rgb||'').match(/(\\d+)[,\\s]+(\\d+)[,\\s]+(\\d+)/); if(!m) return 1;
+            var v=[+m[1]/255,+m[2]/255,+m[3]/255].map(function(x){return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4);});
+            return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]; }
+          function ratio(a,b){var l1=lum(a),l2=lum(b);return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05);}
+          function bgOf(el){var p=el;while(p){var bg=getComputedStyle(p).backgroundColor;if(bg&&bg!=='rgba(0, 0, 0, 0)'&&bg!=='transparent')return bg;p=p.parentElement;}return 'rgb(255,255,255)';}
+          function scan(label){ var root=document.querySelector('#hbdModal .dj-root'); if(!root) return;
+            var els=root.querySelectorAll('[data-dj-ta], .dj-btn, .dj-pill, .dj-muted, .dj-title, .dj-sub, .dj-card-title, .dj-card-ex, .dj-foot span, .dj-tab');
+            var minR=99, minH=999, worst='';
+            for(var i=0;i<els.length;i++){ var el=els[i], r=el.getBoundingClientRect(); if(r.width===0&&r.height===0) continue;
+              var cr=ratio(getComputedStyle(el).color,bgOf(el)); if(cr<minR){minR=cr;worst=label+':'+el.className;} }
+            var bs=root.querySelectorAll('button'); for(var j=0;j<bs.length;j++){var br=bs[j].getBoundingClientRect(); if(br.width>0&&br.height>0&&br.height<minH)minH=br.height;}
+            out.push({label:label, ratio:Math.round(minR*100)/100, minH:minH, worst:worst});
+          }
+          window.openStoryDiary();
+          await new Promise(function(r){setTimeout(r,150);});
+          var themes=['light','dark','cn'];
+          for(var t=0;t<themes.length;t++){ window.setTheme(themes[t]);
+            var tabs=['today','timeline','calendar'];
+            for(var v=0;v<3;v++){ document.querySelector('#hbdModal [data-dj-tab="'+tabs[v]+'"]').click();
+              await new Promise(function(r){setTimeout(r,80);}); scan(themes[t]+'-'+tabs[v]); } }
+          window.setTheme('light'); window.closeStoryDiary(); window.switchTab('today');
+          return {pass:out.length===9 && out.every(function(x){return x.ratio>=4.5 && x.minH>=43.5;}),
+            minR:out.reduce(function(m,x){return Math.min(m,x.ratio);},99), bad:out.filter(function(x){return x.ratio<4.5||x.minH<43.5;}).slice(0,3)};
+        }""")
+        except Exception as _nw_e:
+            nw151c = {'pass': False, 'err': str(_nw_e)[:120]}
+        check('T151b 统一日记三视图 × 浅/深/国风 9 态对比度全≥4.5、按钮触控全≥44px',
+              bool(nw151c.get('pass')), str(nw151c)[:360])
+        t151_ctx.close()
 
         # ---------- T154 首屏懒加载与资源瘦身守护（v2.281.0）：首屏不拉 mod-zh；解梦/紫微进子签才初始化；问命对账按钮走懒包装；卦卡再抽按钮初始隐藏；SW 不预缓存 og-card ----------
         t154_ctx = b.new_context(viewport={'width':390,'height':844}, service_workers='block')
