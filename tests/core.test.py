@@ -2651,7 +2651,7 @@ try:
             var txt1='第一章 风起\\n她推开那扇门。';
             ta.focus(); ta.value=txt1; ta.dispatchEvent(new Event('input',{bubbles:true}));
             var wcEl=m.querySelector('[data-dj-wc]');
-            out.wcShown=!!(wcEl && wcEl.textContent.indexOf(String(txt1.replace(/\\s+/g,'')))>=0);
+            out.wcShown=!!(wcEl && wcEl.textContent.indexOf(String(txt1.replace(/\\s+/g,'').length))>=0);
             var evEnter=new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true});
             ta.dispatchEvent(evEnter);
             out.enterNormal=!evEnter.defaultPrevented;

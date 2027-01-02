@@ -137,7 +137,16 @@ def idb_all(pg, store):
           if(!db.objectStoreNames.contains(store)){ db.close(); resolve([]); return; }
           var tx=db.transaction(store,'readonly');
           var r=tx.objectStore(store).getAll();
-          r.onsuccess=function(){ var out=r.result||[]; db.close(); resolve(out); };
+          r.onsuccess=function(){
+            function clean(x){
+              if(x instanceof Blob) return {__blob:true,size:x.size,type:x.type};
+              if(x instanceof ArrayBuffer) return {__buf:true,size:x.byteLength,head:Array.from(new Uint8Array(x).slice(0,3))};
+              if(Array.isArray(x)) return x.map(clean);
+              if(x&&typeof x==='object'){ var o={}; Object.keys(x).forEach(function(k){o[k]=clean(x[k]);}); return o; }
+              return x;
+            }
+            var out=r.result||[]; db.close(); resolve(clean(out));
+          };
           r.onerror=function(){ db.close(); resolve([]); };
         }catch(e){ try{db.close();}catch(_){} resolve([]); }
       };
@@ -287,18 +296,21 @@ def test_editor_and_legacy(browser):
 
     # 月历旧函数与五参数签名兼容 + linkDiaryToHist 不串改正文
     r = js(pg, """
+      var t=window.ZhimingDiary.util.todayStr();
       await window.saveDiaryEntry('😃',2,'五参兼容测试',['标签A'],{bed:'23:00',q:4});
       await window.saveDiaryEntry('2027-03-04',{moodIndex:1, note:'关联时原有正文'});
-      var ld=window.loadDiaryEntry('2027-03-03');
+      var five=window.ZhimingDiary.getByDate(t).filter(function(e){return e.content.indexOf('五参兼容测试')>=0;})[0]||{};
+      var ld=window.loadDiaryEntry(t);
       window.linkDiaryToHist('2027-03-04','hist_link_1');
       await window.ZhimingDiary.flush();
       await new Promise(function(r){setTimeout(r,600);});
       var d4=window.ZhimingDiary.getByDate('2027-03-04')[0]||{};
-      return {m3:window.ZhimingDiary.getByDate('2027-03-03')[0].mood, note3:ld.note, moodIdx3:ld.moodIndex,
+      return {m5:five.mood, note5:five.content||'', tag5:(five.tags||[]).indexOf('标签A')>=0, bed5:five.bed, sq5:five.sq, ldNote:ld.note,
         m4:d4.mood, linked:d4.linkedHistId, content4:d4.content, isArr:Array.isArray(window.getDiaryEntries())};
     """)
-    check('旧 saveDiaryEntry 五参兼容、日期+moodIndex 适配准确，linkDiaryToHist 关联不覆盖正文',
-          r.get('m3') == 2 and r.get('note3') == '五参兼容测试' and r.get('m4') == 2 and r.get('isArr')
+    check('旧 saveDiaryEntry 五参兼容（今天/心情/文字/标签/睡眠不丢）、日期+moodIndex 适配，linkDiaryToHist 不覆盖正文',
+          r.get('m5') == 2 and '五参兼容测试' in (r.get('note5') or '') and r.get('tag5') and r.get('bed5') == '23:00' and r.get('sq5') == 4
+          and '五参兼容测试' in (r.get('ldNote') or '') and r.get('m4') == 2 and r.get('isArr')
           and r.get('linked') == 'hist_link_1' and r.get('content4') == '关联时原有正文', r)
 
     # 防串稿：连续切换日期/本子不等防抖，再 flush
@@ -356,6 +368,7 @@ def test_search_prompts_history(browser):
       ]));
     """)
     r = js(pg, """
+      await window.__ensureMod('diary');
       var Z=window.ZhimingDiary, now=new Date(), y=now.getFullYear(), m=now.getMonth()+1, d=now.getDate();
       function pad(n){return n<10?'0'+n:''+n;}
       var lastY=(y-1)+'-'+pad(m)+'-'+pad(d), todayS=y+'-'+pad(m)+'-'+pad(d);
@@ -459,7 +472,14 @@ def test_media_voice_quota(browser):
       return {img:true, nw:img.naturalWidth, src:(img.getAttribute('src')||'').slice(0,5)};
     """)
     check('照片刷新持久化：重开后 Blob URL 可解码出 1600 宽真实图像', r.get('img') and r.get('nw') == 1600 and r.get('src') == 'blob:', r)
-    check('默认无 SpeechRecognition 时语音按钮不显示', pg.locator('#hbdModal [data-dj="voice"]').count() == 0, pg.locator('#hbdModal [data-dj="voice"]').count())
+    ctx_nv, pg_nv, errs_nv = open_clean(browser, init_js="(function(){try{Object.defineProperty(window,'SpeechRecognition',{value:undefined,configurable:true});Object.defineProperty(window,'webkitSpeechRecognition',{value:undefined,configurable:true});}catch(e){window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined;}})();")
+    try:
+        pg_nv.evaluate("window.openStoryDiary()")
+        pg_nv.wait_for_selector('#hbdModal [data-dj-ta]', state='visible', timeout=8000)
+    except Exception:
+        pass
+    check('浏览器无语音接口时语音按钮隐藏', pg_nv.locator('#hbdModal [data-dj="voice"]').count() == 0, pg_nv.locator('#hbdModal [data-dj="voice"]').count())
+    ctx_nv.close()
 
     # IDB 写失败：不假报已保存，恢复后可重试成功
     r = js(pg, """
@@ -487,13 +507,14 @@ def test_media_voice_quota(browser):
     # 语音模拟浏览器外部边界：真实处理 interim/final 与 network 降级
     sr_init = r"""
       window.__srList=[];
-      window.webkitSpeechRecognition=function(){
+      window.SpeechRecognition=window.webkitSpeechRecognition=function(){
         this.lang=''; this.interimResults=false; this.continuous=true; this.onresult=null; this.onerror=null; this.onend=null;
         this.started=false; window.__srList.push(this);
       };
-      window.webkitSpeechRecognition.prototype.start=function(){this.started=true;};
-      window.webkitSpeechRecognition.prototype.stop=function(){this.started=false; if(this.onend) this.onend({});};
-      window.webkitSpeechRecognition.prototype.abort=function(){this.started=false;};
+      window.SpeechRecognition.prototype=window.webkitSpeechRecognition.prototype;
+      window.SpeechRecognition.prototype.start=function(){this.started=true;};
+      window.SpeechRecognition.prototype.stop=function(){this.started=false; if(this.onend) this.onend({});};
+      window.SpeechRecognition.prototype.abort=function(){this.started=false;};
     """
     ctx, pg, errs = open_clean(browser, init_js=sr_init)
     try:
@@ -531,9 +552,15 @@ def test_crypto_and_backups(browser):
       localStorage.setItem('zhiming_v2_diary', JSON.stringify([{date:'2027-01-01',mood:3,note:'迁移前机密Q'}]));
     """)
     r = js(pg, """
+      await window.__ensureMod('diary');
       var Z=window.ZhimingDiary;
       await Z.ready();
       await Z.saveEntry({date:'2027-01-02', content:'机密正文_xyz789', tags:['秘密标签abc'], mood:2, bed:'23:10'});
+      var cvs=document.createElement('canvas'); cvs.width=400; cvs.height=300;
+      var cx=cvs.getContext('2d'); cx.fillStyle='#7a3b2e'; cx.fillRect(0,0,400,300);
+      var pblob=await new Promise(function(r){cvs.toBlob(r,'image/png');});
+      await Z.addPhotoFile(new File([pblob],'secret.png',{type:'image/png'}));
+      await Z.flush();
       var en=await Z.enableLock('DiaryPass!123');
       var secGet=[];
       try{ secGet=await new Promise(function(res){
@@ -553,6 +580,10 @@ def test_crypto_and_backups(browser):
     check('开启密码锁：6 位以下拒绝；开启后原文明密文落 IDB（enc:1）、LS 镜像与所有文本不含正文/标签机密',
           r.get('enOk') and r.get('weakReject') and r.get('allEnc') and r.get('rawNoSecret') and r.get('lsNoSecret') and r.get('unlockedAfterEnable'), r)
 
+    photos_enc = idb_all(pg, 'photos')
+    photo_ok = (len(photos_enc) >= 1 and all(x.get('enc') == 1 for x in photos_enc)
+                and all(bool(x.get('ct')) and not str(x.get('ct', '')).startswith('/9j/') for x in photos_enc))
+    check('照片加密落库：IDB 中没有明文 JPEG 或原始 Blob，全部 enc=1', photo_ok, photos_enc)
     backs_enc = idb_all(pg, 'backups')
     backs_str = json.dumps(backs_enc, ensure_ascii=False)
     check('开启密码锁后 IDB backups 迁移前快照也被加密（无迁移前机密明文残留）',
@@ -615,6 +646,7 @@ def test_crypto_and_backups(browser):
     ctx2, pg2, errs2 = open_clean(browser)
     # 把源备份文本带到全新设备（pg2 已在干净上下文）
     r_setup = js(pg2, """
+      await window.__ensureMod('diary');
       var Z=window.ZhimingDiary;
       await Z.ready();
       await Z.saveEntry({date:'2027-01-02', content:'目标机原有内容'});
@@ -627,6 +659,7 @@ def test_crypto_and_backups(browser):
     except Exception:
         n_after_bad = -1
     r2 = js(pg2, """
+      await window.__ensureMod('diary');
       var Z=window.ZhimingDiary;
       var bad=await Z.importPackText(%s, 'wrong-pass');
       var pv=await Z.importPackText(%s, 'DiaryPass!123');
@@ -639,17 +672,21 @@ def test_crypto_and_backups(browser):
       await window.openStoryDiary({date:'2027-01-02'});
       await new Promise(function(r){setTimeout(r,250);});
       var domHas=(document.getElementById('hbdModal').textContent||'').indexOf('机密正文_xyz789')>=0 || (document.querySelector('#hbdModal [data-dj-ta]')||{value:''}).value.indexOf('机密正文_xyz789')>=0;
+      var pimg=document.querySelector('#hbdModal [data-dj-photo-strip] img');
+      if(pimg){ await new Promise(function(r){ if(pimg.complete) r(); else { pimg.onload=r; pimg.onerror=r; setTimeout(r,3500); } }); }
+      var photoOk=!!(pimg && pimg.naturalWidth===400 && pimg.naturalHeight===300);
       return {badOk:bad.ok===false, pvOk:pv.ok===true, preview:preview, okImp:okImp && okImp.ok===true,
-        lockedAfterOverwrite:lockedAfterOverwrite, unlockOk:unlockOk, contentOk:contentOk, domHas:domHas, beforeN:%d, badUnchanged:%s};
+        lockedAfterOverwrite:lockedAfterOverwrite, unlockOk:unlockOk, contentOk:contentOk, domHas:domHas, photoOk:photoOk, beforeN:%d, badUnchanged:%s};
     """ % (json.dumps(bk_text), json.dumps(bk_text), int(n_after_bad), 'true' if (n_before_bad==n_after_bad) else 'false'))
-    check('跨设备恢复：错误备份密码拒绝且不改动现有数据；正确密码覆盖恢复原文并保留原密码锁，可用原密码解锁',
-          r2.get('badOk') and r2.get('pvOk') and r2.get('okImp') and r2.get('lockedAfterOverwrite') and r2.get('badUnchanged') and r2.get('unlockOk') and r2.get('contentOk') and r2.get('domHas'), r2)
+    check('跨设备恢复：错误备份密码拒绝不改数据；正确密码覆盖还原正文、照片与密码锁并可用原密码解锁',
+          r2.get('badOk') and r2.get('pvOk') and r2.get('okImp') and r2.get('lockedAfterOverwrite') and r2.get('badUnchanged') and r2.get('unlockOk') and r2.get('contentOk') and r2.get('domHas') and r2.get('photoOk'), r2)
     check('跨设备目标组页面零 JS 异常', len(errs2) == 0, errs2[:3])
     ctx2.close()
 
     # 合并导入到已上另一把密码锁的设备：使用目标 DEK 加密，不覆盖目标 security，且可撤销
     ctx3, pg3, errs3 = open_clean(browser)
     r3 = js(pg3, """
+      await window.__ensureMod('diary');
       var Z=window.ZhimingDiary;
       await Z.ready();
       await Z.saveEntry({date:'2027-01-03', content:'目标机原有内容'});
@@ -675,6 +712,7 @@ def test_crypto_and_backups(browser):
     # 恢复码一次性轮换与作废验证（独立干净上下文）
     ctx4, pg4, errs4 = open_clean(browser)
     r4 = js(pg4, """
+      await window.__ensureMod('diary');
       var Z=window.ZhimingDiary;
       await Z.ready();
       await Z.saveEntry({date:'2027-01-04', content:'恢复码验证正文'});
@@ -706,6 +744,7 @@ def test_crypto_and_backups(browser):
 def test_export_bio_autolock(browser):
     ctx, pg, errs = open_clean(browser)
     r = js(pg, """
+      await window.__ensureMod('diary');
       var Z=window.ZhimingDiary;
       await Z.ready();
       await Z.saveEntry({date:'2026-05-01', title:'初夏', content:'<img src=x onerror="window.__xss=1"> 正文安全', tags:['旅行'], mood:2});
@@ -756,8 +795,10 @@ def test_export_bio_autolock(browser):
           var cd=new TextEncoder().encode(JSON.stringify({type:'webauthn.get',challenge:b64u(opts.publicKey.challenge),origin:location.origin,crossOrigin:false}));
           return crypto.subtle.digest('SHA-256',new TextEncoder().encode(location.hostname)).then(function(rph){
             var ad=new Uint8Array(37); ad.set(new Uint8Array(rph),0); ad[32]=window.__bioFlags.dropUV?0x01:0x05; ad[36]=1;
-            var msg=new Uint8Array(ad.length+cd.length); msg.set(ad,0); msg.set(cd,ad.length);
-            return crypto.subtle.digest('SHA-256',msg).then(function(_){return crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},keyPair.privateKey,msg);}).then(function(raw){
+            return crypto.subtle.digest('SHA-256',cd).then(function(cdh){
+              var ch=new Uint8Array(cdh), msg=new Uint8Array(ad.length+32); msg.set(ad,0); msg.set(ch,ad.length);
+              return crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},keyPair.privateKey,msg);
+            }).then(function(raw){
               var sig=raw64ToDer(new Uint8Array(raw));
               if(window.__bioFlags.tamper) sig[ sig.length-1 ]^=1;
               return {id:b64u(credId),rawId:fakeId(),response:{authenticatorData:ad.buffer,clientDataJSON:cd.buffer,signature:sig.buffer}};
@@ -768,9 +809,11 @@ def test_export_bio_autolock(browser):
     """
     ctx, pg, errs = open_clean(browser, init_js=bio_init)
     r = js(pg, """
+      await window.__ensureMod('diary');
       var Z=window.ZhimingDiary;
       await Z.ready();
       await Z.saveEntry({date:'2027-01-05', content:'生物识别保护的秘密'});
+      var lockEn=await Z.enableLock('BioPass!123');
       var sup=await Z.hasBiometricSupport();
       var en=await Z.enableBiometric();
       await Z.lock();
@@ -787,10 +830,10 @@ def test_export_bio_autolock(browser):
       var ok2=await Z.unlockWithBiometric();
       window.__bioFlags.supported=false;
       var supOff=await Z.hasBiometricSupport();
-      return {sup:sup,en:en,ok1:ok1,got:got,noUv:noUv===false,lockedNoUv:lockedNoUv,badSig:badSig===false,ok2:ok2,supOff:supOff===false};
+      return {lockEn:lockEn.ok,sup:sup,en:en,ok1:ok1,got:got,noUv:noUv===false,lockedNoUv:lockedNoUv,badSig:badSig===false,ok2:ok2,supOff:supOff===false};
     """)
     check('指纹/人脸解锁：真 ECDSA 签名+UV+挑战+rpIdHash 全验过才解锁；缺 UV、篡改签名、不支持设备全部拒绝',
-          all(r.get(k) is True for k in ['sup','en','ok1','got','noUv','lockedNoUv','badSig','ok2','supOff']), r)
+          all(r.get(k) is True for k in ['lockEn','sup','en','ok1','got','noUv','lockedNoUv','badSig','ok2','supOff']), r)
     check('生物识别组页面零 JS 异常', len(errs) == 0, errs[:3])
     ctx.close()
 
@@ -806,6 +849,7 @@ def _pin_keypad(pg, pin):
 def test_vault_and_pin(browser):
     ctx, pg, errs = open_clean(browser)
     r = js(pg, """
+      await window.__ensureMod('diary');
       var Z=window.ZhimingDiary;
       await Z.ready();
       await Z.saveEntry({date:'2027-01-06', content:'保险箱里的秘密文章', tags:['超秘密标签xyz888']});
@@ -856,6 +900,7 @@ def test_vault_and_pin(browser):
         r2 = js(pg, """
           await window.__ensureMod('diary');
           var Z=window.ZhimingDiary;
+          await Z.ready();
           if(Z.isLocked()) await Z.unlockWithPassword('VaultPin!123');
           return {found:Z.getEntries().some(function(e){return e.content.indexOf('保险箱里的秘密文章')>=0;}), lockStill:Z.getSecurityMeta().enabled};
         """)
@@ -880,11 +925,13 @@ def test_entries_grow_theme(browser):
             """
         ctx, pg, errs = open_clean(browser, seed_js=seed)
         r = js(pg, """
+          await window.__ensureMod('diary');
           var Z=window.ZhimingDiary;
           await window.openGrowJournal();
           await new Promise(function(r){setTimeout(r,350);});
           var jb=document.getElementById('gst-journal'), pane=document.getElementById('g-journal-pane');
           var et=pane&&pane.querySelector('[data-dj-ta]');
+          var paneShownAtOpen=!!pane && pane.style.display!=='none' && getComputedStyle(pane).display!=='none';
           if(et){et.value='成长页内嵌写下的一句';et.dispatchEvent(new Event('input',{bubbles:true}));}
           await Z.flush();
           var bar1=jb?jb.parentNode.getBoundingClientRect():{top:-99}, r1=et?et.getBoundingClientRect():{top:99999,height:0};
@@ -902,7 +949,7 @@ def test_entries_grow_theme(browser):
           var bks=Z.getBooks(); var b2=bks.filter(function(b){return b.name==='工作手记';})[0];
           if(b2) await Z.renameBook(b2.id,'工作日记本');
           window.prompt=op; window.confirm=oc;
-          return {btn:jb&&jb.textContent.indexOf('写日记')>=0, paneShown:pane.style.display!=='none', hadEditor:!!et && et.value.indexOf('成长页内嵌')>=0,
+          return {btn:jb&&jb.textContent.indexOf('写日记')>=0, paneShown:paneShownAtOpen, hadEditor:!!et && et.value.indexOf('成长页内嵌')>=0,
             inView:bar1.top>=-10 && bar1.top<210 && r1.top<window.innerHeight-80 && r1.height>=170, toolsOK:toolsOK, sharedText:sharedText,
             renamed:Z.getBooks().some(function(b){return b.name==='工作日记本';}), noNative:np===0&&nc===0};
         """)
